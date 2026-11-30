@@ -54,7 +54,7 @@ Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fó
 - El archivo se lee en el navegador con [pdf.js](https://mozilla.github.io/pdf.js/) y [mammoth](https://github.com/mwilliamson/mammoth.js), incluidos en `site/vendor/`.
 - El historial se guarda en `localStorage` y no incluye el texto del CV, solo el resultado del análisis. Lo que se escribe en «Tu CV por dentro» vive solo en memoria y se pierde al cerrar o recargar la página.
 - En el apartado «Tu historial» de la página se puede descargar una copia, recuperarla en otro dispositivo o borrarlo todo.
-- Las tipografías ([Bricolage Grotesque](https://github.com/ateliertriay/bricolage) y [Source Serif 4](https://github.com/adobe-fonts/source-serif)) están en `site/fonts/`, así que la página no hace peticiones a terceros.
+- Las tipografías ([Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) y [Source Serif 4](https://github.com/adobe-fonts/source-serif)) están en `site/fonts/`, así que la página no hace peticiones a terceros.
 
 ## Diccionario de habilidades
 
