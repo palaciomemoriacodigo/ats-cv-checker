@@ -1,12 +1,13 @@
 // Genera los prompts que el usuario puede copiar en su propia IA, a partir de lo detectado.
 
-import { needsContext, isFactGap } from './scoring.js';
+import { needsContext, honestPlan } from './scoring.js';
 import { CV_START, CV_END } from './aitext.js';
 
 const ROLE = 'Eres un consultor de selección con experiencia en procesos que filtran candidaturas con ATS (sistemas de seguimiento de candidatos). Vas a ayudarme a adaptar mi CV a una oferta concreta sin faltar a la verdad.';
 
 const RULES = `## Reglas
-- No inventes experiencia, cifras, títulos, fechas, niveles de idioma ni herramientas. Si te falta un dato, pregúntamelo.
+- No inventes experiencia, cifras, títulos, fechas, niveles de idioma ni herramientas. Si te falta un dato, pregúntamelo. Si dudas de si algo es cierto, no lo pongas.
+- Un CV con algo falso me perjudica: me lo pueden preguntar en la entrevista. Prefiero un CV que encaje menos y sea verdad.
 - Usa los términos tal como los escribe la oferta cuando describan algo que de verdad he hecho.
 - Cada palabra clave debe aparecer dentro de una frase que explique dónde la apliqué, no solo en una lista, y no más de dos o tres veces en todo el CV.
 - Formato legible por un ATS: una sola columna, sin tablas, sin iconos ni imágenes, con encabezados estándar (Perfil profesional, Experiencia profesional, Formación, Habilidades, Idiomas) y fechas con el mismo formato en todo el documento.
@@ -32,45 +33,54 @@ ${cv}
 const list = (items) => items.map((i) => `- ${i}`).join('\n');
 const tag = (k) => `${k.label}${k.mode === 'must' ? ' (requisito)' : k.mode === 'nice' ? ' (valorable)' : ''}`;
 
-/** Separa lo que falta en lo que se puede resolver redactando y lo que es un hecho. */
-function diagnose(report, ignored) {
+/** Lo que hay que contarle a la IA: qué se tiene, qué se tiene a medias, qué no y qué está sin confirmar. */
+function diagnose(report, ignored, answers) {
   const skip = new Set(ignored);
   const active = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral);
-  const byWeight = (a, b) => b.weight - a.weight;
-  const missing = active.filter((k) => !k.found).sort(byWeight);
   const activeIds = new Set(active.map((k) => k.id));
+  const plan = honestPlan(report, ignored, answers);
   return {
-    skills: missing.filter((k) => !isFactGap(k)).slice(0, 15),
-    facts: missing.filter(isFactGap),
+    have: plan.have.slice(0, 15),
+    partial: plan.partial.slice(0, 15),
+    lack: plan.lack,
+    pending: plan.pending.slice(0, 15),
     unread: (report.match.requirements || []).filter((r) => !r.kw.some((id) => activeIds.has(id))).map((r) => r.text).slice(0, 8),
-    listOnly: active.filter((k) => k.found && !k.inContext && needsContext(k)).sort(byWeight).slice(0, 10),
+    listOnly: active.filter((k) => k.found && !k.inContext && needsContext(k)).sort((a, b) => b.weight - a.weight).slice(0, 10),
   };
 }
 
+/** Cómo decirle a la IA un requisito que es un hecho (idioma, años, titulación). */
 function factLine(k) {
-  if (k.type === 'lang') return `${k.label}: mi CV indica un nivel inferior o no menciona el idioma.`;
-  if (k.type === 'exp') return `${k.label}: las fechas de mi CV suman menos tiempo.`;
-  return `${k.label}: mi CV no indica una titulación de ese nivel.`;
+  if (k.type === 'lang') return `${k.label}: mi CV indica un nivel inferior o no menciona el idioma`;
+  if (k.type === 'exp') return `${k.label}: las fechas de mi CV suman menos tiempo`;
+  if (k.type === 'edu') return `${k.label}: mi CV no indica una titulación de ese nivel`;
+  return tag(k);
 }
 
 /**
  * @param {object} report informe de analyze()
  * @param {string[]} ignored ids de palabras clave que el usuario ha descartado
- * @param {{title: string, jdText?: string, cvText?: string}} ctx textos a incluir (opcionales)
+ * @param {{title: string, jdText?: string, cvText?: string, answers?: object}} ctx textos a incluir (opcionales)
+ *   y lo que el usuario ha declarado tener de cada cosa que falta ('yes', 'some' o 'no' por id)
  * @returns {{prompts: {id: string, title: string, why: string, text: string}[], manual: {title: string, detail: string}[]}}
  */
 export function buildPrompts(report, ignored, ctx) {
-  const { skills, facts, unread, listOnly } = diagnose(report, ignored);
+  const { have, partial, lack, pending, unread, listOnly } = diagnose(report, ignored, ctx.answers || {});
   const ex = report.qual.examples || {};
   const status = Object.fromEntries(report.qual.checks.map((c) => [c.id, c.status]));
   const data = dataBlock(ctx);
   const prompts = [];
   const titleMissing = ctx.title && report.match.title !== null && report.match.title < 1;
 
+  // Lo que la oferta pide y mi CV no dice, repartido según lo que tengo de verdad.
+  const truth = [];
+  if (have.length) truth.push(`La oferta lo pide, LO TENGO y mi CV no lo dice. Pregúntame dónde lo he usado y redáctalo:\n${list(have.map(factLine))}`);
+  if (partial.length) truth.push(`La oferta lo pide y solo lo tengo A NIVEL BÁSICO o por formación. Inclúyelo con ese nivel, en Habilidades o Formación, nunca como experiencia profesional:\n${list(partial.map(tag))}`);
+  if (lack.length) truth.push(`La oferta lo pide y NO LO TENGO. No lo incluyas en ningún caso, ni con otras palabras:\n${list(lack.map(factLine))}`);
+  if (pending.length) truth.push(`La oferta lo pide, mi CV no lo dice y aún no te he confirmado si lo tengo. Pregúntamelo antes de tocarlo y no lo añadas si te digo que no:\n${list(pending.map(factLine))}`);
+
   // 1. Revisión completa
-  const findings = [];
-  if (skills.length) findings.push(`Requisitos y palabras clave de la oferta que mi CV no refleja, de más a menos importante:\n${list(skills.map(tag))}`);
-  if (facts.length) findings.push(`Requisitos que no cumplo sobre el papel y que no se resuelven redactando:\n${list(facts.map(factLine))}`);
+  const findings = [...truth];
   if (unread.length) findings.push(`Requisitos que el analizador no ha sabido evaluar. Compáralos tú con mi CV:\n${list(unread)}`);
   if (listOnly.length) findings.push(`Habilidades que solo menciono en una lista, sin explicar dónde las usé:\n${list(listOnly.map((k) => k.label))}`);
   const writing = [];
@@ -87,38 +97,40 @@ export function buildPrompts(report, ignored, ctx) {
     why: 'Un único prompt con todo el diagnóstico. Empieza por aquí.',
     text: `${ROLE}
 
+Tu trabajo principal es destacar y ordenar lo que ya tengo y es relevante para esta oferta, no añadir cosas nuevas.
+
 ## Diagnóstico previo
 Un analizador automático ha comparado mi CV con la oferta. Tómalo como punto de partida y corrígelo si ves que se equivoca.
 
 ${findings.length ? findings.join('\n\n') : 'No ha detectado carencias importantes; busca solo mejoras de redacción.'}
 
 ## Cómo quiero que trabajes
-1. Hazme primero, en un solo mensaje, las preguntas imprescindibles (ocho como máximo): por cada requisito que falta, si tengo experiencia real con él y en qué puesto; y los datos que necesites para convertir mis tareas en dos o tres logros medibles por puesto.
+1. Hazme primero, en un solo mensaje, las preguntas imprescindibles (ocho como máximo): dónde he usado lo que te digo que tengo${pending.length ? ', si tengo de verdad lo que está sin confirmar' : ''}, y los datos que necesites para convertir mis tareas en dos o tres logros medibles por puesto.
 2. Espera mis respuestas. No reescribas nada antes.
-3. Con lo que te responda, reescribe el CV completo en texto plano. Escríbelo entre una línea que diga exactamente «${CV_START}» y otra que diga «${CV_END}», sin comentarios tuyos dentro.
-4. Después de esas marcas, entrega también: una tabla «requisito de la oferta → frase del CV que lo cubre», y la lista de requisitos que sigo sin cumplir con una sugerencia honesta de cómo abordarlos en la carta o en la entrevista.
+3. Con lo que te responda, reescribe el CV completo en texto plano: pon primero y con más detalle lo que más pesa en esta oferta, y resume o quita lo que no aporta. Escríbelo entre una línea que diga exactamente «${CV_START}» y otra que diga «${CV_END}», sin comentarios tuyos dentro.
+4. Después de esas marcas, entrega también: una tabla «requisito de la oferta → frase del CV que lo cubre», la lista de todo lo que has añadido que no estaba en mi CV original, y los requisitos que sigo sin cumplir con una sugerencia honesta de cómo abordarlos en la carta o en la entrevista.
 
 ${RULES}
 
 ${data}`,
   });
 
-  // 2. Requisitos que faltan
-  if (skills.length) {
+  // 2. Lo que tengo y mi CV no dice
+  const mine = [...have, ...partial, ...pending];
+  if (mine.length) {
     prompts.push({
       id: 'missing',
-      title: `Cubrir los ${skills.length} requisitos que tu CV no refleja`,
-      why: 'Es lo que más sube el encaje con la oferta, que pesa la mitad de la nota.',
+      title: have.length + partial.length && !pending.length ? `Reflejar las ${mine.length} cosas que tengo y mi CV no dice` : `Repasar las ${mine.length} cosas que la oferta pide y mi CV no dice`,
+      why: 'Es lo que más sube el encaje con la oferta, siempre que sea verdad.',
       text: `${ROLE}
 
-Estos requisitos y palabras clave aparecen en la oferta pero no en mi CV, de más a menos importante:
-${list(skills.map(tag))}
+${truth.join('\n\n')}
 
 ## Cómo quiero que trabajes
-1. Pregúntame, en un solo mensaje, por cada uno: si lo he usado, en qué puesto y para qué.
-2. Con mis respuestas, clasifícalos en tres grupos: los que tengo y no había escrito, los que conozco con otro nombre o a nivel básico, y los que no tengo.
-3. Para los dos primeros grupos, dame la frase exacta de mi CV que cambiarías y tu propuesta, usando el término de la oferta. Si solo lo conozco a nivel básico o por formación, dilo así en la frase.
-4. Los del tercer grupo no los incluyas. Dime cuáles son y cuánto pesan en esta oferta.
+1. Pregúntame, en un solo mensaje, por cada cosa que digo tener${pending.length ? ' o que está sin confirmar' : ''}: en qué puesto la usé y para qué.
+2. Con mis respuestas, dame la frase exacta de mi CV que cambiarías y tu propuesta, usando el término de la oferta.
+3. Lo que solo tengo a nivel básico o por formación, dilo así en la frase («conocimientos básicos de…», «formación en…»).
+4. Lo que no tengo, no lo incluyas. Dime cuánto pesa en esta oferta y si hay algo que sí tengo y que lo compense.
 
 ${RULES}
 
@@ -213,10 +225,11 @@ ${data}`,
   // 7 y 8. Lo que viene después del CV: carta y entrevista.
   const skip = new Set(ignored);
   const covered = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral && k.found).sort((a, b) => b.weight - a.weight).slice(0, 8).map((k) => k.label);
-  const gaps = [...skills.slice(0, 8).map(tag), ...facts.map(factLine)];
+  const gaps = [...lack, ...pending].slice(0, 10).map(factLine);
+  const extra = [...have, ...partial].slice(0, 8).map(factLine);
   const picture = `${covered.length ? `Lo que un analizador ve que sí cumplo:\n${list(covered)}` : 'Un analizador no ha encontrado requisitos de la oferta en mi CV.'}
 
-${gaps.length ? `Lo que no cumplo o mi CV no refleja:\n${list(gaps)}` : 'No ha detectado requisitos sin cubrir.'}`;
+${extra.length ? `Lo que también tengo aunque mi CV todavía no lo diga:\n${list(extra)}\n\n` : ''}${gaps.length ? `Lo que no cumplo o mi CV no refleja:\n${list(gaps)}` : 'No ha detectado requisitos sin cubrir.'}`;
 
   prompts.push({
     id: 'cover',

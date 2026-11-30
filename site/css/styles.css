@@ -228,6 +228,26 @@ input:focus, textarea:focus, select:focus { border-color: var(--pen); }
 .guide-result .kws { margin-top: 0; gap: 6px 10px; }
 .detail-title { margin: 30px 0 12px; font-size: 1.3rem; }
 
+.asks { list-style: none; margin: 14px 0 0; padding: 0; max-width: 76ch; }
+.ask { display: grid; gap: 10px 20px; align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); }
+.ask:first-child { border-top: 0; }
+.ask-what .kw-label { font-size: 1.15rem; padding: 0; margin-right: 8px; font-weight: 600; }
+.ask-where { margin-top: 2px; color: var(--ink-soft); font-size: 0.92rem; }
+.ask-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.ans { font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; padding: 7px 14px; border-radius: 999px; border: 1.5px solid #9aa2b5; background: var(--paper); color: var(--ink); }
+.ans:hover { border-color: var(--ink); }
+.ans[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.ans-yes[aria-pressed="true"] { background: var(--hl-green); border-color: var(--ok); color: var(--ok); }
+.ans-some[aria-pressed="true"] { background: var(--hl-orange); border-color: var(--warn); color: var(--warn); }
+.ask-summary { margin-top: 16px; padding: 14px 16px; background: var(--desk); border-left: 4px solid var(--ink); max-width: 76ch; }
+.ask-summary p + p { margin-top: 8px; }
+.lie-alert { margin: 12px 0; padding: 12px 14px; border-left: 4px solid var(--fail); background: #fff0f4; color: var(--fail); }
+.score-ceiling { margin-top: 6px; color: var(--ink-soft); font-size: 0.95rem; max-width: 26ch; }
+.kw.lack .kw-label { border: 1.5px dotted #9aa2b5; border-radius: 3px; padding: 0 6px; color: var(--ink-soft); }
+.kw-tag.yes { color: var(--ok); font-weight: 700; }
+.gain.is-maybe { background: var(--desk); display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.gain small { font-size: 0.6rem; font-weight: 600; }
+
 /* --- Pestañas ----------------------------------------------------------- */
 
 .tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
@@ -436,6 +456,7 @@ tr.current td:first-child { font-weight: 800; box-shadow: inset 4px 0 0 var(--ye
 /* --- Pantallas anchas --------------------------------------------------- */
 
 @media (min-width: 720px) {
+  .ask { grid-template-columns: 1fr auto; }
   .steps { grid-template-columns: 1.3fr 1fr; gap: 40px; }
   .score { grid-template-columns: auto 1fr; gap: 56px; }
   .tabs { grid-template-columns: repeat(5, 1fr); }
@@ -458,6 +479,11 @@ tr.current td:first-child { font-weight: 800; box-shadow: inset 4px 0 0 var(--ye
   .live-weak-wrap { display: none; }
 }
 @media (max-width: 719px) {
+  /* Las tres respuestas caben en una fila: se quedan en «Sí», «Algo» y «No». */
+  .ans-rest { display: none; }
+  .ask-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+  .ans { padding: 9px 6px; text-align: center; }
+  .guide-step { padding-left: 44px; }
   .tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .wrap { padding: 0 16px; }
   .panel { padding: 22px 18px; }

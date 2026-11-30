@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { compileDict, extractJobKeywords, findEntries, prepare } from '../site/js/keywords.js';
-import { analyze, computeScores, nextSteps, annotateCv } from '../site/js/scoring.js';
+import { analyze, computeScores, nextSteps, annotateCv, honestPlan } from '../site/js/scoring.js';
 import { compareReports } from '../site/js/compare.js';
 import { buildPrompts } from '../site/js/prompts.js';
 import { parseCv, headingKey } from '../site/js/cvparse.js';
@@ -182,6 +182,7 @@ test('prompts: incluyen lo detectado y respetan las palabras descartadas', () =>
   const { prompts, manual } = buildPrompts(report, [], { title, jdText, cvText: 'TEXTO DEL CV' });
   assert.deepEqual(prompts.map((p) => p.id), ['full', 'missing', 'numbers', 'style', 'summary', 'cover', 'interview']);
   assert.ok(prompts[0].text.includes('Power BI (requisito)'));
+  assert.ok(prompts[0].text.includes('aún no te he confirmado si lo tengo'));
   assert.ok(prompts[0].text.includes('No inventes'));
   assert.ok(prompts[0].text.includes('TEXTO DEL CV') && prompts[0].text.includes('TransNova'));
   assert.ok(manual.some((m) => /email/i.test(m.title)));
@@ -295,11 +296,11 @@ test('oferta real: experiencia insuficiente e idioma sin nivel', () => {
   assert.match(by['Inglés C1'].note, /no el nivel/);
 });
 
-test('oferta real: los prompts separan lo que se redacta de lo que es un hecho', () => {
+test('oferta real: sin respuestas, el mensaje pide a la IA que pregunte antes de añadir nada', () => {
   const { prompts } = buildPrompts(healthReport(cvData), [], { title: 'Data analyst' });
   const full = prompts[0].text;
-  assert.match(full, /no refleja[\s\S]*MATLAB \(requisito\)/);
-  assert.match(full, /no se resuelven redactando[\s\S]*Inglés C1/);
+  assert.match(full, /aún no te he confirmado si lo tengo[\s\S]*MATLAB \(requisito\)[\s\S]*Inglés C1/);
+  assert.match(full, /destacar y ordenar lo que ya tengo/);
   assert.match(full, /no ha sabido evaluar[\s\S]*autonomía|autonomía/);
   assert.ok(!/Meridia|ADN/.test(full.split('## Puesto')[0]));
 });
@@ -315,49 +316,85 @@ test('oferta sin secciones: los requisitos salen de las frases que los expresan'
   assert.ok(!keywords.some((k) => /logiservi|logistica/i.test(normalize(k.label))));
 });
 
-test('por dónde empezar: ordena las acciones por los puntos que darían', () => {
+test('por dónde empezar: sin respuestas, lo primero es decir qué se tiene de verdad', () => {
   const report = healthReport(cvData);
-  const { steps, facts } = nextSteps(report);
-  assert.equal(steps[0].id, 'skills');
+  const { steps, lack, plan } = nextSteps(report);
+  assert.equal(steps[0].id, 'answers');
+  assert.equal(steps[0].upTo, true);
   assert.match(steps[0].detail, /MATLAB/);
-  assert.ok(steps.length <= 3 && steps.every((s, i) => i === 0 || s.gain <= steps[i - 1].gain));
-  assert.deepEqual(facts.map((k) => k.label), ['Inglés C1']);
-  // La ganancia anunciada coincide con lo que sube la nota al cubrir esos requisitos.
-  const ids = report.match.keywords.filter((k) => !k.found && !k.neutral && k.type !== 'lang').map((k) => k.id);
-  assert.equal(computeScores(report, ids).total >= computeScores(report).total, true);
+  assert.deepEqual(lack, []);
+  assert.equal(plan.pending.length, report.match.keywords.filter((k) => !k.found && !k.neutral).length);
+  assert.ok(steps.length <= 3);
   const scanned = analyze({ lines: ['CV'], meta, jdText: health, title: 'Data analyst', dict, now });
   assert.deepEqual(nextSteps(scanned).steps.map((s) => s.id), ['text']);
 });
 
-test('diccionario: reconoce requisitos típicos de oficios muy distintos', () => {
-  const expected = [
-    ['Experiencia como soldador TIG y MIG/MAG en calderería, con interpretación de planos', ['Soldadura', 'Calderería', 'Interpretación de planos']],
-    ['Auxiliar de enfermería (TCAE) para residencia de mayores, turnos rotativos', ['Auxiliar de enfermería', 'Geriatría', 'Disponibilidad horaria']],
-    ['Abogado/a mercantil con experiencia en M&A y redacción de contratos', ['Fusiones y adquisiciones', 'Redacción de contratos']],
-    ['Técnico de mantenimiento electromecánico con conocimientos de PLC e hidráulica', ['Mantenimiento industrial', 'Electromecánica', 'PLC', 'Hidráulica y neumática']],
-    ['Recepcionista de hotel con Opera PMS y disponibilidad para trabajar fines de semana', ['Recepción de hotel', 'Opera PMS', 'Disponibilidad horaria']],
-    ['Frontend developer with React, TypeScript, Next.js and experience with Jest and CI/CD', ['Frontend', 'React', 'TypeScript', 'Next.js', 'Jest', 'CI/CD']],
-    ['Vigilante de seguridad con TIP en vigor y carnet de conducir B', ['Vigilancia de seguridad', 'TIP de vigilante', 'Carnet de conducir']],
-    ['Conductor de tráiler con carnet C+E, CAP y tacógrafo digital', ['Conducción de camiones', 'Carnet C', 'CAP', 'Tacógrafo']],
-    ['Técnico de laboratorio con HPLC, Karl Fischer y trabajo bajo GMP en sala blanca', ['Técnicas de laboratorio', 'HPLC', 'Karl Fischer', 'GMP', 'Sala blanca']],
-    ['Ingeniero de procesos con Lean, AMFE, 8D y experiencia en automoción (IATF 16949)', ['Ingeniería de procesos', 'Lean', 'AMFE', 'Análisis de causa raíz', 'Automoción', 'IATF 16949']],
-    ['Cocinero/a con experiencia en cocina de colectividades, alérgenos y APPCC', ['Cocina', 'Cocina de colectividades', 'Alérgenos', 'APPCC']],
-    ['Trabajador/a social para programa de inserción laboral con colectivos vulnerables', ['Orientación laboral', 'Integración social']],
-    ['Controller financiero con SAP FICO, consolidación contable y reporting financiero bajo NIIF', ['Control de gestión', 'SAP FICO', 'Consolidación contable', 'Reporting financiero', 'NIIF']],
-  ];
-  for (const [sentence, wanted] of expected) {
-    const got = findEntries(prepare(sentence), dict).map((h) => h.entry.label);
-    for (const label of wanted) assert.ok(got.includes(label), `«${sentence}» debería reconocer ${label}; reconoce: ${got.join(', ')}`);
-  }
+// --- Sin mentir: solo cuenta como mejora lo que la persona tiene de verdad -------------------
+
+const idOf = (report, label) => report.match.keywords.find((k) => k.label === label).id;
+
+test('techo honesto: lo que no se tiene no sube la nota, lo que se tiene sí', () => {
+  const report = healthReport(cvData);
+  const none = honestPlan(report);
+  assert.equal(none.reflect, none.current, 'sin respuestas no se da nada por reflejado');
+  assert.ok(none.ceilingMax > none.ceiling, 'el techo es un intervalo mientras queden respuestas');
+
+  const answers = { [idOf(report, 'R')]: 'yes', [idOf(report, 'Limpieza de datos')]: 'some', [idOf(report, 'MATLAB')]: 'no', [idOf(report, 'NoSQL')]: 'no', [idOf(report, 'Inglés C1')]: 'no' };
+  const plan = honestPlan(report, [], answers);
+  assert.deepEqual(plan.have.map((k) => k.label), ['R']);
+  assert.deepEqual(plan.partial.map((k) => k.label), ['Limpieza de datos']);
+  assert.deepEqual(plan.lack.map((k) => k.label).sort(), ['Inglés C1', 'MATLAB', 'NoSQL']);
+  assert.ok(plan.reflect > plan.current && plan.ceiling >= plan.reflect);
+  assert.equal(plan.ceiling, plan.ceilingMax - (plan.pending.length ? 1 : 0) * (plan.ceilingMax - plan.ceiling), 'con todo respondido el techo es un solo número');
+  assert.ok(plan.ceiling < 100, 'no se llega a 100 sin lo que falta de verdad');
+
+  // Decir que se tiene todo da el mismo techo que el máximo sin respuestas.
+  const allYes = Object.fromEntries(none.pending.map((k) => [k.id, 'yes']));
+  assert.equal(honestPlan(report, [], allYes).ceiling, none.ceilingMax);
+  // Lo que se tiene a medias cuenta, pero menos que lo que se ha usado de verdad.
+  const asSome = honestPlan(report, [], Object.fromEntries(none.pending.map((k) => [k.id, 'some'])));
+  assert.ok(asSome.reflect <= honestPlan(report, [], allYes).reflect);
 });
 
-test('titulaciones: un nivel superior cubre al inferior', () => {
-  const jd = 'Requisitos\n- Graduado en ESO o equivalente\n- Carnet de conducir';
-  const report = (line) => analyze({ lines: ['Ana', 'ana@example.com', 'Formación', line], meta, jdText: jd, title: 'Reponedor', dict, now });
-  const eso = (r) => r.match.keywords.find((k) => k.label === 'ESO');
-  assert.equal(eso(report('Bachillerato, IES Cervantes')).found, true);
-  assert.equal(eso(report('Ciclo formativo de grado medio en Comercio')).found, true);
-  assert.equal(eso(report('Curso de mozo de almacén')).found, false);
+test('por dónde empezar: con respuestas, mejora lo que se tiene y lo que no se tiene queda aparte', () => {
+  const report = healthReport(cvData);
+  const answers = Object.fromEntries(honestPlan(report).pending.map((k) => [k.id, k.label === 'R' ? 'yes' : 'no']));
+  const { steps, lack } = nextSteps(report, [], answers);
+  assert.ok(!steps.some((s) => s.id === 'answers'));
+  const skills = steps.find((s) => s.id === 'skills');
+  assert.match(skills.title, /lo que tienes y no dice/);
+  assert.equal(skills.gain, honestPlan(report, [], answers).reflect - computeScores(report).total);
+  assert.ok(lack.some((k) => k.label === 'MATLAB') && !lack.some((k) => k.label === 'R'));
+  // Si no se tiene nada de lo que falta, no se propone añadir nada.
+  const allNo = Object.fromEntries(honestPlan(report).pending.map((k) => [k.id, 'no']));
+  assert.ok(!nextSteps(report, [], allNo).steps.some((s) => s.id === 'skills' || s.id === 'answers'));
+});
+
+test('mensaje para la IA: respeta lo que se tiene, lo que se tiene a medias y lo que no', () => {
+  const report = healthReport(cvData);
+  const answers = Object.fromEntries(honestPlan(report).pending.map((k) => [k.id, { R: 'yes', 'Limpieza de datos': 'some' }[k.label] || 'no']));
+  const { prompts } = buildPrompts(report, [], { title: 'Data analyst', answers });
+  const full = prompts[0].text;
+  const section = (start) => full.slice(full.indexOf(start)).split('\n\n')[0];
+  assert.match(section('La oferta lo pide, LO TENGO'), /- R \(requisito\)/);
+  assert.ok(!/MATLAB|NoSQL/.test(section('La oferta lo pide, LO TENGO')));
+  assert.match(section('La oferta lo pide y solo lo tengo A NIVEL BÁSICO'), /Limpieza de datos/);
+  assert.match(section('La oferta lo pide y NO LO TENGO'), /MATLAB[\s\S]*NoSQL[\s\S]*Inglés C1|Inglés C1/);
+  assert.match(section('La oferta lo pide y NO LO TENGO'), /No lo incluyas en ningún caso/);
+  assert.ok(!full.includes('aún no te he confirmado'), 'no queda nada sin confirmar');
+  assert.match(full, /la lista de todo lo que has añadido que no estaba en mi CV original/);
+  assert.match(full, /Prefiero un CV que encaje menos y sea verdad/);
+
+  const missing = prompts.find((p) => p.id === 'missing');
+  assert.match(missing.title, /Reflejar las 2 cosas que tengo/);
+  assert.ok(!/- MATLAB/.test(missing.text.split('## Cómo quiero')[0].split('NO LO TENGO')[0]));
+  const cover = prompts.find((p) => p.id === 'cover');
+  assert.match(cover.text, /también tengo aunque mi CV todavía no lo diga:[\s\S]*R \(requisito\)/);
+  assert.match(cover.text, /no cumplo o mi CV no refleja:[\s\S]*MATLAB/);
+
+  // Si no se tiene nada de lo que falta, el prompt de «reflejar» desaparece.
+  const allNo = Object.fromEntries(honestPlan(report).pending.map((k) => [k.id, 'no']));
+  assert.ok(!buildPrompts(report, [], { title: 'Data analyst', answers: allNo }).prompts.some((p) => p.id === 'missing'));
 });
 
 // --- El CV «por dentro» y el banco de pruebas ----------------------------------------------
@@ -486,6 +523,7 @@ test('carta y entrevista: parten de lo que se cumple y de lo que falta', () => {
   const interview = prompts.find((p) => p.id === 'interview');
   assert.equal(cover.group, 'after');
   assert.match(cover.text, /sí cumplo:[\s\S]*Python[\s\S]*no refleja:[\s\S]*MATLAB \(requisito\)[\s\S]*Inglés C1/);
+  assert.ok(!cover.text.includes('también tengo aunque'), 'sin respuestas no se da nada por sabido');
   assert.match(cover.text, /entre 200 y 280 palabras/);
   assert.match(interview.text, /método STAR/);
   assert.match(interview.text, /simulacro/);

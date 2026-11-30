@@ -46,7 +46,8 @@ export function findOffer(state, title, jdText) {
 }
 
 export function createOffer(state, { title, jdText }) {
-  const offer = { id: newId(), title: title.trim(), jdText, createdAt: new Date().toISOString(), ignored: [], versions: [] };
+  // `answers` guarda lo que el usuario dice tener de cada cosa que la oferta pide y su CV no menciona.
+  const offer = { id: newId(), title: title.trim(), jdText, createdAt: new Date().toISOString(), ignored: [], answers: {}, versions: [] };
   state.offers.unshift(offer);
   return offer;
 }

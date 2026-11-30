@@ -403,29 +403,71 @@ export function isFactGap(keyword) {
   return keyword.type === 'exp' || keyword.type === 'edu' || (keyword.type === 'lang' && /pide|nivel/.test(keyword.note || ''));
 }
 
+const GROUP_OF_ANSWER = { yes: 'have', some: 'partial', no: 'lack' };
+
 /**
- * Las acciones que más puntos darían, de mayor a menor ganancia.
- * @returns {{steps: {id: string, tab: string, title: string, detail: string, gain: number}[], facts: object[]}}
+ * Reparte lo que la oferta pide y el CV no dice según lo que la persona declara tener,
+ * y calcula hasta dónde puede llegar la nota sin añadir nada que no sea verdad.
+ * @param {object} report informe de analyze()
+ * @param {string[]} [ignored] palabras clave descartadas
+ * @param {Object<string, 'yes'|'some'|'no'>} [answers] respuesta por id de palabra clave
+ * @returns {{have: object[], partial: object[], lack: object[], pending: object[],
+ *            current: number, reflect: number, ceiling: number, ceilingMax: number}}
+ *   `reflect` es la nota al reflejar lo que sí se tiene; `ceiling`, el máximo con formato y
+ *   redacción perfectos; `ceilingMax`, ese máximo si además se tuviera todo lo que está sin responder.
  */
-export function nextSteps(report, ignored = []) {
-  const base = computeScores(report, ignored);
+export function honestPlan(report, ignored = [], answers = {}) {
   const skip = new Set(ignored);
+  const groups = { have: [], partial: [], lack: [], pending: [] };
+  const missing = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral && !k.found).sort((a, b) => b.weight - a.weight);
+  for (const k of missing) groups[GROUP_OF_ANSWER[answers[k.id]] || 'pending'].push(k);
+
+  const ids = (list) => new Set(list.map((k) => k.id));
+  const reflected = (shown, inSentence) => ({
+    ...report,
+    match: { ...report.match, keywords: report.match.keywords.map((k) => (shown.has(k.id) ? { ...k, found: true, inContext: k.inContext || inSentence.has(k.id) } : k)) },
+  });
+  // Lo que se tiene a medias irá en habilidades o formación, no dentro de un logro.
+  const sure = reflected(ids([...groups.have, ...groups.partial]), ids(groups.have));
+  const everything = reflected(ids([...groups.have, ...groups.partial, ...groups.pending]), ids([...groups.have, ...groups.pending]));
+  const top = (r) => (report.readable ? Math.round(WEIGHTS.leg * 100 + WEIGHTS.match * computeScores(r, ignored).match + WEIGHTS.qual * 100) : 0);
+  return {
+    ...groups,
+    current: computeScores(report, ignored).total,
+    reflect: computeScores(sure, ignored).total,
+    reflectMax: computeScores(everything, ignored).total,
+    ceiling: top(sure),
+    ceilingMax: top(everything),
+  };
+}
+
+/**
+ * Las acciones que más puntos darían, de mayor a menor ganancia. Solo cuenta como
+ * mejora lo que la persona tiene de verdad; lo que no tiene se devuelve aparte.
+ * @returns {{steps: {id: string, tab: string, title: string, detail: string, gain: number, upTo?: boolean}[], lack: object[], plan: object}}
+ */
+export function nextSteps(report, ignored = [], answers = {}) {
+  const plan = honestPlan(report, ignored, answers);
   const steps = [];
   if (!report.readable) {
     const text = report.leg.checks.find((c) => c.id === 'text');
-    return { steps: [{ id: 'text', tab: 'review', title: text.title, detail: text.detail, gain: 0 }], facts: [] };
+    return { steps: [{ id: 'text', tab: 'review', title: text.title, detail: text.detail, gain: 0 }], lack: [], plan };
   }
+  const names = (list) => list.slice(0, 5).map((k) => k.label).join(', ') + (list.length > 5 ? '…' : '');
 
-  const gaps = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral && !k.found);
-  const skills = gaps.filter((k) => !isFactGap(k)).sort((a, b) => b.weight - a.weight);
-  if (skills.length) {
-    const ids = new Set(skills.map((k) => k.id));
-    const solved = { ...report, match: { ...report.match, keywords: report.match.keywords.map((k) => (ids.has(k.id) ? { ...k, found: true, inContext: true } : k)) } };
-    const names = skills.slice(0, 5).map((k) => k.label).join(', ') + (skills.length > 5 ? '…' : '');
+  if (plan.pending.length) {
     steps.push({
-      id: 'skills', tab: 'kw', gain: computeScores(solved, ignored).total - base.total,
-      title: skills.length === 1 ? 'Refleja en tu CV el requisito que falta' : `Refleja en tu CV los ${skills.length} requisitos que faltan`,
-      detail: `${names}. Añade solo los que tengas de verdad, con el término de la oferta y dentro de una frase.`,
+      id: 'answers', tab: 'guide', upTo: true, gain: plan.reflectMax - plan.reflect,
+      title: plan.pending.length === 1 ? 'Dinos si tienes de verdad 1 cosa que pide la oferta' : `Dinos si tienes de verdad ${plan.pending.length} cosas que pide la oferta`,
+      detail: `${names(plan.pending)}. Tu CV no las menciona. Solo cuentan como mejora las que tengas.`,
+    });
+  }
+  const own = [...plan.have, ...plan.partial];
+  if (own.length) {
+    steps.push({
+      id: 'skills', tab: 'guide', gain: plan.reflect - plan.current,
+      title: own.length === 1 ? 'Refleja en tu CV lo que tienes y no dice' : `Refleja en tu CV las ${own.length} cosas que tienes y no dice`,
+      detail: `${names(own)}. Con el término de la oferta y, si puedes, dentro de una frase que cuente dónde lo usaste.`,
     });
   }
 
@@ -439,8 +481,8 @@ export function nextSteps(report, ignored = []) {
   fromChecks(report.leg.checks, WEIGHTS.leg, 'review');
   fromChecks(report.qual.checks, WEIGHTS.qual, 'review');
 
-  steps.sort((a, b) => b.gain - a.gain);
-  return { steps: steps.filter((s) => s.gain >= 1).slice(0, 3), facts: gaps.filter(isFactGap) };
+  steps.sort((a, b) => (b.id === 'answers') - (a.id === 'answers') || b.gain - a.gain);
+  return { steps: steps.filter((s) => s.gain >= 1 || s.id === 'answers').slice(0, 3), lack: plan.lack, plan };
 }
 
 /** Prioridad de una palabra clave para mostrarla y ordenar los prompts. */

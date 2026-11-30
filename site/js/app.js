@@ -2,7 +2,7 @@
 
 import { compileDict } from './keywords.js';
 import { SKILL_FILES, parseSkills } from './dictionary.js';
-import { analyze, annotateCv, computeScores, isFactGap, needsContext, nextSteps, ENGINE_VERSION, WEIGHTS } from './scoring.js';
+import { analyze, annotateCv, computeScores, honestPlan, isFactGap, needsContext, nextSteps, ENGINE_VERSION, WEIGHTS } from './scoring.js';
 import { compareReports } from './compare.js';
 import { buildPrompts } from './prompts.js';
 import { extractFile } from './extract.js';
@@ -44,6 +44,8 @@ let session = { versionId: null, cvText: null };
 let includeText = true;
 let saved = true;
 let currentPrompts = [];
+/** Lo que el usuario ha dicho tener de la oferta en pantalla ('yes', 'some' o 'no' por palabra clave). */
+let currentAnswers = {};
 let activeTab = 'kw';
 /** Las barras solo se animan al llegar un análisis nuevo, no en cada repintado. */
 let fresh = false;
@@ -258,22 +260,26 @@ function changesBlock(cmp, index) {
     </div>`;
 }
 
-function nextStepsBlock(version, ignored) {
-  const { steps, facts } = nextSteps(version, ignored);
-  if (!steps.length && !facts.length) return '<div class="next"><h3>Por dónde empezar</h3><p class="meta">No queda nada importante por corregir para esta oferta.</p></div>';
+function nextStepsBlock(version, ignored, answers) {
+  const { steps, lack } = nextSteps(version, ignored, answers);
+  if (!steps.length && !lack.length) return '<div class="next"><h3>Por dónde empezar</h3><p class="meta">No queda nada importante por corregir para esta oferta.</p></div>';
   return `
     <div class="next">
       <h3>Por dónde empezar</h3>
       ${steps.length ? `<ol class="next-list">${steps.map((s) => `
-        <li><span class="gain">${s.gain ? `+${s.gain}` : '!'}</span>
+        <li><span class="gain${s.upTo ? ' is-maybe' : ''}">${s.gain ? `${s.upTo ? '<small>hasta</small>' : ''}+${s.gain}` : s.upTo ? '?' : '!'}</span>
           <div><p class="next-title">${esc(s.title)}</p><p class="next-detail">${esc(s.detail)}</p></div>
-          <button class="btn small" type="button" data-action="tab" data-tab="${s.tab}">Ver</button></li>`).join('')}</ol>
-        <p class="hint">Los puntos son lo máximo que subiría la nota total con cada acción.</p>` : ''}
-      ${facts.length ? `<p class="next-facts"><strong>No depende de cómo redactes:</strong> ${facts.map((k) => esc(k.label)).join(', ')}. ${facts.length === 1 ? 'Es un requisito' : 'Son requisitos'} de la oferta que tu CV no cumple hoy; valóralo antes de inscribirte.</p>` : ''}
+          ${s.tab === 'guide' ? `<button class="btn small" type="button" data-action="goto-ask">${s.upTo ? 'Responder' : 'Ver'}</button>` : `<button class="btn small" type="button" data-action="tab" data-tab="${s.tab}">Ver</button>`}</li>`).join('')}</ol>
+        <p class="hint">Los puntos son lo máximo que subiría la nota total con cada acción. Solo cuenta lo que tienes de verdad.</p>` : ''}
+      ${lack.length ? `<p class="next-facts"><strong>La oferta lo pide y no lo tienes:</strong> ${lack.map((k) => esc(k.label)).join(', ')}. No lo añadas a tu CV. Si es importante para el puesto, valóralo antes de inscribirte.</p>` : ''}
     </div>`;
 }
 
-function scoreBlock(version, index, scores, cmp, ignored, isExample) {
+function scoreBlock(version, index, scores, cmp, ignored, isExample, answers) {
+  const plan = honestPlan(version, ignored, answers);
+  const ceiling = !version.readable ? '' : plan.pending.length && plan.ceilingMax > plan.ceiling
+    ? `Techo honesto: entre ${plan.ceiling} y ${plan.ceilingMax}, según lo que tengas de verdad`
+    : `Techo honesto: ${plan.ceiling}`;
   const sub = (key, name, weight) => `
     <div class="sub">
       <span class="sub-name">${name}</span>
@@ -294,6 +300,7 @@ function scoreBlock(version, index, scores, cmp, ignored, isExample) {
       <div class="score-main">
         <p class="score-figure" role="img" aria-label="Puntuación total: ${scores.total} sobre 100"><span class="score-num ink-${tone(scores.total)}">${scores.total}</span><span class="score-of">de 100</span></p>
         <p class="score-word">${verdictWord(scores.total)}${cmp ? deltaChip(cmp.delta.total) : ''}</p>
+        ${ceiling ? `<p class="score-ceiling">${ceiling}</p>` : ''}
       </div>
       <div class="subs">
         ${sub('leg', 'Legibilidad', WEIGHTS.leg)}
@@ -303,7 +310,7 @@ function scoreBlock(version, index, scores, cmp, ignored, isExample) {
     </div>
     ${notices.map((n) => `<p class="notice">${esc(n)}</p>`).join('')}
     ${cmp ? changesBlock(cmp, index) : ''}
-    ${nextStepsBlock(version, ignored)}
+    ${nextStepsBlock(version, ignored, answers)}
   </section>`;
 }
 
@@ -312,29 +319,80 @@ function guideFor(versionId) {
   return guides.get(versionId);
 }
 
+/** Las tres respuestas posibles a «¿lo tienes?». En idiomas, años y titulación solo cabe sí o no. */
+function askItem(k, answer) {
+  const fact = k.type === 'lang' || k.type === 'exp' || k.type === 'edu';
+  const options = fact
+    ? [['yes', 'Sí', ', lo cumplo'], ['no', 'No', '']]
+    : [['yes', 'Sí', ', lo he usado'], ['some', 'Algo', ': nivel básico'], ['no', 'No', ' lo tengo']];
+  const context = k.note && fact ? k.note.split('. ')[0] + '.' : k.where ? `La oferta dice: «${k.where}»` : '';
+  return `
+    <li class="ask${answer ? ' is-answered' : ''}">
+      <div class="ask-what">
+        <p><span class="kw-label">${esc(k.label)}</span>${k.mode === 'must' ? '<span class="kw-tag must">requisito</span>' : k.mode === 'nice' ? '<span class="kw-tag">valorable</span>' : ''}</p>
+        ${context ? `<p class="ask-where">${esc(context)}</p>` : ''}
+      </div>
+      <div class="ask-options" role="group" aria-label="¿Tienes de verdad ${esc(k.label)}?">
+        ${options.map(([value, label, rest]) => `<button class="ans ans-${value}" type="button" aria-pressed="${answer === value}" data-action="answer" data-id="${esc(k.id)}" data-value="${value}">${label}<span class="ans-rest">${rest}</span></button>`).join('')}
+      </div>
+    </li>`;
+}
+
 /** El camino completo, en orden y con un botón por paso, para quien no quiera explorar las pestañas. */
 function guidePanel(offer, version, built) {
   const g = guideFor(version.id);
+  const answers = offer.answers || {};
+  const plan = honestPlan(version, offer.ignored, answers);
+  const asked = [...plan.have, ...plan.partial, ...plan.lack, ...plan.pending].sort((x, y) => y.weight - x.weight);
   const hasDraft = Boolean(draftFor(version).text.trim());
   const chips = (labels, cls) => `<ul class="kws">${labels.map((l) => `<li class="kw ${cls}"><span class="kw-label">${esc(l)}</span></li>`).join('')}</ul>`;
-  const result = g.ai ? `
+  const names = (list) => list.map((k) => k.label).join(', ');
+
+  const own = plan.have.length + plan.partial.length;
+  const verdict = !asked.length
+    ? '<p class="ask-summary">Tu CV ya menciona todo lo concreto que pide la oferta. No hay nada que responder.</p>'
+    : plan.pending.length
+      ? `<p class="ask-summary">Te ${plan.pending.length === 1 ? 'queda 1 respuesta' : `quedan ${plan.pending.length} respuestas`}. Responde con sinceridad: nadie más lo ve y es lo que evita que acabes con un CV que no puedas defender.</p>`
+      : `<div class="ask-summary">
+          ${own ? `<p><strong>Tienes ${own === 1 ? '1 cosa' : `${own} cosas`} que tu CV no dice.</strong> Al reflejarlas pasaría de ${plan.current} a ${plan.reflect}, y con el formato y la redacción bien cuidados puede llegar a ${plan.ceiling}.</p>` : `<p><strong>Tu CV ya dice todo lo que tienes de esta oferta.</strong> Lo que queda por mejorar es la redacción y el formato: puede llegar a ${plan.ceiling}.</p>`}
+          ${plan.lack.length ? `<p>La oferta pide y no tienes: <strong>${esc(names(plan.lack))}</strong>. No se va a añadir a tu CV. Si es importante para el puesto, valóralo antes de inscribirte.</p>` : ''}
+        </div>`;
+
+  // Lo que devolvió la IA, cruzado con lo que la persona dijo tener.
+  let result = '';
+  if (g.ai) {
+    const skip = new Set(offer.ignored);
+    const live = g.ai.keywords.filter((k) => !skip.has(k.id) && !k.neutral);
+    const invented = live.filter((k) => k.found && answers[k.id] === 'no');
+    const still = live.filter((k) => !k.found && answers[k.id] !== 'no' && !(isFactGap(k) && !answers[k.id])).slice(0, 8);
+    result = `
       <div class="guide-result">
         <p class="guide-score"><span class="score-num ink-${tone(g.ai.total)}">${g.ai.total}</span>
           <span>${g.ai.total > g.ai.base ? `Con este CV subirías de ${g.ai.base} a ${g.ai.total}.` : g.ai.total === g.ai.base ? `Con este CV te quedarías en ${g.ai.total}, igual que ahora.` : `Con este CV bajarías de ${g.ai.base} a ${g.ai.total}.`}</span></p>
+        ${invented.length ? `<p class="lie-alert"><strong>Ojo: aparece algo que marcaste que no tienes.</strong> ${esc(names(invented))}. Quítalo del CV, o corrige tu respuesta en el paso 1 si en realidad sí lo tienes.</p>` : ''}
         ${g.ai.gained.length ? `<h4>Ahora aparecen</h4>${chips(g.ai.gained, 'has')}` : ''}
-        ${g.ai.missing.length ? `<h4>Siguen sin aparecer</h4>${chips(g.ai.missing, 'miss')}<p class="hint">Si de verdad los tienes, díselo a tu IA para que los añada. Si no, déjalo así.</p>` : ''}
+        ${still.length ? `<h4>Tienes y siguen sin aparecer</h4>${chips(still.map((k) => k.label), 'miss')}<p class="hint">Díselo a tu IA para que los añada.</p>` : ''}
         ${g.ai.usedMarkers ? '' : '<p class="hint">He usado todo el texto que has pegado. Si incluía explicaciones de la IA además del CV, puede que la nota salga algo más alta de la cuenta.</p>'}
-        <p class="hint"><strong>Antes de seguir, léelo:</strong> comprueba que la IA no ha inventado nada. <button class="btn link" type="button" data-action="guide-edit">Ver el texto y retocarlo</button></p>
-      </div>` : '';
+        <p class="hint"><strong>Antes de seguir, léelo entero:</strong> todo lo que diga tu CV te lo pueden preguntar en una entrevista. <button class="btn link" type="button" data-action="guide-edit">Ver el texto y retocarlo</button></p>
+      </div>`;
+  }
+
   return `
   <section class="panel guide" aria-labelledby="guide-title">
-    <h2 id="guide-title">Mejóralo en cuatro pasos</h2>
-    <p class="panel-intro">No hace falta saber de informática. Sigue el orden y en unos minutos tendrás un CV adaptado a esta oferta.</p>
+    <h2 id="guide-title">Mejóralo en cinco pasos</h2>
+    <p class="panel-intro">No hace falta saber de informática. Sigue el orden y en unos minutos tendrás un CV adaptado a esta oferta, sin añadir nada que no sea verdad.</p>
     <ol class="guide-steps">
+      <li class="guide-step${asked.length && plan.pending.length ? '' : ' is-done'}" id="guide-ask">
+        <h3>Marca lo que tienes de verdad</h3>
+        ${asked.length ? `<p>Esto pide la oferta y tu CV no lo menciona. Dinos si lo tienes: solo se añadirá lo que marques, y con el nivel que digas. «Algo» significa nivel básico o solo formación.</p>
+        <ul class="asks">${asked.map((k) => askItem(k, answers[k.id])).join('')}</ul>` : ''}
+        ${verdict}
+      </li>
       <li class="guide-step${g.copied ? ' is-done' : ''}">
         <h3>Pide ayuda a una IA</h3>
-        <p>Hemos escrito por ti el mensaje que hay que enviarle${built.hasText ? ': ya lleva tu CV, la oferta y lo que te falta' : ''}. Cópialo, abre una IA de chat, pégalo y envíalo. Te hará unas preguntas: respóndelas con la verdad.</p>
+        <p>Hemos escrito por ti el mensaje que hay que enviarle${built.hasText ? ': lleva tu CV, la oferta y lo que has marcado en el paso anterior' : ''}. Cópialo, abre una IA de chat, pégalo y envíalo. Te hará unas preguntas: respóndelas con la verdad.</p>
         ${built.hasText ? '' : '<p class="hint">El texto de tu CV no se guarda, así que en esta versión el mensaje lleva un hueco al final para que lo pegues tú.</p>'}
+        ${plan.pending.length ? `<p class="hint">Como te ${plan.pending.length === 1 ? 'queda 1 cosa' : `quedan ${plan.pending.length} cosas`} sin responder en el paso 1, la IA te preguntará por ${plan.pending.length === 1 ? 'ella' : 'ellas'} antes de añadir nada.</p>` : ''}
         <div class="guide-actions">
           <button class="btn solid" type="button" data-action="guide-copy">${g.copied ? 'Copiado ✓' : 'Copiar el mensaje'}</button>
           <span class="guide-open">y ábrela: <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a><a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a></span>
@@ -342,7 +400,7 @@ function guidePanel(offer, version, built) {
         <p class="hint" id="guide-copied" ${g.copied ? '' : 'hidden'}>Mensaje copiado. En la IA, toca el recuadro de escribir, elige «Pegar» y envía.</p>
         <p class="hint">¿Nunca has usado una? Las tres tienen versión gratuita y funcionan igual: un recuadro donde se escribe y un botón de enviar.</p>
       </li>
-      <li class="guide-step${g.ai ? ' is-done' : ''}" id="guide-step-2">
+      <li class="guide-step${g.ai ? ' is-done' : ''}" id="guide-paste">
         <h3>Pega aquí el CV que te devuelva</h3>
         <p>Cuando la IA termine, copia su respuesta y pégala aquí tal cual. No hace falta limpiarla.</p>
         <label class="sr-only" for="ai-text">CV que te ha devuelto tu IA</label>
@@ -351,11 +409,11 @@ function guidePanel(offer, version, built) {
         <div class="guide-actions"><button class="btn solid" type="button" data-action="ai-check">Ver qué nota tendría</button></div>
         ${result}
       </li>
-      <li class="guide-step${g.downloaded ? ' is-done' : ''}" id="guide-step-3">
+      <li class="guide-step${g.downloaded ? ' is-done' : ''}" id="guide-word">
         <h3>Descarga tu CV nuevo</h3>
         <p>En Word, con una sola columna y sin tablas, que es lo que mejor leen los sistemas de selección. Ábrelo con Word o Google Docs, repásalo y ponlo a tu gusto.</p>
         <div class="guide-actions"><button class="btn solid" type="button" data-action="guide-docx" ${hasDraft ? '' : 'disabled'}>Descargar en Word</button></div>
-        ${g.downloaded ? `<p class="hint">Descargado como «${esc(g.downloaded)}». Lo tienes en tu carpeta de Descargas.</p>` : hasDraft && !g.ai ? '<p class="hint">Si lo descargas ahora, será tu CV actual pasado a limpio. Con el paso 2 hecho, será el nuevo.</p>' : ''}
+        ${g.downloaded ? `<p class="hint">Descargado como «${esc(g.downloaded)}». Lo tienes en tu carpeta de Descargas.</p>` : hasDraft && !g.ai ? '<p class="hint">Si lo descargas ahora, será tu CV actual pasado a limpio. Con el paso anterior hecho, será el nuevo.</p>' : ''}
       </li>
       <li class="guide-step">
         <h3>Súbelo para confirmar</h3>
@@ -389,8 +447,12 @@ function requirementStatus(items) {
   return have === scored.length ? 'ok' : have === 0 ? 'gap' : 'part';
 }
 
+const ANSWER_TAG = { yes: '<span class="kw-tag yes">lo tienes: falta decirlo</span>', some: '<span class="kw-tag">nivel básico: falta decirlo</span>', no: '<span class="kw-tag">no lo tienes</span>' };
+
 function keywordChip(k, extra = '') {
-  const cls = k.neutral ? 'maybe' : k.found ? 'has' : 'miss';
+  const answer = !k.found && !k.neutral ? currentAnswers[k.id] : null;
+  const cls = k.neutral ? 'maybe' : k.found ? 'has' : answer === 'no' ? 'lack' : 'miss';
+  if (answer) extra += ANSWER_TAG[answer];
   return `
     <li class="kw ${cls}"><span class="kw-label">${esc(k.label)}</span>${extra}
       <button class="kw-x" type="button" data-action="ignore" data-id="${esc(k.id)}" aria-label="No es relevante: ${esc(k.label)}" title="No es relevante para este puesto">×</button></li>`;
@@ -583,7 +645,9 @@ function refreshCv() {
   const cmp = edited && comparable ? compareReports(version, report, offer.ignored) : null;
   const delta = (key) => (cmp ? deltaChip(cmp.delta[key]) : '');
   const ignored = new Set(offer.ignored);
-  const missing = report.match.keywords.filter((k) => !ignored.has(k.id) && !k.neutral && !k.found && !isFactGap(k)).sort((a, b) => b.weight - a.weight);
+  const answers = offer.answers || {};
+  const missing = report.match.keywords.filter((k) => !ignored.has(k.id) && !k.neutral && !k.found && !isFactGap(k) && answers[k.id] !== 'no').sort((a, b) => b.weight - a.weight);
+  const invented = report.match.keywords.filter((k) => !ignored.has(k.id) && k.found && answers[k.id] === 'no');
   const chips = (labels, cls) => `<ul class="kws">${labels.map((l) => `<li class="kw ${cls}"><span class="kw-label">${esc(l)}</span></li>`).join('')}</ul>`;
 
   strip.innerHTML = `<span>Nota con este texto</span><strong>${scores.total}</strong>${delta('total')}`;
@@ -598,7 +662,8 @@ function refreshCv() {
     </dl>
     ${cmp && cmp.gained.length ? `<h4>Ahora aparecen</h4>${chips(cmp.gained, 'has')}` : ''}
     ${cmp && cmp.lost.length ? `<h4>Han dejado de aparecer</h4>${chips(cmp.lost, 'miss')}` : ''}
-    ${missing.length ? `<h4>Faltan por reflejar</h4>${chips(missing.slice(0, 12).map((k) => k.label), 'miss')}` : '<h4>No falta ningún requisito</h4>'}
+    ${invented.length ? `<p class="lie-alert"><strong>Aparece algo que marcaste que no tienes:</strong> ${esc(invented.map((k) => k.label).join(', '))}. Quítalo, o corrige tu respuesta en la guía si sí lo tienes.</p>` : ''}
+    ${missing.length ? `<h4>Faltan por reflejar</h4>${chips(missing.slice(0, 12).map((k) => k.label), 'miss')}<p class="hint">Añade solo lo que tengas de verdad.</p>` : '<h4>No falta nada de lo que tienes</h4>'}
     ${notes.weak.length ? `<div class="live-weak-wrap"><h4>Frases mejorables</h4>
       <ul class="live-weak">${notes.weak.slice(0, 6).map((w) => `
         <li><button type="button" data-action="cv-jump" data-from="${w.lines[0]}" data-to="${w.lines[w.lines.length - 1]}">
@@ -646,6 +711,7 @@ function getPrompts(offer, version) {
     title: offer.title,
     jdText: includeText ? offer.jdText : null,
     cvText: includeText && hasText ? session.cvText : null,
+    answers: offer.answers || {},
   });
   return { ...built, hasText };
 }
@@ -728,6 +794,8 @@ function renderResults() {
   view.versionId = version.id;
   const scores = computeScores(version, offer.ignored);
   const cmp = index > 0 ? compareReports(offer.versions[index - 1], version, offer.ignored) : null;
+  if (!offer.answers) offer.answers = {};
+  currentAnswers = offer.answers;
   const built = getPrompts(offer, version);
   currentPrompts = built.prompts;
   const issues = [...version.leg.checks, ...(version.readable ? version.qual.checks : [])].filter((c) => c.status !== 'ok').length;
@@ -750,7 +818,7 @@ function renderResults() {
   }[activeTab]();
 
   els.results.innerHTML =
-    scoreBlock(version, index, scores, cmp, offer.ignored, Boolean(offer.example)) +
+    scoreBlock(version, index, scores, cmp, offer.ignored, Boolean(offer.example), offer.answers) +
     (version.readable ? guidePanel(offer, version, built) : '') +
     '<h2 class="detail-title">El detalle, por si quieres verlo</h2>' +
     `<div class="tabs" role="tablist" aria-label="Detalle del análisis">${tabs.map(([id, name, count]) => `
@@ -834,6 +902,22 @@ async function onResultsClick(event) {
     return;
   }
   if (action === 'leave-example') return leaveExample();
+  if (action === 'answer') {
+    const { value } = target.dataset;
+    if (offer.answers[id] === value) delete offer.answers[id];
+    else offer.answers[id] = value;
+    persist();
+    const top = target.closest('.ask').getBoundingClientRect().top;
+    renderResults();
+    // La lista cambia de alto al responder: se mantiene la pregunta bajo el dedo.
+    const again = els.results.querySelector(`.ask [data-id="${CSS.escape(id)}"]`);
+    if (again) window.scrollBy(0, again.closest('.ask').getBoundingClientRect().top - top);
+    return;
+  }
+  if (action === 'goto-ask') {
+    $('guide-ask').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   if (action === 'guide-copy') {
     const ok = await copyText(currentPrompts[0].text);
     guideFor(view.versionId).copied = ok;
@@ -855,18 +939,17 @@ async function onResultsClick(event) {
     // Se valora como irá en el Word del paso siguiente: una columna, sin tablas ni imágenes.
     const meta = { kind: 'docx', pages: null, columns: false, images: 0, tables: 0, oddChars: 0 };
     const report = analyze({ lines: text.split('\n'), meta, jdText: offer.jdText, title: offer.title, dict });
-    const skip = new Set(offer.ignored);
     const cmp = version.engine === ENGINE_VERSION ? compareReports(version, report, offer.ignored) : null;
     draftFor(version).text = text;
     guideFor(version.id).ai = {
       total: computeScores(report, offer.ignored).total,
       base: computeScores(version, offer.ignored).total,
       gained: cmp ? cmp.gained : [],
-      missing: report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral && !k.found && !isFactGap(k)).sort((x, y) => y.weight - x.weight).slice(0, 8).map((k) => k.label),
+      keywords: report.match.keywords.map(({ id, label, type, found, neutral, weight, note }) => ({ id, label, type, found, neutral, weight, note })).sort((x, y) => y.weight - x.weight),
       usedMarkers,
     };
     renderResults();
-    $('guide-step-2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('guide-paste').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
   if (action === 'guide-edit') {
@@ -886,7 +969,7 @@ async function onResultsClick(event) {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     guideFor(version.id).downloaded = fileName;
     renderResults();
-    $('guide-step-3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('guide-word').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
   if (action === 'guide-upload') {
