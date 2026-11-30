@@ -1,6 +1,7 @@
 // Interfaz: formulario, resultados, historial y prompts.
 
 import { compileDict } from './keywords.js';
+import { SKILL_FILES, parseSkills } from './dictionary.js';
 import { analyze, computeScores, needsContext, nextSteps, WEIGHTS } from './scoring.js';
 import { compareReports } from './compare.js';
 import { buildPrompts } from './prompts.js';
@@ -34,12 +35,13 @@ const fmtDate = (iso) => new Date(iso).toLocaleString('es-ES', { day: 'numeric',
 
 function loadDict() {
   if (!dictPromise) {
-    dictPromise = fetch(new URL('../data/skills.json', import.meta.url))
-      .then((r) => {
-        if (!r.ok) throw new Error('No se ha podido cargar el diccionario de habilidades.');
-        return r.json();
+    dictPromise = Promise.all(
+      SKILL_FILES.map(async (name) => {
+        const response = await fetch(new URL(`../data/skills/${name}.txt`, import.meta.url));
+        if (!response.ok) throw new Error('No se ha podido cargar el diccionario de habilidades.');
+        return parseSkills(await response.text(), name);
       })
-      .then(compileDict);
+    ).then((parts) => compileDict(parts.flat()));
     dictPromise.catch(() => { dictPromise = null; });
   }
   return dictPromise;

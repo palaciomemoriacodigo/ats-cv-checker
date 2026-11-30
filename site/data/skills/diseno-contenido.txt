@@ -1,0 +1,35 @@
+hard: Diseño gráfico = graphic design, adobe creative suite, creative cloud | + Photoshop, Illustrator, InDesign, Canva
+hard: Edición de vídeo = video editing | + Premiere, After Effects, Final Cut, DaVinci Resolve
+hard: UX/UI = ux, ui, diseno ux, ux design, diseno ui, ui design, experiencia de usuario, user experience, diseno de interfaces, usabilidad, usability | + User research, Wireframes
+hard: Prototipado = prototyping, prototipos, prototypes
+tool: Figma | + Adobe XD
+
+# Diseño
+hard: Diseño web = web design, maquetacion web, diseno de paginas web
+hard: Diseño editorial = editorial design, maquetacion editorial, maquetacion de libros, autoedicion
+hard: Identidad corporativa = corporate identity, identidad visual, visual identity, logotipos, logo design, manual de marca, brand guidelines
+hard: Diseño de packaging = packaging design, diseno de envases
+hard: Ilustración = illustration, ilustrador, ilustradora, concept art, storyboard
+hard: Motion graphics = motion design, animacion 2d, 2d animation
+hard: Modelado 3D = 3d modeling, 3d modelling, animacion 3d, 3d animation, renderizado, rendering | + Blender, Cinema 4D, ZBrush, Substance Painter, Houdini
+tool: Autodesk Maya = maya 3d | cs Maya
+hard: Fotografía = photography, fotografo, fotografa, retoque fotografico, photo retouching, fotografia de producto | + Lightroom, Capture One
+hard: Producción audiovisual = audiovisual production, video production, operador de camara, grabacion de video, filmmaking, postproduccion, post production, etalonaje, color grading
+hard: Sonido = sound design, tecnico de sonido, edicion de audio, audio editing, mezcla y mastering | + Pro Tools, Ableton, Logic Pro
+hard: Diseño de moda = fashion design, disenador de moda, disenadora de moda, desarrollo de colecciones | + CLO 3D, Lectra
+hard: Diseño de interiores = interior design, interiorismo, interiorista, home staging
+hard: Sistemas de diseño = design system, design systems, sistema de diseno, component library
+hard: Diseño de interacción = interaction design, arquitectura de la informacion, information architecture, user flows, flujos de usuario
+hard: Test de usabilidad = usability testing, pruebas de usabilidad, user testing, tests con usuarios
+hard: Design thinking = design sprint, service design, diseno de servicios
+tool: InVision | + Zeplin, Framer, Axure, Balsamiq, FigJam, Webflow, Wix, Squarespace, Elementor
+tool: Miro | cs Miro | noself
+tool: CorelDRAW = corel draw, corel | + Affinity Designer, Procreate, QuarkXPress, Acrobat
+hard: Artes gráficas = preimpresion, prepress, impresion offset, impresion digital, serigrafia, rotulacion, gran formato
+
+# Contenido e idiomas
+hard: Traducción = translation, traductor, traductora, translator, traduccion jurada, traductor jurado, sworn translation, localizacion de software, localizacion de contenidos, localization, transcreacion, subtitulado, subtitling, postedicion | + Trados, memoQ, Wordfast
+hard: Interpretación = interpreter, interprete, interpretacion simultanea, interpretacion consecutiva, simultaneous interpreting | noself
+hard: Gestión de contenidos = content management, gestor de contenidos, content manager, calendario editorial, editorial calendar, plan de contenidos, content strategy, estrategia de contenidos | cs CMS | + Drupal, Joomla, Contentful, Strapi, Sitecore, Liferay
+tool: Adobe Experience Manager = aem
+hard: Locución = locutor, locutora, voice over, doblaje

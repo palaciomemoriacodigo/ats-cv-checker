@@ -22,7 +22,7 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 
 - La oferta se lee por bloques: se separan las funciones, los requisitos, lo valorable, los beneficios y el texto en el que la empresa habla de sí misma. Solo cuentan los tres primeros.
 - Cada requisito se evalúa por separado: titulación (un máster cubre un grado), años de experiencia (sumando las fechas del CV), idiomas con su nivel (escala A1–C2) y habilidades o herramientas.
-- Las habilidades se reconocen con un diccionario en español e inglés (`site/data/skills.json`); en las frases de requisitos también se recogen nombres de herramientas que no están en él.
+- Las habilidades se reconocen con un diccionario en español e inglés (`site/data/skills/`); en las frases de requisitos también se recogen nombres de herramientas que no están en él.
 - «A3 o Sage» son alternativas: basta con una. «Visualización y limpieza de datos» son dos requisitos.
 - Los requisitos pesan más que lo «valorable». Cada palabra clave cuenta una sola vez: repetirla no sube la nota.
 - La nota es determinista: el mismo CV y la misma oferta dan siempre el mismo resultado.
@@ -36,6 +36,26 @@ Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fó
 - El historial se guarda en `localStorage` y no incluye el texto del CV, solo el resultado del análisis.
 - El historial se puede exportar, importar y borrar desde el pie de la página.
 - Las tipografías ([Bricolage Grotesque](https://github.com/ateliertriay/bricolage) y [Source Serif 4](https://github.com/adobe-fonts/source-serif)) están en `site/fonts/`, así que la página no hace peticiones a terceros.
+
+## Diccionario de habilidades
+
+Hay un archivo de texto por sector en `site/data/skills/` y cada línea es una habilidad:
+
+```
+tool: Power BI = powerbi | + DAX, Power Query
+hard: Limpieza de datos = data cleaning, depuracion de datos
+tool: R = rstudio, tidyverse | cs R | noself
+```
+
+| Parte | Significado |
+|---|---|
+| `tool`, `hard`, `cert`, `lang`, `edu`, `soft` | Herramienta, conocimiento, carné o certificación, idioma, titulación, competencia personal |
+| `=` | Sinónimos y traducciones: cuentan como la misma habilidad |
+| `+` | Habilidades relacionadas pero distintas: cada una es una entrada propia |
+| `cs` | Formas que solo valen con esas mayúsculas exactas (`R`, `Go`, `ESO`) |
+| `noself` | El nombre no se busca tal cual, solo sus sinónimos (para nombres demasiado genéricos) |
+
+Los sinónimos se escriben en minúsculas y sin tildes. Dos reglas al añadir entradas: herramientas distintas van con `+` y no con `=` (Salesforce no es HubSpot), y una palabra corriente no puede ser sinónimo (`calidad`, `backup`, `check in`). Las pruebas comprueban que no haya sinónimos repetidos entre habilidades y que un conjunto de frases genéricas de oferta no active ninguna.
 
 ## Desarrollo
 
@@ -57,7 +77,8 @@ Las pruebas usan el ejecutor integrado de Node 22 y no necesitan instalar nada.
 | `site/js/layout.js` | Reconstrucción de líneas del PDF y detección de columnas |
 | `site/js/extract.js` | Lectura de PDF, DOCX y TXT en el navegador |
 | `site/js/cvparse.js` | Secciones, contacto, fechas y frases del CV |
-| `site/js/keywords.js` | Palabras clave de la oferta y su búsqueda en el CV |
+| `site/js/dictionary.js` | Formato y carga del diccionario de habilidades |
+| `site/js/keywords.js` | Lectura de la oferta por requisitos y su comprobación en el CV |
 | `site/js/scoring.js` | Comprobaciones y puntuaciones |
 | `site/js/compare.js` | Comparación entre versiones |
 | `site/js/prompts.js` | Generación de prompts |
@@ -74,7 +95,7 @@ Si cambia la forma de puntuar hay que subir `ENGINE_VERSION` en `scoring.js`, pa
 ## Limitaciones conocidas
 
 - Los PDF escaneados no se leen (no hay OCR): se informa de ello y la nota queda casi a cero, que es lo que haría un ATS.
-- El diccionario de habilidades está hecho a mano (unas 440 entradas). Un requisito sin ninguna habilidad reconocida se muestra como «Compruébalo tú» y se pasa a la IA en el prompt, en lugar de inventar palabras clave.
+- El diccionario de habilidades está hecho a mano (unas 1.300 entradas en once sectores). Un requisito sin ninguna habilidad reconocida se muestra como «Compruébalo tú» y se pasa a la IA en el prompt, en lugar de inventar palabras clave.
 - La experiencia se suma con las fechas del CV; no distingue si fue en puestos parecidos al de la oferta.
 - No hay similitud semántica: «generé leads» no cuenta como «generación de leads».
 - La interfaz está solo en español; el análisis funciona con CV y ofertas en español e inglés.

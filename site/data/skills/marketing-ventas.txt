@@ -1,0 +1,88 @@
+tool: Google Analytics = ga4, analitica web, web analytics
+tool: Google Tag Manager = gtm
+hard: SEO = posicionamiento web, posicionamiento organico, search engine optimization
+hard: SEM = ppc, paid search, search ads
+tool: Google Ads = adwords, google adwords
+hard: Publicidad en redes sociales = social ads, paid social, paid media | + LinkedIn Ads, TikTok Ads
+tool: Meta Ads = facebook ads, instagram ads
+hard: Redes sociales = social media, rrss, community management, community manager, gestion de redes sociales
+hard: Marketing digital = digital marketing, marketing online, online marketing, performance marketing
+hard: Marketing de contenidos = content marketing, redaccion de contenidos, creacion de contenido, creacion de contenidos, content creation | + Copywriting, Storytelling
+hard: Email marketing = newsletters, newsletter | + Mailchimp
+hard: Automatización de marketing = marketing automation
+hard: Inbound marketing = lead generation, generacion de leads, captacion de leads, lead nurturing
+tool: CRM | + Salesforce, HubSpot, Zoho, Pipedrive
+tool: Dynamics 365 = microsoft dynamics, dynamics crm
+hard: Branding = brand management, gestion de marca, identidad de marca
+hard: Investigación de mercado = market research, estudios de mercado, estudio de mercado, analisis de mercado, market analysis
+hard: E-commerce = ecommerce, comercio electronico, tienda online, marketplace, marketplaces
+hard: Relaciones públicas = public relations, comunicacion corporativa, corporate communications, notas de prensa, press releases
+hard: Organización de eventos = event management, gestion de eventos, event planning
+hard: Ventas = sales, venta, comercial, ventas b2b, b2b sales, venta consultiva
+hard: B2B | + B2C
+hard: Prospección = prospecting, captacion de clientes, captacion de nuevos clientes
+hard: Desarrollo de negocio = business development, new business
+hard: Negociación = negotiation, negociacion con proveedores, negociacion comercial
+hard: Gestión de cuentas = account management, key account, key accounts, kam, grandes cuentas, cartera de clientes, gestion de clientes, client management
+hard: Atención al cliente = customer service, servicio al cliente, customer support, soporte al cliente, customer care, atencion telefonica
+hard: Customer success = exito del cliente
+hard: Call center = contact center, teleoperador, teleoperadora, telemarketing
+hard: Fidelización = retencion de clientes, customer retention, loyalty, churn
+tool: Zendesk | + Freshdesk, Intercom
+hard: Pricing = fijacion de precios, estrategia de precios, tarifas | + Revenue management
+
+# Marketing y comunicación
+hard: Marketing = mercadotecnia
+hard: Plan de marketing = marketing plan, estrategia de marketing, marketing strategy, go to market
+hard: Marketing de producto = product marketing, posicionamiento de producto, product positioning
+hard: Trade marketing = shopper marketing, category management, gestion de categorias
+hard: Marketing de influencers = influencer marketing, influencers
+hard: Marketing de afiliación = affiliate marketing, programas de afiliados
+hard: CRO = conversion rate optimization, optimizacion de la conversion, optimizacion de conversion | cs CRO | noself
+hard: Growth marketing = growth hacking
+hard: Embudo de ventas = embudo de conversion, sales funnel, funnel de ventas, funnel
+hard: Experiencia de cliente = customer experience, customer journey
+hard: Satisfacción del cliente = customer satisfaction, net promoter score, csat | cs NPS
+hard: Gestión de campañas = campaign management, campanas publicitarias, campanas de publicidad, advertising campaigns, planificacion de medios, media planning, compra de medios, media buying
+hard: Publicidad programática = programmatic, programatica, dv360
+hard: Analítica de marketing = marketing analytics, modelos de atribucion, attribution, roas
+hard: Landing pages = landings, diseno de landing pages
+hard: SEO técnico = technical seo, seo on page, seo off page, link building, linkbuilding, keyword research
+hard: ASO = app store optimization | cs ASO | noself
+tool: Semrush | + Ahrefs, Screaming Frog, Sistrix
+tool: Google Search Console = search console
+tool: Hootsuite | + Metricool, Sprout Social
+tool: ActiveCampaign | + Klaviyo, Brevo, Sendinblue, Marketo, Pardot, Braze
+tool: Salesforce Marketing Cloud = marketing cloud
+tool: WooCommerce | + BigCommerce, VTEX
+tool: Amazon Seller Central = amazon seller, amazon vendor, vendor central, seller central | + Amazon Ads
+tool: Google Merchant Center = merchant center, google shopping
+tool: Instagram | + TikTok, YouTube, Facebook, Pinterest, Twitch
+hard: Redacción = redaccion de textos, redaccion de articulos, writing skills
+hard: Corrección de textos = edicion de textos, proofreading, correccion ortotipografica, correccion de estilo
+hard: Periodismo = journalism, periodista
+hard: Gabinete de prensa = relacion con medios, relaciones con los medios, media relations, press office
+hard: Comunicación interna = internal communications, internal communication
+hard: Comunicación de crisis = crisis communication, gestion de crisis
+hard: Guion = guionista, scriptwriting
+hard: Investigación cualitativa = qualitative research, focus group, focus groups, entrevistas en profundidad
+hard: Investigación cuantitativa = quantitative research, encuestas, surveys | + Qualtrics, SurveyMonkey, Typeform
+hard: Patrocinios = sponsorship, sponsorships, patrocinio
+hard: Ferias comerciales = trade shows, ferias y congresos, ferias sectoriales
+
+# Ventas y atención al cliente
+hard: Televenta = venta telefonica, ventas telefonicas, inside sales, telesales
+hard: Venta cruzada = cross selling, upselling, up selling
+hard: Cierre de ventas = cierre de operaciones, cierre comercial, closing deals
+hard: Preventa = presales, pre sales, ingeniero preventa, sales engineer
+hard: Licitaciones = concursos publicos, public tenders, tenders, ofertas publicas, contratacion publica | cs RFP
+hard: Gestión de canal = channel sales, canal de distribucion, channel management, red de distribuidores
+hard: Puerta fría = venta a puerta fria, cold calling, llamadas en frio, door to door
+hard: Objetivos de venta = sales targets, objetivos comerciales, cumplimiento de objetivos comerciales
+hard: Previsión de ventas = sales forecasting, forecast de ventas, pipeline de ventas, sales pipeline, pipeline comercial
+hard: Visita médica = visitador medico, visitadora medica, delegado de visita medica, medical sales, pharma sales
+hard: Sector inmobiliario = real estate, inmobiliaria, agente inmobiliario, captacion de inmuebles, venta de inmuebles
+hard: Postventa = after sales, aftersales, servicio postventa, posventa
+hard: Gestión de reclamaciones = reclamaciones, complaints handling, quejas y reclamaciones, complaints
+hard: Atención omnicanal = omnicanal, omnichannel, atencion multicanal, atencion por chat, live chat
+tool: Genesys | + Avaya, Aircall, Talkdesk, Five9
