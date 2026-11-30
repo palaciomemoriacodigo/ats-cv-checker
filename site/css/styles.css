@@ -234,6 +234,16 @@ input:focus, textarea:focus, select:focus { border-color: var(--pen); }
 .ask-what .kw-label { font-size: 1.15rem; padding: 0; margin-right: 8px; font-weight: 600; }
 .ask-where { margin-top: 2px; color: var(--ink-soft); font-size: 0.92rem; }
 .ask-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-detail { grid-column: 1 / -1; display: grid; gap: 4px; }
+.ask-detail span { color: var(--ink-soft); font-size: 0.88rem; }
+.ask-detail input { width: 100%; padding: 9px 12px; border: 1.5px solid #9aa2b5; border-radius: 6px; background: var(--paper); font: 400 1rem/1.3 var(--ui); color: var(--ink); }
+.ask-detail input:focus { border-color: var(--pen); outline: 3px solid var(--pen); outline-offset: 2px; }
+.blank-chip { padding: 1px 6px; border: 1.5px dashed var(--ink); border-radius: 4px; background: var(--yellow); font: 500 0.92em/1.5 var(--doc); white-space: normal; overflow-wrap: anywhere; }
+.blanks { margin: 14px 0; padding: 12px 14px; border-left: 4px solid var(--ink); background: #fff8d6; }
+.blanks h4 { margin: 0 0 4px; }
+.blanks ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.blank-warn { margin: 10px 0; padding: 10px 14px; border-left: 4px solid var(--ink); background: #fff8d6; }
+.toggle-soft { margin-top: 12px; font-weight: 400; color: var(--ink-soft); font-size: 0.95rem; }
 .ans { font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; padding: 7px 14px; border-radius: 999px; border: 1.5px solid #9aa2b5; background: var(--paper); color: var(--ink); }
 .ans:hover { border-color: var(--ink); }
 .ans[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
@@ -313,6 +323,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--pen); }
 .lg::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 3px; }
 .lg-k::before { background: var(--hl-green); }
 .lg-c::before { background: var(--hl-pink); }
+.lg-b::before { background: var(--yellow); box-shadow: 0 0 0 1.5px var(--ink); }
 .lg-w::before { background: var(--hl-orange); width: 4px; }
 .lg-h::before { background: #dfe5fa; }
 
@@ -330,6 +341,7 @@ input:focus, textarea:focus, select:focus { border-color: var(--pen); }
 .ln { position: relative; }
 .ln mark { color: transparent; background: var(--hl-green); border-radius: 3px; }
 .ln mark.c { background: var(--hl-pink); }
+.ln mark.b { background: var(--yellow); box-shadow: 0 0 0 1.5px var(--ink); }
 .ln.is-weak::before { content: ""; position: absolute; left: -14px; top: 0; bottom: 0; width: 4px; background: var(--hl-orange); }
 .ln.is-heading { background: #e7ecfc; }
 .ln.is-odd { background: #ffe7c2; }
