@@ -338,6 +338,7 @@ export function extractJobKeywords(jdText, title, dict) {
   // 3. Palabras clave y requisitos.
   const found = new Map();
   const requirements = [];
+  let where = null; // frase de la oferta que se está leyendo: cada palabra clave recuerda dónde apareció
   const note = (id, data, mode) => {
     const prev = found.get(id);
     if (prev) {
@@ -345,7 +346,7 @@ export function extractJobKeywords(jdText, title, dict) {
       if (MODE_RANK[mode] > MODE_RANK[prev.mode]) prev.mode = mode;
       return prev;
     }
-    const item = { ...data, id, mode, jdCount: 1, inTitle: false };
+    const item = { ...data, id, mode, jdCount: 1, inTitle: false, where };
     found.set(id, item);
     return item;
   };
@@ -354,6 +355,8 @@ export function extractJobKeywords(jdText, title, dict) {
   for (const unit of units) {
     const prepared = prepareExpanded(unit.text);
     const low = prepared.lower.slice(0, prepared.ownLength);
+    const sentence = unit.text.replace(BULLET_RE, '').trim();
+    where = sentence.length > 240 ? sentence.slice(0, 237) + '…' : sentence;
     if (ADMIN_RE.test(low.replace(/^[^a-z0-9]+/, ''))) continue;
     const mode = NICE_INLINE_RE.test(low) ? 'nice' : MUST_INLINE_RE.test(low) || unit.section === 'must' ? 'must' : unit.section === 'nice' ? 'nice' : 'normal';
     const ids = [];
@@ -462,6 +465,7 @@ export function extractJobKeywords(jdText, title, dict) {
   }
 
   // Lo que aparece en el propio título del puesto pesa más.
+  where = null;
   if (title) {
     const preparedTitle = prepare(title);
     for (const { entry, span } of findEntries(preparedTitle, dict)) {
@@ -525,6 +529,7 @@ export function matchKeywords(keywords, cv) {
     if (result.note) out.note = result.note;
     if (result.neutral) out.neutral = true;
     if (k.alt) out.alt = k.alt;
+    if (k.where) out.where = k.where;
     return out;
   });
   return resolveAlternatives(matched);

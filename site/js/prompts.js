@@ -210,6 +210,65 @@ ${data}`,
     });
   }
 
+  // 7 y 8. Lo que viene después del CV: carta y entrevista.
+  const skip = new Set(ignored);
+  const covered = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral && k.found).sort((a, b) => b.weight - a.weight).slice(0, 8).map((k) => k.label);
+  const gaps = [...skills.slice(0, 8).map(tag), ...facts.map(factLine)];
+  const picture = `${covered.length ? `Lo que un analizador ve que sí cumplo:\n${list(covered)}` : 'Un analizador no ha encontrado requisitos de la oferta en mi CV.'}
+
+${gaps.length ? `Lo que no cumplo o mi CV no refleja:\n${list(gaps)}` : 'No ha detectado requisitos sin cubrir.'}`;
+
+  prompts.push({
+    id: 'cover',
+    group: 'after',
+    title: 'Escribir la carta de presentación',
+    why: 'Parte de los requisitos que sí cumples y trata con honestidad los que no.',
+    text: `Eres un consultor de selección. Vas a ayudarme a escribir una carta de presentación para una oferta concreta, sin faltar a la verdad.
+
+${picture}
+
+## Cómo quiero que trabajes
+1. Antes de escribir, pregúntame en un solo mensaje: por qué me interesan este puesto y esta empresa, y de qué logro relacionado con la oferta estoy más satisfecho.
+2. Con mis respuestas, escribe la carta: entre 200 y 280 palabras, en tres o cuatro párrafos.
+   - Empieza por el puesto y un motivo concreto, no por una fórmula de cortesía.
+   - En el centro, dos o tres requisitos de la oferta que cumplo, cada uno con un hecho o una cifra de mi CV.
+   - Si me falta un requisito importante, dilo en una frase y añade qué tengo que lo compensa o cómo lo estoy adquiriendo. No lo escondas ni lo inventes.
+   - Cierra con disponibilidad para una entrevista, sin adornos.
+3. Dame además una versión de cuatro o cinco líneas para el campo de texto de un formulario o un mensaje de LinkedIn.
+
+## Reglas
+- No inventes experiencia, cifras, títulos ni motivos. Si te falta un dato, pregúntamelo.
+- Nada de fórmulas hechas («me dirijo a ustedes», «soy una persona proactiva y dinámica»).
+- No repitas el CV: la carta explica por qué encajo, no enumera todo lo que he hecho.
+- Escribe en el idioma de la oferta.
+
+${data}`,
+  });
+
+  prompts.push({
+    id: 'interview',
+    group: 'after',
+    title: 'Preparar la entrevista',
+    why: 'Las preguntas más probables, con especial atención a lo que la oferta pide y tú no tienes.',
+    text: `Eres un entrevistador con experiencia en selección para este tipo de puesto. Vas a ayudarme a preparar la entrevista de una oferta concreta.
+
+${picture}
+
+## Cómo quiero que trabajes
+1. Dame las ocho preguntas más probables: tres técnicas sobre los requisitos principales de la oferta, tres sobre mi experiencia y dos sobre lo que me falta.
+2. Para cada una, propón un esquema de respuesta con el método STAR (situación, tarea, acción, resultado) usando solo hechos de mi CV. Marca con [DATO] lo que tenga que completar yo.
+3. Para cada requisito que no cumplo, escribe una respuesta honesta de tres frases: qué sé de verdad, qué tengo que se le parece y cómo pienso cubrirlo.
+4. Sugiere cinco preguntas que puedo hacer yo al final y que demuestren que he leído la oferta.
+5. Después hazme un simulacro: pregúntame de una en una, espera mi respuesta y dime qué mejorarías antes de pasar a la siguiente.
+
+## Reglas
+- No inventes experiencia ni cifras: si falta un dato, pregúntamelo.
+- Respuestas pensadas para decir en voz alta, de menos de dos minutos cada una.
+- Trabaja en el idioma de la oferta.
+
+${data}`,
+  });
+
   const manual = report.leg.checks.filter((c) => c.status !== 'ok').map((c) => ({ title: c.title, detail: c.detail }));
   return { prompts, manual };
 }
