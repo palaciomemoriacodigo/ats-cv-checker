@@ -13,7 +13,9 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 3. Revisa la nota, las palabras clave que faltan y las comprobaciones.
 4. En «Tu CV por dentro» verás el texto tal como lo lee la máquina, con las palabras clave subrayadas. Puedes escribir encima para probar cambios: la nota se recalcula al momento.
 5. Copia los prompts en ChatGPT, Claude, Gemini o la IA que uses, y corrige tú los problemas de formato.
-6. Vuelve a subir el CV con la misma oferta seleccionada para ver si has mejorado.
+6. Pega el CV que te devuelva la IA para ver qué nota tendría y qué le sigue faltando.
+7. Descárgalo en un Word de una columna, sin tablas ni imágenes, o lleva los cambios a tu propio documento.
+8. Vuelve a subir el CV con la misma oferta seleccionada para confirmar la nota y ver la evolución.
 
 ## Cómo se calcula la nota
 
@@ -85,6 +87,8 @@ Las pruebas usan el ejecutor integrado de Node 22 y no necesitan instalar nada.
 | `site/js/scoring.js` | Comprobaciones y puntuaciones |
 | `site/js/compare.js` | Comparación entre versiones |
 | `site/js/prompts.js` | Generación de prompts |
+| `site/js/aitext.js` | Limpieza de lo que devuelve una IA de chat (formato Markdown, texto fuera del CV) |
+| `site/js/docx.js` | Generación del documento Word, sin librerías |
 | `site/js/storage.js` | Historial en el navegador |
 | `site/js/app.js` | Interfaz |
 | `tests/` | Pruebas del motor y CV de ejemplo |

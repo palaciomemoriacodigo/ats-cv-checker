@@ -10,6 +10,8 @@ import { parseCv, headingKey } from '../site/js/cvparse.js';
 import { layoutPage, cleanOddChars } from '../site/js/layout.js';
 import * as store from '../site/js/storage.js';
 import { SKILL_FILES, parseSkills } from '../site/js/dictionary.js';
+import { cleanAiText } from '../site/js/aitext.js';
+import { buildCvDocx, cvBlocks } from '../site/js/docx.js';
 import { stem, detectLang, normalize } from '../site/js/textutils.js';
 
 const read = (name) => fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8');
@@ -407,4 +409,63 @@ test('banco de pruebas: el mismo texto da la misma nota y añadir un requisito l
   const other = analyze({ lines: cvData, meta, jdText, title, dict, now });
   assert.ok(other.match.keywords.some((k) => k.label === 'DAX'));
   assert.deepEqual(computeScores(analyzeText(text)), base);
+});
+
+// --- Respuesta de la IA y documento Word ----------------------------------------------------
+
+test('respuesta de la IA: se queda con el CV entre las marcas y quita el formato de chat', () => {
+  const answer = [
+    '¡Claro! Aquí tienes tu CV adaptado, con MATLAB resaltado:', '', '=== CV ===', '# Marta Ruiz', '**Data Analyst**', '',
+    '## Experiencia profesional', '- Desarrollé **20 informes** en *Power BI* con `SQL`.', '* Reduje un 8 % el coste.', '',
+    '[linkedin.com/in/marta](https://linkedin.com/in/marta)', '---', '| Idioma | Nivel |', '|---|---|', '| Inglés | C1 |',
+    '=== FIN DEL CV ===', '', 'Requisitos que sigues sin cumplir: MATLAB y NoSQL.',
+  ].join('\n');
+  const { text, usedMarkers } = cleanAiText(answer);
+  assert.equal(usedMarkers, true);
+  assert.equal(text, [
+    'Marta Ruiz', 'Data Analyst', '', 'Experiencia profesional', '• Desarrollé 20 informes en Power BI con SQL.', '• Reduje un 8 % el coste.', '',
+    'linkedin.com/in/marta', 'Idioma | Nivel', 'Inglés | C1',
+  ].join('\n'));
+  assert.ok(!text.includes('MATLAB'), 'lo que la IA comenta fuera de las marcas no cuenta');
+
+  const loose = cleanAiText('```\n## Perfil\n**Analista** con 3 años\n```');
+  assert.deepEqual(loose, { text: 'Perfil\nAnalista con 3 años', usedMarkers: false });
+  assert.equal(cleanAiText('Coste por km * 2 y C*').text, 'Coste por km * 2 y C*', 'un asterisco suelto no es formato');
+});
+
+test('respuesta de la IA: el prompt principal pide las marcas', () => {
+  const { prompts } = buildPrompts(healthReport(cvData), [], { title: 'Data analyst' });
+  assert.match(prompts[0].text, /«=== CV ===» y otra que diga «=== FIN DEL CV ===»/);
+});
+
+test('documento Word: bloques con su papel y líneas partidas vueltas a unir', () => {
+  const lines = [
+    'Marta Ruiz', 'Data Analyst', 'marta.ruiz@example.com | +34 600 111 222 | linkedin.com/in/martaruiz | Valencia, España', '',
+    'EXPERIENCIA',
+    'Analista de datos, Norte Salud 09/2023 – Actualidad',
+    '• Elaboración de numerosos informes y cuadros de mando en Power BI para el equipo de operaciones y Power BI',
+    'Report Builder para los departamentos de Pricing y Comercial.',
+    '• Consultas SQL.',
+    'Técnica de reporting, Almacenes Levante 06/2019 – 02/2021',
+    '• Migré 20 informes manuales a consultas SQL sobre un almacén de datos en la nube de la empresa matriz.',
+    'FORMACIÓN', 'Grado en Química, Universidad de Murcia 06/2021',
+  ];
+  const blocks = cvBlocks(lines);
+  assert.deepEqual(blocks.map((b) => b.kind), ['name', 'text', 'text', 'heading', 'entry', 'bullet', 'bullet', 'entry', 'bullet', 'heading', 'entry']);
+  assert.match(blocks[5].text, /y Power BI Report Builder para los departamentos/);
+  assert.equal(blocks[3].text, 'EXPERIENCIA');
+});
+
+test('documento Word: es un ZIP válido con el texto dentro', () => {
+  const { bytes, fileName } = buildCvDocx(['Marta Ruiz', 'Analista', 'Experiencia', '• Reduje un 8 % el coste con R&D <rápido>.']);
+  assert.equal(fileName, 'CV Marta Ruiz.docx');
+  const view = new DataView(bytes.buffer);
+  assert.equal(view.getUint32(0, true), 0x04034b50, 'empieza como un ZIP');
+  assert.equal(view.getUint32(bytes.length - 22, true), 0x06054b50, 'acaba con el índice del ZIP');
+  assert.equal(view.getUint16(bytes.length - 12, true), 5, 'cinco archivos dentro');
+  const raw = new TextDecoder().decode(bytes); // sin compresión: el XML se lee tal cual
+  assert.ok(raw.includes('<w:pStyle w:val="Title"/></w:pPr><w:r><w:t xml:space="preserve">Marta Ruiz</w:t>'));
+  assert.ok(raw.includes('<w:pStyle w:val="Heading1"/>'));
+  assert.ok(raw.includes('• Reduje un 8 % el coste con R&amp;D &lt;rápido&gt;.'));
+  assert.equal(buildCvDocx(['']).fileName, 'CV adaptado.docx');
 });

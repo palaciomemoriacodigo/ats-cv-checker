@@ -1,6 +1,7 @@
 // Genera los prompts que el usuario puede copiar en su propia IA, a partir de lo detectado.
 
 import { needsContext, isFactGap } from './scoring.js';
+import { CV_START, CV_END } from './aitext.js';
 
 const ROLE = 'Eres un consultor de selección con experiencia en procesos que filtran candidaturas con ATS (sistemas de seguimiento de candidatos). Vas a ayudarme a adaptar mi CV a una oferta concreta sin faltar a la verdad.';
 
@@ -94,8 +95,8 @@ ${findings.length ? findings.join('\n\n') : 'No ha detectado carencias important
 ## Cómo quiero que trabajes
 1. Hazme primero, en un solo mensaje, las preguntas imprescindibles (ocho como máximo): por cada requisito que falta, si tengo experiencia real con él y en qué puesto; y los datos que necesites para convertir mis tareas en dos o tres logros medibles por puesto.
 2. Espera mis respuestas. No reescribas nada antes.
-3. Con lo que te responda, reescribe el CV completo en texto plano.
-4. Entrega también: una tabla «requisito de la oferta → frase del CV que lo cubre», y la lista de requisitos que sigo sin cumplir con una sugerencia honesta de cómo abordarlos en la carta o en la entrevista.
+3. Con lo que te responda, reescribe el CV completo en texto plano. Escríbelo entre una línea que diga exactamente «${CV_START}» y otra que diga «${CV_END}», sin comentarios tuyos dentro.
+4. Después de esas marcas, entrega también: una tabla «requisito de la oferta → frase del CV que lo cubre», y la lista de requisitos que sigo sin cumplir con una sugerencia honesta de cómo abordarlos en la carta o en la entrevista.
 
 ${RULES}
 
