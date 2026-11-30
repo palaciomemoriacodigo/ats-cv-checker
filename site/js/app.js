@@ -7,6 +7,8 @@ import { compareReports } from './compare.js';
 import { buildPrompts } from './prompts.js';
 import { extractFile } from './extract.js';
 import { cleanAiText } from './aitext.js';
+import { guessTitle } from './title.js';
+import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from './sample.js';
 import { buildCvDocx, DOCX_MIME } from './docx.js';
 import * as store from './storage.js';
 
@@ -17,6 +19,7 @@ const els = {
   error: $('form-error'), analyze: $('analyze'), results: $('results'),
   exportBtn: $('export'), importBtn: $('import'), importFile: $('import-file'), wipe: $('wipe'),
   dataStatus: $('data-status'), dataMessage: $('data-message'),
+  pasteJd: $('paste-jd'), tryExample: $('try-example'), cvPaste: $('cv-paste'),
 };
 
 let state = store.loadState();
@@ -28,6 +31,12 @@ let draftTimer = null;
 /** Lo que el usuario ha pegado de su IA en la pestaña de prompts, y el aviso al cargarlo en el editor. */
 let aiPaste = '';
 let cvNotice = '';
+/** El nombre del puesto lo ha puesto la página (y puede cambiarlo) o lo ha escrito el usuario. */
+let titleIsAuto = false;
+/** Tras «Subir el CV nuevo» de la guía, el archivo elegido se analiza sin más clics. */
+let autoAnalyze = false;
+/** Avance de la guía de cuatro pasos, por versión. Solo en memoria. */
+const guides = new Map();
 let selectedFile = null;
 let view = { offerId: null, versionId: null };
 /** Texto del último CV analizado. Solo vive en memoria mientras la pestaña está abierta. */
@@ -60,8 +69,11 @@ function loadDict() {
   return dictPromise;
 }
 
+/** Lo que de verdad pertenece al usuario: el ejemplo no se guarda ni se exporta. */
+const ownOffers = () => state.offers.filter((o) => !o.example);
+
 function persist() {
-  saved = store.saveState(state);
+  saved = store.saveState({ ...state, offers: ownOffers() });
   renderDataStatus();
 }
 
@@ -76,7 +88,7 @@ function currentOffer() {
 function renderOfferSelect() {
   els.offerField.hidden = state.offers.length === 0;
   const options = ['<option value="">Nueva oferta</option>'].concat(
-    state.offers.map((o) => `<option value="${esc(o.id)}">${esc(o.title)} (${o.versions.length} ${o.versions.length === 1 ? 'versión' : 'versiones'})</option>`)
+    state.offers.map((o) => `<option value="${esc(o.id)}">${o.example ? 'Ejemplo: ' : ''}${esc(o.title)} (${o.versions.length} ${o.versions.length === 1 ? 'versión' : 'versiones'})</option>`)
   );
   els.offerSelect.innerHTML = options.join('');
   els.offerSelect.value = view.offerId || '';
@@ -91,8 +103,10 @@ function syncOfferFields() {
     els.title.value = offer.title;
     els.jd.value = offer.jdText;
     els.offerHint.textContent = 'Sube otra versión de tu CV para compararla con las anteriores. Para una oferta distinta elige «Nueva oferta».';
+    els.pasteJd.hidden = true;
   } else {
     els.offerHint.textContent = 'Elige una oferta guardada para añadirle una nueva versión de tu CV.';
+    els.pasteJd.hidden = !(navigator.clipboard && navigator.clipboard.readText);
   }
 }
 
@@ -109,33 +123,70 @@ function showError(message) {
   els.error.textContent = message || '';
 }
 
+/** Rellena el nombre del puesto a partir de la oferta mientras el usuario no lo haya escrito a mano. */
+function autoTitle() {
+  if (currentOffer() || (els.title.value.trim() && !titleIsAuto)) return;
+  const guess = guessTitle(els.jd.value);
+  els.title.value = guess;
+  titleIsAuto = Boolean(guess);
+}
+
+async function pasteOffer() {
+  if (currentOffer()) return;
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text.trim()) return showError('No hay nada copiado todavía. Copia primero el texto de la oferta.');
+    els.jd.value = text.trim();
+    showError('');
+    autoTitle();
+  } catch {
+    showError('Tu navegador no deja pegar con el botón. Toca dentro del recuadro de la oferta y elige «Pegar».');
+    els.jd.focus();
+  }
+}
+
+/** Guarda el análisis como nueva versión de la oferta y lo enseña. */
+function showAnalysis(offer, report, lines) {
+  const version = store.addVersion(offer, report);
+  // La versión en pantalla conserva los ejemplos de frases; la guardada, no.
+  session = { versionId: version.id, cvText: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(), report: { ...report, id: version.id } };
+  persist();
+  view = { offerId: offer.id, versionId: version.id };
+  activeTab = report.readable ? 'kw' : 'review';
+  fresh = true;
+  aiPaste = '';
+  setFile(null);
+  els.file.value = '';
+  els.cvPaste.value = '';
+  renderOfferSelect();
+  renderResults();
+  els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function onSubmit(event) {
   event.preventDefault();
   showError('');
-  const title = els.title.value.trim();
   const jdText = els.jd.value.trim();
-  if (!title) return showError('Escribe el puesto al que te presentas.');
   if (jdText.length < 80) return showError('Pega el texto completo de la oferta: sin ella no se puede medir el encaje.');
-  if (!selectedFile) return showError('Elige el archivo de tu CV.');
+  if (!els.title.value.trim()) autoTitle();
+  const title = els.title.value.trim();
+  if (!title) return showError('Escribe el nombre del puesto: no he podido sacarlo de la oferta.');
+  const pasted = els.cvPaste.value.trim();
+  if (!selectedFile && pasted.length < 150) {
+    return showError(pasted ? 'El texto del CV que has pegado es muy corto. Pégalo entero.' : 'Elige el archivo de tu CV, o pega su texto en «No tengo mi CV en PDF ni en Word».');
+  }
 
   els.analyze.disabled = true;
   els.analyze.textContent = 'Analizando…';
   try {
-    const [dict, extracted] = await Promise.all([loadDict(), extractFile(selectedFile)]);
+    const fromText = () => ({
+      lines: cleanAiText(pasted).text.normalize('NFKC').split('\n'),
+      meta: { kind: 'txt', pages: null, columns: false, images: 0, tables: 0, oddChars: 0, pasted: true, fileName: 'Texto pegado' },
+    });
+    const [dict, extracted] = await Promise.all([loadDict(), selectedFile ? extractFile(selectedFile) : fromText()]);
     const report = analyze({ lines: extracted.lines, meta: extracted.meta, jdText, title, dict });
     const offer = currentOffer() || store.findOffer(state, title, jdText) || store.createOffer(state, { title, jdText });
-    const version = store.addVersion(offer, report);
-    // La versión en pantalla conserva los ejemplos de frases; la guardada, no.
-    session = { versionId: version.id, cvText: extracted.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(), report: { ...report, id: version.id } };
-    persist();
-    view = { offerId: offer.id, versionId: version.id };
-    activeTab = report.readable ? 'kw' : 'review';
-    fresh = true;
-    setFile(null);
-    els.file.value = '';
-    renderOfferSelect();
-    renderResults();
-    els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showAnalysis(offer, report, extracted.lines);
   } catch (err) {
     console.error(err);
     showError(err && err.message ? err.message : 'Ha ocurrido un error al analizar el archivo.');
@@ -143,6 +194,34 @@ async function onSubmit(event) {
     els.analyze.disabled = false;
     els.analyze.textContent = 'Analizar CV';
   }
+}
+
+/** Carga una oferta y un CV inventados para enseñar cómo funciona. No se guarda. */
+async function runExample() {
+  showError('');
+  try {
+    const dict = await loadDict();
+    state.offers = state.offers.filter((o) => !o.example);
+    const offer = store.createOffer(state, { title: SAMPLE_TITLE, jdText: SAMPLE_OFFER });
+    offer.example = true;
+    const lines = SAMPLE_CV.split('\n');
+    const meta = { kind: 'pdf', pages: 1, columns: false, images: 0, tables: 0, oddChars: 0, fileName: 'CV de ejemplo.pdf' };
+    showAnalysis(offer, analyze({ lines, meta, jdText: SAMPLE_OFFER, title: SAMPLE_TITLE, dict }), lines);
+  } catch (err) {
+    showError(err && err.message ? err.message : 'No se ha podido cargar el ejemplo.');
+  }
+}
+
+function leaveExample() {
+  state.offers = state.offers.filter((o) => !o.example);
+  view = { offerId: null, versionId: null };
+  session = { versionId: null, cvText: null };
+  els.title.value = '';
+  els.jd.value = '';
+  titleIsAuto = false;
+  renderOfferSelect();
+  renderResults();
+  $('form-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ---------------------------------------------------------------------------
@@ -194,7 +273,7 @@ function nextStepsBlock(version, ignored) {
     </div>`;
 }
 
-function scoreBlock(version, index, scores, cmp, ignored) {
+function scoreBlock(version, index, scores, cmp, ignored, isExample) {
   const sub = (key, name, weight) => `
     <div class="sub">
       <span class="sub-name">${name}</span>
@@ -203,9 +282,10 @@ function scoreBlock(version, index, scores, cmp, ignored) {
       <span class="sub-weight">${Math.round(weight * 100)} % de la nota</span>
     </div>`;
   const notices = [...version.notices];
-  if (!saved) notices.push('No se ha podido guardar el historial en este navegador (modo privado o almacenamiento lleno). El resultado se perderá al cerrar la pestaña.');
+  if (!saved && !isExample) notices.push('No se ha podido guardar el historial en este navegador (modo privado o almacenamiento lleno). El resultado se perderá al cerrar la pestaña.');
   return `
   <section class="panel report${fresh ? ' fresh' : ''}" aria-labelledby="score-title">
+    ${isExample ? '<p class="example-banner">Esto es un ejemplo con una oferta y un CV inventados. No se guarda. <button class="btn small" type="button" data-action="leave-example">Analizar mi CV</button></p>' : ''}
     <header class="report-head">
       <h2 id="score-title">Versión ${index + 1} de tu CV</h2>
       <p class="meta">${esc(version.fileName)}, ${esc(fmtDate(version.date))}</p>
@@ -224,6 +304,65 @@ function scoreBlock(version, index, scores, cmp, ignored) {
     ${notices.map((n) => `<p class="notice">${esc(n)}</p>`).join('')}
     ${cmp ? changesBlock(cmp, index) : ''}
     ${nextStepsBlock(version, ignored)}
+  </section>`;
+}
+
+function guideFor(versionId) {
+  if (!guides.has(versionId)) guides.set(versionId, { copied: false, ai: null, downloaded: '' });
+  return guides.get(versionId);
+}
+
+/** El camino completo, en orden y con un botón por paso, para quien no quiera explorar las pestañas. */
+function guidePanel(offer, version, built) {
+  const g = guideFor(version.id);
+  const hasDraft = Boolean(draftFor(version).text.trim());
+  const chips = (labels, cls) => `<ul class="kws">${labels.map((l) => `<li class="kw ${cls}"><span class="kw-label">${esc(l)}</span></li>`).join('')}</ul>`;
+  const result = g.ai ? `
+      <div class="guide-result">
+        <p class="guide-score"><span class="score-num ink-${tone(g.ai.total)}">${g.ai.total}</span>
+          <span>${g.ai.total > g.ai.base ? `Con este CV subirías de ${g.ai.base} a ${g.ai.total}.` : g.ai.total === g.ai.base ? `Con este CV te quedarías en ${g.ai.total}, igual que ahora.` : `Con este CV bajarías de ${g.ai.base} a ${g.ai.total}.`}</span></p>
+        ${g.ai.gained.length ? `<h4>Ahora aparecen</h4>${chips(g.ai.gained, 'has')}` : ''}
+        ${g.ai.missing.length ? `<h4>Siguen sin aparecer</h4>${chips(g.ai.missing, 'miss')}<p class="hint">Si de verdad los tienes, díselo a tu IA para que los añada. Si no, déjalo así.</p>` : ''}
+        ${g.ai.usedMarkers ? '' : '<p class="hint">He usado todo el texto que has pegado. Si incluía explicaciones de la IA además del CV, puede que la nota salga algo más alta de la cuenta.</p>'}
+        <p class="hint"><strong>Antes de seguir, léelo:</strong> comprueba que la IA no ha inventado nada. <button class="btn link" type="button" data-action="guide-edit">Ver el texto y retocarlo</button></p>
+      </div>` : '';
+  return `
+  <section class="panel guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">Mejóralo en cuatro pasos</h2>
+    <p class="panel-intro">No hace falta saber de informática. Sigue el orden y en unos minutos tendrás un CV adaptado a esta oferta.</p>
+    <ol class="guide-steps">
+      <li class="guide-step${g.copied ? ' is-done' : ''}">
+        <h3>Pide ayuda a una IA</h3>
+        <p>Hemos escrito por ti el mensaje que hay que enviarle${built.hasText ? ': ya lleva tu CV, la oferta y lo que te falta' : ''}. Cópialo, abre una IA de chat, pégalo y envíalo. Te hará unas preguntas: respóndelas con la verdad.</p>
+        ${built.hasText ? '' : '<p class="hint">El texto de tu CV no se guarda, así que en esta versión el mensaje lleva un hueco al final para que lo pegues tú.</p>'}
+        <div class="guide-actions">
+          <button class="btn solid" type="button" data-action="guide-copy">${g.copied ? 'Copiado ✓' : 'Copiar el mensaje'}</button>
+          <span class="guide-open">y ábrela: <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a><a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a></span>
+        </div>
+        <p class="hint" id="guide-copied" ${g.copied ? '' : 'hidden'}>Mensaje copiado. En la IA, toca el recuadro de escribir, elige «Pegar» y envía.</p>
+        <p class="hint">¿Nunca has usado una? Las tres tienen versión gratuita y funcionan igual: un recuadro donde se escribe y un botón de enviar.</p>
+      </li>
+      <li class="guide-step${g.ai ? ' is-done' : ''}" id="guide-step-2">
+        <h3>Pega aquí el CV que te devuelva</h3>
+        <p>Cuando la IA termine, copia su respuesta y pégala aquí tal cual. No hace falta limpiarla.</p>
+        <label class="sr-only" for="ai-text">CV que te ha devuelto tu IA</label>
+        <textarea id="ai-text" rows="5" placeholder="Pega aquí la respuesta de tu IA">${esc(aiPaste)}</textarea>
+        <p class="error" id="ai-msg" role="alert" hidden></p>
+        <div class="guide-actions"><button class="btn solid" type="button" data-action="ai-check">Ver qué nota tendría</button></div>
+        ${result}
+      </li>
+      <li class="guide-step${g.downloaded ? ' is-done' : ''}" id="guide-step-3">
+        <h3>Descarga tu CV nuevo</h3>
+        <p>En Word, con una sola columna y sin tablas, que es lo que mejor leen los sistemas de selección. Ábrelo con Word o Google Docs, repásalo y ponlo a tu gusto.</p>
+        <div class="guide-actions"><button class="btn solid" type="button" data-action="guide-docx" ${hasDraft ? '' : 'disabled'}>Descargar en Word</button></div>
+        ${g.downloaded ? `<p class="hint">Descargado como «${esc(g.downloaded)}». Lo tienes en tu carpeta de Descargas.</p>` : hasDraft && !g.ai ? '<p class="hint">Si lo descargas ahora, será tu CV actual pasado a limpio. Con el paso 2 hecho, será el nuevo.</p>' : ''}
+      </li>
+      <li class="guide-step">
+        <h3>Súbelo para confirmar</h3>
+        <p>Cuando lo tengas listo, súbelo con esta misma oferta y verás cuánto has mejorado respecto a hoy.</p>
+        <div class="guide-actions"><button class="btn solid" type="button" data-action="guide-upload">Subir el CV nuevo</button></div>
+      </li>
+    </ol>
   </section>`;
 }
 
@@ -523,19 +662,12 @@ function promptHtml(p, i) {
 function promptsPanel({ prompts, manual, hasText }) {
   currentPrompts = prompts;
   return `
-    <p class="panel-intro">Copia un prompt y pégalo en ChatGPT, Claude, Gemini o la IA que uses. Están escritos con lo que se ha detectado en tu CV y le piden que te pregunte antes de inventar nada.</p>
+    <p class="panel-intro">Mensajes ya escritos (lo que se suele llamar «prompts») para pegar en ChatGPT, Claude, Gemini o la IA que uses. Parten de lo que se ha detectado en tu CV y le piden que te pregunte antes de inventar nada. El primero es el mismo de la guía de arriba.</p>
     <label class="toggle"><input type="checkbox" id="include-text" ${includeText ? 'checked' : ''}>
       <span>Incluir el texto de la oferta y de mi CV dentro del prompt</span></label>
     ${includeText && !hasText ? '<p class="hint">El texto de tu CV no se guarda, así que en esta versión los prompts llevan un hueco para que lo pegues tú.</p>' : ''}
     ${prompts.map((p, i) => (p.group === 'after' ? '' : promptHtml(p, i))).join('')}
-    <div class="ai-back">
-      <h3>¿Ya tienes la respuesta de tu IA?</h3>
-      <p>Pega aquí el CV completo que te ha devuelto y verás al momento qué nota tendría y qué le sigue faltando. No hace falta limpiarlo: se quitan los asteriscos y demás formato, y si viene entre las marcas «=== CV ===» se usa solo esa parte.</p>
-      <label class="sr-only" for="ai-text">CV que te ha devuelto tu IA</label>
-      <textarea id="ai-text" rows="6" placeholder="Pega aquí el CV que te ha devuelto tu IA">${esc(aiPaste)}</textarea>
-      <p class="error" id="ai-msg" role="alert" hidden></p>
-      <button class="btn" type="button" data-action="ai-check">Ver la nota de este CV</button>
-    </div>
+    <p class="hint">Cuando tu IA te devuelva el CV, pégalo en el paso 2 de la guía de arriba para ver su nota.</p>
     <div class="after-cv">
       <h3>Cuando ya tengas el CV</h3>
       <p class="hint">Dos prompts más para el resto de la candidatura.</p>
@@ -597,6 +729,7 @@ function renderResults() {
   const scores = computeScores(version, offer.ignored);
   const cmp = index > 0 ? compareReports(offer.versions[index - 1], version, offer.ignored) : null;
   const built = getPrompts(offer, version);
+  currentPrompts = built.prompts;
   const issues = [...version.leg.checks, ...(version.readable ? version.qual.checks : [])].filter((c) => c.status !== 'ok').length;
   const missing = splitKeywords(offer, version).missing.length;
 
@@ -604,7 +737,7 @@ function renderResults() {
     version.readable ? ['kw', 'Requisitos', missing ? `faltan ${missing}` : 'todo cubierto'] : null,
     ['cv', 'Tu CV por dentro', 'edita y prueba'],
     ['review', 'Revisión', issues ? `${issues} ${issues === 1 ? 'aviso' : 'avisos'}` : 'sin avisos'],
-    ['prompts', 'Prompts para tu IA', `${built.prompts.length} para copiar`],
+    ['prompts', 'Mensajes para tu IA', `${built.prompts.length} para copiar`],
     ['history', 'Historial', `${offer.versions.length} ${offer.versions.length === 1 ? 'versión' : 'versiones'}`],
   ].filter(Boolean);
   if (!tabs.some(([id]) => id === activeTab)) activeTab = tabs[0][0];
@@ -617,7 +750,9 @@ function renderResults() {
   }[activeTab]();
 
   els.results.innerHTML =
-    scoreBlock(version, index, scores, cmp, offer.ignored) +
+    scoreBlock(version, index, scores, cmp, offer.ignored, Boolean(offer.example)) +
+    (version.readable ? guidePanel(offer, version, built) : '') +
+    '<h2 class="detail-title">El detalle, por si quieres verlo</h2>' +
     `<div class="tabs" role="tablist" aria-label="Detalle del análisis">${tabs.map(([id, name, count]) => `
       <button class="tab" type="button" role="tab" id="tab-${id}" aria-selected="${id === activeTab}" aria-controls="tabpanel" data-action="tab" data-tab="${id}">
         <span class="tab-name">${name}</span><span class="tab-count">${count}</span></button>`).join('')}</div>
@@ -698,6 +833,15 @@ async function onResultsClick(event) {
     msg.textContent = `Descargado como «${fileName}». Ábrelo con Word o Google Docs para revisar cómo queda y, cuando esté a tu gusto, súbelo aquí como nueva versión para confirmar la nota.`;
     return;
   }
+  if (action === 'leave-example') return leaveExample();
+  if (action === 'guide-copy') {
+    const ok = await copyText(currentPrompts[0].text);
+    guideFor(view.versionId).copied = ok;
+    target.textContent = ok ? 'Copiado ✓' : 'No se pudo copiar';
+    const hint = $('guide-copied');
+    if (hint) hint.hidden = !ok;
+    return;
+  }
   if (action === 'ai-check') {
     const version = offer.versions.find((v) => v.id === view.versionId);
     const { text, usedMarkers } = cleanAiText(aiPaste);
@@ -707,13 +851,48 @@ async function onResultsClick(event) {
       msg.textContent = 'Pega el CV completo que te ha devuelto tu IA: aquí hay muy poco texto para analizar.';
       return;
     }
+    const dict = await loadDict();
+    // Se valora como irá en el Word del paso siguiente: una columna, sin tablas ni imágenes.
+    const meta = { kind: 'docx', pages: null, columns: false, images: 0, tables: 0, oddChars: 0 };
+    const report = analyze({ lines: text.split('\n'), meta, jdText: offer.jdText, title: offer.title, dict });
+    const skip = new Set(offer.ignored);
+    const cmp = version.engine === ENGINE_VERSION ? compareReports(version, report, offer.ignored) : null;
     draftFor(version).text = text;
-    cvNotice = usedMarkers
-      ? 'Este es el CV que te ha devuelto tu IA. Revisa que no haya inventado nada antes de darlo por bueno.'
-      : 'He cargado todo el texto que has pegado. Si incluye explicaciones o tablas de la IA además del CV, bórralas para que no cuenten en la nota. Revisa también que no haya inventado nada.';
+    guideFor(version.id).ai = {
+      total: computeScores(report, offer.ignored).total,
+      base: computeScores(version, offer.ignored).total,
+      gained: cmp ? cmp.gained : [],
+      missing: report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral && !k.found && !isFactGap(k)).sort((x, y) => y.weight - x.weight).slice(0, 8).map((k) => k.label),
+      usedMarkers,
+    };
+    renderResults();
+    $('guide-step-2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (action === 'guide-edit') {
+    cvNotice = 'Este es el CV que te ha devuelto tu IA. Puedes retocarlo aquí antes de descargarlo. Revisa que no haya inventado nada.';
     activeTab = 'cv';
     renderResults();
     $('tab-cv').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (action === 'guide-docx') {
+    const version = offer.versions.find((v) => v.id === view.versionId);
+    const { bytes, fileName } = buildCvDocx(draftFor(version).text.split('\n'));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([bytes], { type: DOCX_MIME }));
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    guideFor(version.id).downloaded = fileName;
+    renderResults();
+    $('guide-step-3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (action === 'guide-upload') {
+    autoAnalyze = true;
+    $('form-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    els.file.click();
     return;
   }
   if (action === 'cv-reset') {
@@ -766,8 +945,8 @@ async function onResultsClick(event) {
 
 /** Dice en lenguaje llano cuánto hay guardado y activa o no la descarga. */
 function renderDataStatus() {
-  const offers = state.offers.length;
-  const versions = state.offers.reduce((acc, o) => acc + o.versions.length, 0);
+  const offers = ownOffers().length;
+  const versions = ownOffers().reduce((acc, o) => acc + o.versions.length, 0);
   els.dataStatus.textContent = offers
     ? `Ahora mismo tienes ${offers === 1 ? 'guardada 1 oferta' : `guardadas ${offers} ofertas`} y ${versions} ${versions === 1 ? 'versión' : 'versiones'} de tu CV en este navegador.`
     : 'Ahora mismo no tienes nada guardado en este navegador. Cuando analices tu primer CV, aparecerá aquí.';
@@ -782,7 +961,7 @@ function showDataMessage(text, isError = false) {
 
 function exportData() {
   const fileName = `ats-cv-checker-copia-${new Date().toISOString().slice(0, 10)}.json`;
-  const blob = new Blob([store.exportState(state)], { type: 'application/json' });
+  const blob = new Blob([store.exportState({ ...state, offers: ownOffers() })], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = fileName;
@@ -820,6 +999,7 @@ function wipeData() {
   view = { offerId: null, versionId: null };
   session = { versionId: null, cvText: null };
   drafts.clear();
+  guides.clear();
   aiPaste = '';
   persist();
   els.title.value = '';
@@ -835,7 +1015,15 @@ function wipeData() {
 // ---------------------------------------------------------------------------
 
 els.form.addEventListener('submit', onSubmit);
-els.file.addEventListener('change', () => setFile(els.file.files[0]));
+els.file.addEventListener('change', () => {
+  setFile(els.file.files[0]);
+  if (autoAnalyze && selectedFile) els.form.requestSubmit();
+  autoAnalyze = false;
+});
+els.jd.addEventListener('input', autoTitle);
+els.title.addEventListener('input', () => { titleIsAuto = false; });
+els.pasteJd.addEventListener('click', pasteOffer);
+els.tryExample.addEventListener('click', runExample);
 ['dragenter', 'dragover'].forEach((type) => els.drop.addEventListener(type, (e) => { e.preventDefault(); els.drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((type) => els.drop.addEventListener(type, () => els.drop.classList.remove('over')));
 els.drop.addEventListener('drop', (e) => {
@@ -848,6 +1036,7 @@ els.offerSelect.addEventListener('change', () => {
   if (!offer) {
     els.title.value = '';
     els.jd.value = '';
+    titleIsAuto = false;
   }
   showError('');
   syncOfferFields();
