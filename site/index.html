@@ -17,6 +17,7 @@
         <p class="brand">ATS CV Checker</p>
         <nav aria-label="Secciones de la página">
           <ul class="topnav">
+            <li><a href="#flow-title">Así funciona</a></li>
             <li><a href="#how-title">Cómo se calcula la nota</a></li>
             <li><a href="#datos">Tu historial</a></li>
             <li><a href="https://github.com/palaciomemoriacodigo/ats-cv-checker">Código abierto</a></li>
@@ -128,6 +129,50 @@
 
   </main>
 
+  <section class="flow" aria-labelledby="flow-title">
+    <div class="wrap">
+      <h2 id="flow-title">Así funciona</h2>
+      <p class="flow-lead">De la oferta a un CV adaptado en tres pasos. Tú decides qué es verdad; la página y tu IA hacen el resto.</p>
+      <ol class="flow-grid">
+        <li class="flow-card">
+          <div class="flow-art art-measure" aria-hidden="true">
+            <div class="art-box">
+              <div class="art-score"><div class="float-ring ink-warn"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" style="--v:68"/></svg><strong>68</strong></div><p><b>Tu CV frente a la oferta</b><span>cubres 5 de 7 requisitos</span></p></div>
+              <ul class="art-reqs">
+                <li class="yes"><span>Google Ads</span></li>
+                <li class="yes"><span>Email marketing</span></li>
+                <li class="no"><span>Google Analytics</span></li>
+              </ul>
+            </div>
+          </div>
+          <h3>Mide tu CV contra la oferta</h3>
+          <p>Pegas la oferta, subes tu CV y ves qué requisitos encuentra una máquina, cuáles echa en falta y qué nota te pondría.</p>
+        </li>
+        <li class="flow-card">
+          <div class="flow-art art-ask" aria-hidden="true">
+            <div class="art-box">
+              <p class="art-msg">Adapta mi CV a esta oferta sin inventar nada y sin hacerme preguntas…</p>
+              <div class="art-row"><span class="art-btn">Copiar el mensaje</span></div>
+              <div class="art-row art-chips"><span class="art-chip">ChatGPT</span><span class="art-chip">Claude</span><span class="art-chip">Gemini</span></div>
+            </div>
+          </div>
+          <h3>Pídeselo a tu propia IA</h3>
+          <p>Marcas lo que tienes de verdad y copias un mensaje ya escrito. Tu IA te devuelve el CV adaptado, sin preguntas y sin añadir nada falso.</p>
+        </li>
+        <li class="flow-card">
+          <div class="flow-art art-get" aria-hidden="true">
+            <div class="art-box">
+              <div class="art-file"><span class="art-doc"></span><p><b>CV Ludwing Driz.docx</b><span>Una columna, sin tablas</span></p></div>
+              <div class="art-row"><span class="art-jump"><i>68</i><svg viewBox="0 0 24 12" width="24" height="12"><path d="M1 6h20M16 1.5 21 6l-5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>84</b></span><span class="art-btn">Descargar en Word</span></div>
+            </div>
+          </div>
+          <h3>Descarga el CV listo</h3>
+          <p>Pegas su respuesta, compruebas cuánto sube la nota y te llevas el CV en Word, con el formato que mejor leen los sistemas de selección.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   <section class="how" aria-labelledby="how-title">
     <div class="wrap">
       <h2 id="how-title">Cómo se calcula la nota</h2>
@@ -166,6 +211,29 @@
     <p class="hint">La copia contiene las ofertas que pegaste y los resultados de cada análisis, pero no el texto de tu CV.</p>
     <p class="data-wipe"><button class="btn link danger" id="wipe" type="button">Borrar todo mi historial de este navegador</button></p>
    </div>
+  </section>
+
+  <section class="promise" aria-labelledby="promise-title">
+    <div class="wrap">
+      <h2 id="promise-title">Hecho para que te fíes</h2>
+      <ul class="promise-grid">
+        <li>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>
+          <h3>Tu CV no sale de tu navegador</h3>
+          <p>El análisis se hace en tu dispositivo. No hay servidor que reciba tu CV, ni cuenta, ni registro.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3.2 5 6v5.4c0 4.3 2.8 7.7 7 9.4 4.2-1.7 7-5.1 7-9.4V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.8 12.2 2.3 2.3 4.2-4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Nada que no sea verdad</h3>
+          <p>Solo cuenta como mejora lo que tienes de verdad. Si el CV nuevo trae un dato que no estaba en el tuyo, te avisa.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5M13.4 5l-2.8 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Gratis y de código abierto</h3>
+          <p>Sin planes de pago ni publicidad. Cualquiera puede revisar cómo se calcula la nota.</p>
+        </li>
+      </ul>
+    </div>
   </section>
 
   <footer class="footer">

@@ -297,7 +297,7 @@ function scoreBlock(version, index, scores, cmp, ignored, isExample, answers) {
   const notices = [...version.notices];
   if (!saved && !isExample) notices.push('No se ha podido guardar el historial en este navegador (modo privado o almacenamiento lleno). El resultado se perderá al cerrar la pestaña.');
   return `
-  <section class="panel report${fresh ? ' fresh' : ''}" aria-labelledby="score-title">
+  <section class="panel report ink-${tone(scores.total)}${fresh ? ' fresh' : ''}" aria-labelledby="score-title">
     ${isExample ? '<p class="example-banner">Esto es un ejemplo con una oferta y un CV inventados. No se guarda. <button class="btn small" type="button" data-action="leave-example">Analizar mi CV</button></p>' : ''}
     <header class="report-head">
       <h2 id="score-title">Versión ${index + 1} de tu CV</h2>
