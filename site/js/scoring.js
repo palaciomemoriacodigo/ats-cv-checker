@@ -2,7 +2,7 @@
 
 import { normalize, wordCount, detectLang, clamp } from './textutils.js';
 import { parseCv, DATE_RANGE_RE, isListLike } from './cvparse.js';
-import { extractJobKeywords, matchKeywords, titleMatch } from './keywords.js';
+import { extractJobKeywords, matchKeywords, titleMatch, locateKeywords, prepare } from './keywords.js';
 
 /** Cambia cuando cambia la forma de puntuar: dos versiones con motor distinto no son comparables. */
 export const ENGINE_VERSION = 4;
@@ -245,6 +245,65 @@ function quality(cv, keywords) {
 // Informe y puntuaciones
 // ---------------------------------------------------------------------------
 
+// La oferta no cambia mientras se prueba a editar el CV: se lee una sola vez.
+let offerCache = null;
+function readOffer(jdText, title, dict) {
+  if (!offerCache || offerCache.jdText !== jdText || offerCache.title !== title || offerCache.dict !== dict) {
+    offerCache = { jdText, title, dict, value: extractJobKeywords(jdText, title, dict) };
+  }
+  return offerCache.value;
+}
+
+const WEAK_REASON = { numbers: 'sin ninguna cifra', verbs: 'no empieza por una acción', long: 'demasiado larga' };
+
+/**
+ * Anotaciones para mostrar el CV «por dentro»: dónde está cada palabra clave,
+ * qué frases son mejorables y qué estructura se reconoce.
+ * @param {object} input
+ * @param {string[]} input.lines líneas del CV
+ * @param {object[]} input.keywords palabras clave del informe (report.match.keywords)
+ * @param {object[]} input.dict diccionario compilado
+ * @param {string[]} [input.ignored] ids de palabras clave descartadas
+ */
+export function annotateCv({ lines, keywords, dict, ignored = [], now = new Date() }) {
+  const cv = parseCv(lines, now);
+  const skip = new Set(ignored);
+  const located = locateKeywords(keywords.filter((k) => !skip.has(k.id)), lines, dict);
+
+  const weak = [];
+  const weakLines = new Set();
+  for (const item of achievementItems(cv)) {
+    const reasons = [];
+    if (!startsWithAction(item.text)) reasons.push('verbs');
+    if (wordCount(item.text) > 35) reasons.push('long');
+    if (!hasNumber(item.text)) reasons.push('numbers');
+    if (!reasons.length) continue;
+    weak.push({ line: item.lines[0], lines: item.lines, text: short(item.text), reasons: reasons.map((r) => WEAK_REASON[r]) });
+    item.lines.forEach((i) => weakLines.add(i));
+  }
+  weak.sort((a, b) => b.reasons.length - a.reasons.length || a.line - b.line);
+
+  const clicheRe = new RegExp(`(?<![a-z0-9])(?:${CLICHES.map((c) => c.replace(/ /g, '\\s+')).join('|')})(?![a-z0-9])`, 'g');
+  const annotated = lines.map((text, i) => {
+    const spans = located[i].map((s) => ({ ...s, kind: 'kw' }));
+    const prepared = prepare(text);
+    if (prepared.raw.length === text.length) {
+      for (const m of prepared.lower.matchAll(clicheRe)) {
+        const span = { start: m.index, end: m.index + m[0].length, kind: 'cliche' };
+        if (!spans.some((s) => span.start < s.end && s.start < span.end)) spans.push(span);
+      }
+    }
+    spans.sort((a, b) => a.start - b.start);
+    return { text, heading: cv.headingOfLine[i] || null, weak: weakLines.has(i), spans };
+  });
+
+  return {
+    lines: annotated,
+    weak,
+    structure: { ...cv.contact, sections: Object.keys(cv.sections), dateRanges: cv.dateRanges, experienceMonths: cv.experienceMonths, words: cv.words },
+  };
+}
+
 /**
  * @param {object} input
  * @param {string[]} input.lines líneas del CV en orden de lectura
@@ -257,7 +316,7 @@ function quality(cv, keywords) {
 export function analyze({ lines, meta, jdText, title, dict, now = new Date() }) {
   const cv = parseCv(lines, now);
   const leg = legibility(cv, meta);
-  const jd = extractJobKeywords(jdText, title, dict);
+  const jd = readOffer(jdText, title, dict);
   const keywords = matchKeywords(jd.keywords, cv);
   const qual = quality(cv, keywords);
   const cvLang = detectLang(cv.text);
@@ -281,6 +340,7 @@ export function analyze({ lines, meta, jdText, title, dict, now = new Date() }) 
     date: new Date().toISOString(),
     fileName: meta.fileName || '',
     kind: meta.kind,
+    meta: { kind: meta.kind, pages: meta.pages ?? null, columns: Boolean(meta.columns), images: meta.images || 0, tables: meta.tables || 0, oddChars: meta.oddChars || 0 },
     words: cv.words,
     readable: leg.readable,
     notices,

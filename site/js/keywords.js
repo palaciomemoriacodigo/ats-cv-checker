@@ -554,6 +554,43 @@ function resolveAlternatives(matched) {
   return matched;
 }
 
+/**
+ * Posición de cada palabra clave en cada línea del CV, para poder subrayarlas.
+ * @returns {{start: number, end: number, id: string}[][]} una lista de tramos por línea
+ */
+export function locateKeywords(keywords, lines, dict) {
+  const byId = new Map(dict.map((e) => [e.id, e]));
+  const finders = [];
+  for (const k of keywords) {
+    const entry = byId.get(k.id.replace(/^lang:/, ''));
+    if (entry) finders.push({ id: k.id, find: (p) => spansOf(entry, p) });
+    else if (k.id.startsWith('n:')) {
+      const re = new RegExp(`(?<![a-z0-9])${aliasSource(normalize(k.label))}(?![a-z0-9+#])`, 'g');
+      finders.push({ id: k.id, find: (p) => [...p.lower.matchAll(re)].map((m) => [m.index, m.index + m[0].length]) });
+    }
+  }
+  return lines.map((line) => {
+    const prepared = prepare(line);
+    if (prepared.raw.length !== line.length) return []; // caracteres especiales: las posiciones no serían fiables
+    const all = [];
+    const expansions = expandCoordination(line).map((text) => ({ head: text.split(' ')[0], prepared: prepare(text) }));
+    for (const f of finders) {
+      const spans = f.find(prepared);
+      for (const [start, end] of spans) all.push({ start, end, id: f.id });
+      if (spans.length) continue;
+      // "visualización y limpieza de datos": se marca la palabra que encabeza la expresión.
+      for (const e of expansions) {
+        const at = f.find(e.prepared).length ? line.indexOf(e.head) : -1;
+        if (at >= 0) all.push({ start: at, end: at + e.head.length, id: f.id });
+      }
+    }
+    all.sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start);
+    const kept = [];
+    for (const s of all) if (!kept.some((k) => s.start < k.end && k.start < s.end)) kept.push(s);
+    return kept.sort((a, b) => a.start - b.start);
+  });
+}
+
 /** Encaje del título del puesto con el CV, de 0 a 1. */
 export function titleMatch(title, cv) {
   const clean = normalize(title.replace(/\([^)]*\)/g, ' ')).replace(/[^a-z0-9+# ]/g, ' ');
