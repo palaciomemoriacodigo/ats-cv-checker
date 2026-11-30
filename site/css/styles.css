@@ -237,6 +237,63 @@ input:focus, textarea:focus, select:focus { border-color: var(--pen); }
 .req .kws { margin-top: 10px; gap: 8px 16px; }
 .req-note { margin-top: 8px; color: var(--ink-soft); font-size: 0.95rem; max-width: 72ch; }
 
+/* --- Tu CV por dentro --------------------------------------------------- */
+
+.cv-layout { display: grid; gap: 24px; margin-top: 4px; }
+.cv-main { min-width: 0; }
+.cv-structure { font-size: 0.92rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.st { padding: 1px 9px; border-radius: 999px; font-weight: 600; }
+.st.ok { background: var(--hl-green); color: var(--ok); }
+.st.no { background: var(--hl-pink); color: var(--fail); text-decoration: line-through; }
+.cv-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 10px; font-size: 0.88rem; color: var(--ink-soft); }
+.lg::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border-radius: 3px; }
+.lg-k::before { background: var(--hl-green); }
+.lg-c::before { background: var(--hl-pink); }
+.lg-w::before { background: var(--hl-orange); width: 4px; }
+.lg-h::before { background: #dfe5fa; }
+
+/* El texto editable va encima de una copia idéntica que solo pinta las marcas:
+   las dos capas deben compartir fuente, relleno y reglas de salto de línea. */
+.cv-editor { display: grid; background: var(--paper); border: 1.5px solid #9aa2b5; border-radius: 6px; }
+.cv-editor:focus-within { border-color: var(--pen); outline: 3px solid var(--pen); outline-offset: 2px; }
+.cv-editor .cv-backdrop, .cv-editor .cv-text {
+  grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; border: 0; border-radius: 0;
+  padding: 18px 16px 18px 26px; font: 400 1rem/1.6 var(--doc); letter-spacing: 0; tab-size: 4;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+}
+.cv-editor .cv-text { position: relative; z-index: 1; display: block; min-height: 220px; resize: none; overflow: hidden; background: transparent; color: var(--ink); outline: none; }
+.cv-editor .cv-backdrop { color: transparent; pointer-events: none; user-select: none; }
+.ln { position: relative; }
+.ln mark { color: transparent; background: var(--hl-green); border-radius: 3px; }
+.ln mark.c { background: var(--hl-pink); }
+.ln.is-weak::before { content: ""; position: absolute; left: -14px; top: 0; bottom: 0; width: 4px; background: var(--hl-orange); }
+.ln.is-heading { background: #e7ecfc; }
+.ln.is-odd { background: #ffe7c2; }
+.ln-tag { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 3px 8px; border-radius: 999px; background: var(--paper); color: var(--pen); font: 600 0.75rem/1 var(--ui); white-space: nowrap; }
+.ln-tag.odd { color: var(--warn); }
+
+.cv-live { min-width: 0; }
+.live-label { font-weight: 700; }
+.live-score { display: flex; align-items: baseline; gap: 4px; margin-top: 6px; }
+.live-score .score-num { font-size: 3.6rem; }
+.live-vs { margin-top: 8px; color: var(--ink-soft); font-size: 0.92rem; }
+.live-subs { margin: 14px 0 0; display: grid; gap: 4px; }
+.live-subs div { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-top: 1px solid var(--rule); }
+.live-subs dt { font-size: 0.95rem; }
+.live-subs dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cv-live h4 { margin: 18px 0 6px; }
+.cv-live .kws { margin-top: 0; gap: 6px 10px; }
+.cv-live .kw-label { font-size: 0.98rem; }
+.live-weak { list-style: none; margin: 0; padding: 0; }
+.live-weak button { width: 100%; text-align: left; font: inherit; cursor: pointer; padding: 8px 0 8px 12px; margin-bottom: 6px; border: 0; border-left: 4px solid var(--hl-orange); background: none; color: var(--ink); display: grid; gap: 1px; }
+.live-weak button:hover { background: #fff6e3; }
+.weak-text { font-family: var(--doc); font-size: 0.95rem; line-height: 1.35; }
+.weak-why { font-size: 0.82rem; color: var(--warn); font-weight: 600; }
+.live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 4px; }
+.cv-strip { position: sticky; top: 0; z-index: 3; display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; padding: 8px 14px; background: var(--ink); color: var(--paper); border-radius: 6px; font-size: 0.95rem; }
+.cv-strip:empty { display: none; }
+.cv-strip strong { margin-left: auto; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+
 /* --- Revisión ----------------------------------------------------------- */
 
 .review { display: grid; gap: 36px; }
@@ -332,18 +389,22 @@ tr.current td:first-child { font-weight: 800; box-shadow: inset 4px 0 0 var(--ye
 @media (min-width: 720px) {
   .steps { grid-template-columns: 1.3fr 1fr; gap: 40px; }
   .score { grid-template-columns: auto 1fr; gap: 56px; }
-  .tabs { grid-template-columns: repeat(4, 1fr); }
+  .tabs { grid-template-columns: repeat(5, 1fr); }
   .review { grid-template-columns: 1fr 1fr; }
   .how-grid { grid-template-columns: 30fr 50fr 20fr; gap: 0; }
   .how-grid > div { padding-right: 20px; }
   .opt { display: table-cell; }
 }
 @media (min-width: 900px) {
+  .cv-layout { grid-template-columns: minmax(0, 1fr) 290px; align-items: start; }
+  .cv-live { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .cv-strip { display: none; }
   .hero { padding-top: 36px; }
   .hero-grid { grid-template-columns: 1.15fr 0.85fr; gap: 48px; }
   .sheet-demo { justify-content: flex-end; }
 }
 @media (max-width: 719px) {
+  .tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .wrap { padding: 0 16px; }
   .panel { padding: 22px 18px; }
   .hero { padding-bottom: 88px; }

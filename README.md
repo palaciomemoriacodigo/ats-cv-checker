@@ -11,8 +11,9 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 1. Escribe el puesto y pega el texto completo de la oferta.
 2. Sube tu CV en PDF o DOCX.
 3. Revisa la nota, las palabras clave que faltan y las comprobaciones.
-4. Copia los prompts en ChatGPT, Claude, Gemini o la IA que uses, y corrige tú los problemas de formato.
-5. Vuelve a subir el CV con la misma oferta seleccionada para ver si has mejorado.
+4. En «Tu CV por dentro» verás el texto tal como lo lee la máquina, con las palabras clave subrayadas. Puedes escribir encima para probar cambios: la nota se recalcula al momento.
+5. Copia los prompts en ChatGPT, Claude, Gemini o la IA que uses, y corrige tú los problemas de formato.
+6. Vuelve a subir el CV con la misma oferta seleccionada para ver si has mejorado.
 
 ## Cómo se calcula la nota
 
@@ -35,7 +36,7 @@ Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fó
 ## Privacidad
 
 - El archivo se lee en el navegador con [pdf.js](https://mozilla.github.io/pdf.js/) y [mammoth](https://github.com/mwilliamson/mammoth.js), incluidos en `site/vendor/`.
-- El historial se guarda en `localStorage` y no incluye el texto del CV, solo el resultado del análisis.
+- El historial se guarda en `localStorage` y no incluye el texto del CV, solo el resultado del análisis. Lo que se escribe en «Tu CV por dentro» vive solo en memoria y se pierde al cerrar o recargar la página.
 - En el apartado «Tu historial» de la página se puede descargar una copia, recuperarla en otro dispositivo o borrarlo todo.
 - Las tipografías ([Bricolage Grotesque](https://github.com/ateliertriay/bricolage) y [Source Serif 4](https://github.com/adobe-fonts/source-serif)) están en `site/fonts/`, así que la página no hace peticiones a terceros.
 

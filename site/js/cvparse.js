@@ -177,9 +177,10 @@ function buildItems(lines, sectionOfLine) {
       /^[\p{Ll}\p{N}(]/u.test(line);
     if (continues) {
       current.text += ' ' + line;
+      current.lines.push(i);
     } else {
       push();
-      current = { text: line.replace(BULLET_RE, ''), bullet: startsBullet, section: sectionOfLine[i] };
+      current = { text: line.replace(BULLET_RE, ''), bullet: startsBullet, section: sectionOfLine[i], lines: [i] };
     }
   });
   push();
@@ -193,16 +194,21 @@ function buildItems(lines, sectionOfLine) {
 export function parseCv(lines, now = new Date()) {
   const text = lines.join('\n');
   const sectionOfLine = [];
+  const headingOfLine = [];
   const sections = {};
   let current = 'header';
   lines.forEach((line, i) => {
     const key = headingKey(line);
+    headingOfLine[i] = key;
     if (key) {
       current = key;
       if (!(key in sections)) sections[key] = i;
     } else if (i >= 2 && !['experience', 'projects'].includes(current) && looksLikeHeading(line)) {
       // Encabezado con nombre no estándar ("Mi camino"): cierra la sección anterior.
       current = 'unknown';
+      // Solo se señala como título raro si lo parece de verdad: en mayúsculas o tras un salto.
+      const letters = line.replace(/[^\p{L}]/gu, '');
+      if ((letters.length >= 4 && letters === letters.toUpperCase()) || (lines[i - 1] || '').trim() === '') headingOfLine[i] = 'unknown';
     }
     sectionOfLine[i] = current;
   });
@@ -217,6 +223,7 @@ export function parseCv(lines, now = new Date()) {
     contact: findContact(text),
     sections,
     sectionOfLine,
+    headingOfLine,
     items,
     dateRanges,
     experienceMonths: experienceMonths(lines, sectionOfLine, 'experience' in sections, now),

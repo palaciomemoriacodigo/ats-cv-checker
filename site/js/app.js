@@ -2,7 +2,7 @@
 
 import { compileDict } from './keywords.js';
 import { SKILL_FILES, parseSkills } from './dictionary.js';
-import { analyze, computeScores, needsContext, nextSteps, WEIGHTS } from './scoring.js';
+import { analyze, annotateCv, computeScores, isFactGap, needsContext, nextSteps, ENGINE_VERSION, WEIGHTS } from './scoring.js';
 import { compareReports } from './compare.js';
 import { buildPrompts } from './prompts.js';
 import { extractFile } from './extract.js';
@@ -19,6 +19,10 @@ const els = {
 
 let state = store.loadState();
 let dictPromise = null;
+let dictLoaded = null;
+/** Texto que se está probando en «Tu CV por dentro», por versión. Solo vive en memoria. */
+const drafts = new Map();
+let draftTimer = null;
 let selectedFile = null;
 let view = { offerId: null, versionId: null };
 /** Texto del último CV analizado. Solo vive en memoria mientras la pestaña está abierta. */
@@ -42,7 +46,10 @@ function loadDict() {
         if (!response.ok) throw new Error('No se ha podido cargar el diccionario de habilidades.');
         return parseSkills(await response.text(), name);
       })
-    ).then((parts) => compileDict(parts.flat()));
+    ).then((parts) => {
+      dictLoaded = compileDict(parts.flat());
+      return dictLoaded;
+    });
     dictPromise.catch(() => { dictPromise = null; });
   }
   return dictPromise;
@@ -289,6 +296,129 @@ function keywordsPanel(offer, version, scores) {
         <button class="kw-x" type="button" data-action="restore" data-id="${esc(k.id)}" aria-label="Volver a contar: ${esc(k.label)}" title="Volver a contar">↺</button></li>`).join('')}</ul></div>` : ''}`;
 }
 
+// --- Tu CV por dentro ---------------------------------------------------------------------
+
+const SECTION_NAME = {
+  experience: 'Experiencia', education: 'Formación', skills: 'Habilidades', summary: 'Perfil', languages: 'Idiomas',
+  certifications: 'Cursos y certificaciones', projects: 'Proyectos', other: 'Otros datos',
+};
+
+function draftFor(version) {
+  if (!drafts.has(version.id)) {
+    const original = session.versionId === version.id && session.cvText ? session.cvText : '';
+    drafts.set(version.id, { text: original, original });
+  }
+  return drafts.get(version.id);
+}
+
+function cvPanel(version) {
+  const draft = draftFor(version);
+  const meta = version.meta || {};
+  return `
+    <p class="panel-intro">Este es el texto que un sistema de selección saca de tu archivo, en el orden en que lo lee. <strong>Puedes escribir encima</strong> para probar cambios: la nota se recalcula al momento, sin volver a subir nada.</p>
+    ${meta.columns ? '<p class="notice">Tu PDF tiene columnas. Aquí ves el orden en que se lee: primero toda la columna izquierda y luego la derecha. Muchos sistemas lo mezclan línea a línea.</p>' : ''}
+    <div class="cv-strip" id="cv-strip"></div>
+    <div class="cv-layout" aria-live="off">
+      <div class="cv-main">
+        <p class="cv-structure" id="cv-structure"></p>
+        <p class="cv-legend"><span class="lg lg-k">palabra clave de la oferta</span><span class="lg lg-c">adjetivo genérico</span><span class="lg lg-w">frase mejorable</span><span class="lg lg-h">sección reconocida</span></p>
+        <div class="cv-editor">
+          <div class="cv-backdrop" id="cv-backdrop" aria-hidden="true"></div>
+          <textarea class="cv-text" id="cv-text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Texto de tu CV. Puedes editarlo para probar cambios."
+            placeholder="El texto de tu CV no se guarda. Pégalo aquí para verlo por dentro y probar cambios, o vuelve a subir el archivo.">${esc(draft.text)}</textarea>
+        </div>
+      </div>
+      <aside class="cv-live" id="cv-live"></aside>
+    </div>`;
+}
+
+function cvLineHtml(line) {
+  let html = '';
+  let pos = 0;
+  for (const s of line.spans) {
+    html += esc(line.text.slice(pos, s.start)) + `<mark class="${s.kind === 'kw' ? 'k' : 'c'}">${esc(line.text.slice(s.start, s.end))}</mark>`;
+    pos = s.end;
+  }
+  html += esc(line.text.slice(pos));
+  const odd = line.heading === 'unknown';
+  const tag = line.heading ? `<span class="ln-tag${odd ? ' odd' : ''}">${odd ? 'Título no estándar' : `Sección: ${SECTION_NAME[line.heading]}`}</span>` : '';
+  return `<div class="ln${line.heading ? (odd ? ' is-odd' : ' is-heading') : ''}${line.weak ? ' is-weak' : ''}">${tag}${html || '​'}</div>`;
+}
+
+/** Recalcula la nota y las marcas del texto que hay en el editor, sin repintar el resto. */
+function refreshCv() {
+  const area = $('cv-text');
+  const offer = currentOffer();
+  const version = offer && offer.versions.find((v) => v.id === view.versionId);
+  if (!area || !version || !dictLoaded) return;
+  const draft = draftFor(version);
+  draft.text = area.value;
+  area.style.height = 'auto';
+  area.style.height = `${area.scrollHeight}px`;
+  const backdrop = $('cv-backdrop');
+  const live = $('cv-live');
+  const strip = $('cv-strip');
+  const structure = $('cv-structure');
+
+  if (!draft.text.trim()) {
+    backdrop.innerHTML = '';
+    structure.innerHTML = '';
+    strip.innerHTML = '';
+    live.innerHTML = '<p class="live-label">Banco de pruebas</p><p class="hint">Cuando haya texto, aquí verás la nota que tendría y qué le falta.</p>';
+    return;
+  }
+
+  const lines = draft.text.split('\n');
+  const meta = { kind: version.kind || 'txt', pages: null, columns: false, images: 0, tables: 0, oddChars: 0, ...(version.meta || {}), fileName: version.fileName };
+  const report = analyze({ lines, meta, jdText: offer.jdText, title: offer.title, dict: dictLoaded });
+  const scores = computeScores(report, offer.ignored);
+  const notes = annotateCv({ lines, keywords: report.match.keywords, dict: dictLoaded, ignored: offer.ignored });
+  backdrop.innerHTML = notes.lines.map(cvLineHtml).join('');
+
+  const st = notes.structure;
+  const has = (ok, label) => `<span class="st ${ok ? 'ok' : 'no'}">${label}</span>`;
+  structure.innerHTML = 'Reconoce: ' + [
+    has(st.email, 'email'), has(st.phone, 'teléfono'), has(st.sections.includes('experience'), 'experiencia'),
+    has(st.sections.includes('education'), 'formación'), has(st.sections.includes('skills'), 'habilidades'),
+    has(st.dateRanges > 0, st.dateRanges === 1 ? '1 periodo con fechas' : `${st.dateRanges} periodos con fechas`),
+  ].join('');
+
+  // La comparación solo tiene sentido si el texto ha cambiado y el motor es el mismo.
+  const edited = draft.text !== draft.original;
+  const comparable = version.engine === ENGINE_VERSION;
+  const base = computeScores(version, offer.ignored);
+  const cmp = edited && comparable ? compareReports(version, report, offer.ignored) : null;
+  const delta = (key) => (cmp ? deltaChip(cmp.delta[key]) : '');
+  const ignored = new Set(offer.ignored);
+  const missing = report.match.keywords.filter((k) => !ignored.has(k.id) && !k.neutral && !k.found && !isFactGap(k)).sort((a, b) => b.weight - a.weight);
+  const chips = (labels, cls) => `<ul class="kws">${labels.map((l) => `<li class="kw ${cls}"><span class="kw-label">${esc(l)}</span></li>`).join('')}</ul>`;
+
+  strip.innerHTML = `<span>Nota con este texto</span><strong>${scores.total}</strong>${delta('total')}`;
+  live.innerHTML = `
+    <p class="live-label">Nota con este texto</p>
+    <p class="live-score"><span class="score-num ink-${tone(scores.total)}">${scores.total}</span>${delta('total')}</p>
+    <p class="live-vs">${!edited ? 'Es el texto de tu archivo, sin cambios.' : comparable ? `Tu archivo tiene un ${base.total}.` : 'Esta versión se analizó con un motor anterior, así que no se compara.'}</p>
+    <dl class="live-subs">
+      <div><dt>Legibilidad</dt><dd>${scores.leg}${delta('leg')}</dd></div>
+      <div><dt>Encaje</dt><dd>${scores.match}${delta('match')}</dd></div>
+      <div><dt>Contenido</dt><dd>${scores.qual}${delta('qual')}</dd></div>
+    </dl>
+    ${cmp && cmp.gained.length ? `<h4>Ahora aparecen</h4>${chips(cmp.gained, 'has')}` : ''}
+    ${cmp && cmp.lost.length ? `<h4>Han dejado de aparecer</h4>${chips(cmp.lost, 'miss')}` : ''}
+    ${missing.length ? `<h4>Faltan por reflejar</h4>${chips(missing.slice(0, 12).map((k) => k.label), 'miss')}` : '<h4>No falta ningún requisito</h4>'}
+    ${notes.weak.length ? `<h4>Frases mejorables</h4>
+      <ul class="live-weak">${notes.weak.slice(0, 6).map((w) => `
+        <li><button type="button" data-action="cv-jump" data-from="${w.lines[0]}" data-to="${w.lines[w.lines.length - 1]}">
+          <span class="weak-text">${esc(w.text.length > 60 ? w.text.slice(0, 58) + '…' : w.text)}</span>
+          <span class="weak-why">${esc(w.reasons.join(', '))}</span></button></li>`).join('')}</ul>
+      ${notes.weak.length > 6 ? `<p class="hint">Y ${notes.weak.length - 6} más, marcadas en naranja en el texto.</p>` : ''}` : ''}
+    <div class="live-actions">
+      <button class="btn small" type="button" data-action="cv-copy">Copiar texto</button>
+      <button class="btn small" type="button" data-action="cv-reset" ${edited && draft.original ? '' : 'disabled'}>Deshacer cambios</button>
+    </div>
+    <p class="hint">Esto es un banco de pruebas: tu archivo no cambia y lo que escribas aquí no se guarda. Cuando te convenza, lleva los cambios a tu documento y súbelo como nueva versión.</p>`;
+}
+
 function checksColumn(title, score, checks) {
   const label = { warn: 'Mejorable', fail: 'Problema' };
   const order = { fail: 0, warn: 1 };
@@ -400,6 +530,7 @@ function renderResults() {
 
   const tabs = [
     version.readable ? ['kw', 'Requisitos', missing ? `faltan ${missing}` : 'todo cubierto'] : null,
+    ['cv', 'Tu CV por dentro', 'edita y prueba'],
     ['review', 'Revisión', issues ? `${issues} ${issues === 1 ? 'aviso' : 'avisos'}` : 'sin avisos'],
     ['prompts', 'Prompts para tu IA', `${built.prompts.length} para copiar`],
     ['history', 'Historial', `${offer.versions.length} ${offer.versions.length === 1 ? 'versión' : 'versiones'}`],
@@ -407,6 +538,7 @@ function renderResults() {
   if (!tabs.some(([id]) => id === activeTab)) activeTab = tabs[0][0];
   const body = {
     kw: () => keywordsPanel(offer, version, scores),
+    cv: () => cvPanel(version),
     review: () => reviewPanel(version, scores),
     prompts: () => promptsPanel(built),
     history: () => historyPanel(offer, version),
@@ -419,6 +551,10 @@ function renderResults() {
         <span class="tab-name">${name}</span><span class="tab-count">${count}</span></button>`).join('')}</div>
     <section class="panel tabpanel" role="tabpanel" id="tabpanel" aria-labelledby="tab-${activeTab}">${body}</section>`;
   fresh = false;
+  if (activeTab === 'cv') {
+    if (dictLoaded) refreshCv();
+    else loadDict().then(refreshCv, () => {});
+  }
 }
 
 async function copyText(text) {
@@ -450,6 +586,31 @@ async function onResultsClick(event) {
     const ok = await copyText(currentPrompts[Number(target.dataset.index)].text);
     target.textContent = ok ? 'Copiado ✓' : 'No se pudo copiar';
     setTimeout(() => { target.textContent = 'Copiar'; }, 1800);
+    return;
+  }
+  if (action === 'cv-jump') {
+    const area = $('cv-text');
+    const lines = area.value.split('\n');
+    const from = Number(target.dataset.from);
+    const to = Number(target.dataset.to);
+    const start = lines.slice(0, from).reduce((acc, l) => acc + l.length + 1, 0);
+    const end = lines.slice(0, to + 1).reduce((acc, l) => acc + l.length + 1, 0) - 1;
+    area.focus({ preventScroll: true });
+    area.setSelectionRange(start, end);
+    const row = $('cv-backdrop').children[from];
+    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (action === 'cv-copy') {
+    const ok = await copyText($('cv-text').value);
+    target.textContent = ok ? 'Copiado ✓' : 'No se pudo copiar';
+    setTimeout(() => { target.textContent = 'Copiar texto'; }, 1800);
+    return;
+  }
+  if (action === 'cv-reset') {
+    const draft = drafts.get(view.versionId);
+    if (draft) $('cv-text').value = draft.original;
+    refreshCv();
     return;
   }
   if (action === 'tab') {
@@ -549,6 +710,7 @@ function wipeData() {
   state = store.emptyState();
   view = { offerId: null, versionId: null };
   session = { versionId: null, cvText: null };
+  drafts.clear();
   persist();
   els.title.value = '';
   els.jd.value = '';
@@ -582,6 +744,11 @@ els.offerSelect.addEventListener('change', () => {
   renderResults();
 });
 els.results.addEventListener('click', onResultsClick);
+els.results.addEventListener('input', (event) => {
+  if (event.target.id !== 'cv-text') return;
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(refreshCv, 180);
+});
 els.results.addEventListener('change', (event) => {
   if (event.target.id === 'include-text') {
     includeText = event.target.checked;

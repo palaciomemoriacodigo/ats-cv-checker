@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { compileDict, extractJobKeywords, findEntries, prepare } from '../site/js/keywords.js';
-import { analyze, computeScores, nextSteps } from '../site/js/scoring.js';
+import { analyze, computeScores, nextSteps, annotateCv } from '../site/js/scoring.js';
 import { compareReports } from '../site/js/compare.js';
 import { buildPrompts } from '../site/js/prompts.js';
 import { parseCv, headingKey } from '../site/js/cvparse.js';
@@ -354,4 +354,57 @@ test('titulaciones: un nivel superior cubre al inferior', () => {
   assert.equal(eso(report('Bachillerato, IES Cervantes')).found, true);
   assert.equal(eso(report('Ciclo formativo de grado medio en Comercio')).found, true);
   assert.equal(eso(report('Curso de mozo de almacén')).found, false);
+});
+
+// --- El CV «por dentro» y el banco de pruebas ----------------------------------------------
+
+test('anotaciones: sitúa cada palabra clave en su línea y señala las frases mejorables', () => {
+  const lines = read('cv-bueno.txt').split('\n');
+  const report = run('cv-bueno.txt');
+  const notes = annotateCv({ lines, keywords: report.match.keywords, dict, now });
+  assert.equal(notes.lines.length, lines.length);
+  const marked = (i) => notes.lines[i].spans.filter((s) => s.kind === 'kw').map((s) => lines[i].slice(s.start, s.end));
+  const bullet = lines.findIndex((l) => l.startsWith('• Automaticé'));
+  assert.deepEqual(marked(bullet), ['Python', 'pandas', 'SQL', 'informes']);
+  assert.equal(notes.lines[lines.indexOf('Experiencia profesional')].heading, 'experience');
+  assert.deepEqual(notes.structure.sections.sort(), ['education', 'experience', 'languages', 'skills', 'summary']);
+  assert.equal(notes.weak.length, 0, 'todas las frases del CV bueno tienen cifra y acción');
+
+  const flojo = read('cv-flojo.txt').split('\n');
+  const weak = annotateCv({ lines: flojo, keywords: run('cv-flojo.txt').match.keywords, dict, now });
+  assert.ok(weak.weak.length >= 2);
+  assert.ok(weak.weak[0].reasons.includes('no empieza por una acción'));
+  assert.ok(weak.lines.some((l) => l.weak));
+  const cliches = weak.lines.flatMap((l) => l.spans.filter((s) => s.kind === 'cliche').map((s) => l.text.slice(s.start, s.end)));
+  assert.ok(cliches.includes('proactiva') && cliches.includes('con ganas de aprender'));
+  assert.equal(weak.lines[flojo.indexOf('LUCÍA FERRER')].heading, null, 'el nombre no es un título de sección');
+});
+
+test('anotaciones: las palabras descartadas no se subrayan y los tramos no se pisan', () => {
+  const lines = ['Experiencia', 'Consultas en SQL Server y SQL avanzado con Power BI'];
+  const keywords = [
+    { id: 'sql', label: 'SQL' }, { id: 'sql-server', label: 'SQL Server' }, { id: 'power-bi', label: 'Power BI' },
+  ];
+  const texts = (ignored) => annotateCv({ lines, keywords, dict, ignored }).lines[1].spans.map((s) => lines[1].slice(s.start, s.end));
+  assert.deepEqual(texts([]), ['SQL Server', 'SQL', 'Power BI']);
+  assert.deepEqual(texts(['power-bi']), ['SQL Server', 'SQL']);
+});
+
+test('banco de pruebas: el mismo texto da la misma nota y añadir un requisito la sube', () => {
+  const analyzeText = (text) => analyze({ lines: text.split('\n'), meta, jdText: health, title: 'Data analyst', dict, now });
+  const text = cvData.join('\n');
+  const base = computeScores(analyzeText(text));
+  assert.deepEqual(computeScores(analyzeText(text)), base);
+
+  const edited = analyzeText(text.replace('análisis de datos con Python', 'análisis de datos con Python y R, y limpieza de datos con MATLAB'));
+  const by = Object.fromEntries(edited.match.keywords.map((k) => [k.label, k]));
+  assert.ok(by['R'].found && by['MATLAB'].found && by['Limpieza de datos'].found);
+  assert.ok(computeScores(edited).match > base.match);
+  const cmp = compareReports(analyzeText(text), edited);
+  assert.deepEqual(cmp.gained.sort(), ['Limpieza de datos', 'MATLAB', 'R']);
+
+  // Alternar ofertas no mezcla resultados (la lectura de la oferta se guarda entre llamadas).
+  const other = analyze({ lines: cvData, meta, jdText, title, dict, now });
+  assert.ok(other.match.keywords.some((k) => k.label === 'DAX'));
+  assert.deepEqual(computeScores(analyzeText(text)), base);
 });
