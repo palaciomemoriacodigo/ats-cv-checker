@@ -1,18 +1,20 @@
 // Genera los mensajes (prompts) que el usuario puede copiar en su propia IA, a partir de lo detectado.
 //
-// Por defecto son «directos»: la IA debe devolver el resultado sin hacer preguntas y dejar un
-// hueco marcado donde le falte un dato. Con `ctx.direct === false` vuelve el modo en el que
-// pregunta antes de escribir.
+// Por defecto son «directos»: la IA debe devolver el resultado terminado, sin hacer preguntas y
+// sin dejar huecos para rellenar; lo que no sabe, lo omite. Con `ctx.direct === false` vuelve el
+// modo en el que pregunta antes de escribir.
 
 import { needsContext, honestPlan } from './scoring.js';
-import { CV_START, CV_END, BLANK_EXAMPLE } from './aitext.js';
+import { CV_START, CV_END } from './aitext.js';
 
 const ROLE = 'Eres un consultor de selección con experiencia en procesos que filtran candidaturas con ATS (sistemas de seguimiento de candidatos). Vas a ayudarme a adaptar mi CV a una oferta concreta sin faltar a la verdad.';
 
-const NO_QUESTIONS = `No me hagas preguntas ni me pidas confirmación: responde directamente con el resultado. Si te falta un dato (una cifra, un resultado, dónde usé algo), no lo inventes ni lo preguntes: deja un hueco escrito así, ${BLANK_EXAMPLE}, para que lo rellene yo. Usa pocos huecos y solo donde aporten.`;
+const NO_BLANKS = 'no dejes huecos, corchetes, «XX» ni notas para que yo complete nada';
+
+const NO_QUESTIONS = `No me hagas preguntas ni me pidas confirmación: responde directamente con el resultado terminado, listo para usar tal cual. Si te falta un dato (una cifra, un resultado, dónde usé algo), no lo inventes ni lo preguntes: escribe la frase sin ese dato. Y ${NO_BLANKS}.`;
 
 const rules = (direct) => `## Reglas
-- No inventes experiencia, cifras, títulos, fechas, niveles de idioma ni herramientas. ${direct ? `Si te falta un dato, deja un hueco ${BLANK_EXAMPLE}.` : 'Si te falta un dato, pregúntamelo.'} Si dudas de si algo es cierto, no lo pongas.
+- No inventes experiencia, cifras, títulos, fechas, niveles de idioma ni herramientas. ${direct ? 'Si te falta un dato, escribe la frase sin él: no dejes huecos ni corchetes.' : 'Si te falta un dato, pregúntamelo.'} Si dudas de si algo es cierto, no lo pongas.
 - Un CV con algo falso me perjudica: me lo pueden preguntar en la entrevista. Prefiero un CV que encaje menos y sea verdad.
 - Usa los términos tal como los escribe la oferta cuando describan algo que de verdad he hecho.
 - Cada palabra clave debe aparecer dentro de una frase que explique dónde la apliqué, no solo en una lista, y no más de dos o tres veces en todo el CV.
@@ -72,7 +74,7 @@ function factLine(k) {
  * @param {string} [ctx.cvText] texto del CV, si se quiere incluir
  * @param {Object<string, 'yes'|'some'|'no'>} [ctx.answers] lo que el usuario dice tener de cada cosa que falta
  * @param {Object<string, string>} [ctx.details] dónde o para qué ha usado lo que dice tener
- * @param {boolean} [ctx.direct] true (por defecto): la IA no pregunta y deja huecos; false: pregunta antes de escribir
+ * @param {boolean} [ctx.direct] true (por defecto): la IA no pregunta ni deja huecos; false: pregunta antes de escribir
  * @returns {{prompts: {id: string, title: string, why: string, text: string, group?: string}[], manual: {title: string, detail: string}[]}}
  */
 export function buildPrompts(report, ignored, ctx) {
@@ -82,7 +84,7 @@ export function buildPrompts(report, ignored, ctx) {
   const ex = report.qual.examples || {};
   const status = Object.fromEntries(report.qual.checks.map((c) => [c.id, c.status]));
   // Tras los textos largos de la oferta y el CV se repite la instrucción: es lo último que lee la IA.
-  const closing = (what) => (direct ? `\n\n## Importante\nNo me hagas preguntas ni me pidas confirmación. Responde ahora directamente con ${what}.` : '');
+  const closing = (what) => (direct ? `\n\n## Importante\nNo me hagas preguntas ni me pidas confirmación, y no dejes huecos ni corchetes por rellenar. Responde ahora directamente con ${what}.` : '');
   const data = dataBlock(ctx);
   const RULES = rules(direct);
   const prompts = [];
@@ -93,7 +95,7 @@ export function buildPrompts(report, ignored, ctx) {
   const truth = [];
   if (have.length) {
     truth.push(`La oferta lo pide, LO TENGO y mi CV no lo dice. ${direct
-      ? `Añádelo: si te digo dónde lo he usado, o encaja claramente en un puesto de mi CV, redáctalo allí; si no, ponlo en Habilidades y deja un hueco ${BLANK_EXAMPLE} donde convendría concretarlo`
+      ? `Añádelo: si te digo dónde lo he usado, o encaja claramente en un puesto de mi CV, redáctalo allí; si no, ponlo solo en Habilidades`
       : 'Pregúntame dónde lo he usado y redáctalo'}:\n${list(have.map(owned))}`);
   }
   if (partial.length) truth.push(`La oferta lo pide y solo lo tengo A NIVEL BÁSICO o por formación. Inclúyelo con ese nivel, en Habilidades o Formación, nunca como experiencia profesional:\n${list(partial.map(owned))}`);
@@ -116,7 +118,7 @@ export function buildPrompts(report, ignored, ctx) {
 
   const fullSteps = direct
     ? `1. ${NO_QUESTIONS}
-2. Reescribe el CV completo en texto plano: pon primero y con más detalle lo que más pesa en esta oferta, y resume o quita lo que no aporta.
+2. Reescribe el CV completo en texto plano: pon primero y con más detalle lo que más pesa en esta oferta, y resume o quita lo que no aporta. Tiene que quedar listo para enviar tal cual.
 3. Escríbelo entre una línea que diga exactamente «${CV_START}» y otra que diga «${CV_END}», sin comentarios tuyos dentro.
 4. Después de esas marcas, y en pocas líneas, dame la lista de todo lo que has añadido que no estaba en mi CV original y los requisitos que sigo sin cumplir.`
     : `1. Hazme primero, en un solo mensaje, las preguntas imprescindibles (ocho como máximo): dónde he usado lo que te digo que tengo${pending.length ? ', si tengo de verdad lo que está sin confirmar' : ''}, y los datos que necesites para convertir mis tareas en dos o tres logros medibles por puesto.
@@ -207,8 +209,8 @@ ${samples}
 ## Cómo quiero que trabajes
 ${direct
     ? `1. ${NO_QUESTIONS}
-2. Reescribe cada viñeta de mi experiencia así: verbo de acción + qué hice + con qué herramienta + resultado medible. Dos líneas como máximo. Donde iría la cifra, deja el hueco diciendo qué dato pondrías: volumen, frecuencia, tiempo ahorrado, porcentaje de mejora, dinero, número de usuarios o tamaño del equipo.
-3. No pongas ninguna cifra que no esté ya en mi CV.`
+2. Reescribe cada viñeta de mi experiencia así: verbo de acción + qué hice + con qué herramienta + resultado. Dos líneas como máximo. Usa solo las cifras que ya están en mi CV; donde no haya ninguna, describe el resultado con palabras.
+3. Después de las viñetas, en una lista corta aparte, dime qué cifras merecería la pena añadir si las tengo (volumen, frecuencia, tiempo ahorrado, porcentaje de mejora, dinero, número de usuarios o tamaño del equipo).`
     : `1. Recorre mi experiencia puesto por puesto y pregúntame, en un solo mensaje, los datos que necesites: volumen, frecuencia, tiempo ahorrado, porcentaje de mejora, dinero, número de usuarios o tamaño del equipo.
 2. Con mis respuestas, reescribe cada viñeta así: verbo de acción + qué hice + con qué herramienta + resultado medible. Dos líneas como máximo.
 3. Si no tengo una cifra exacta, propón una estimación prudente y márcala para que yo la confirme.`}
@@ -282,7 +284,7 @@ ${picture}
 
 ## Cómo quiero que trabajes
 ${direct
-    ? '1. No me hagas preguntas: escribe la carta directamente. Para lo que solo yo sé, deja un hueco así: [DATO: por qué me interesa esta empresa].'
+    ? `1. No me hagas preguntas: escribe la carta directamente, lista para enviar. Saca el motivo de mi interés de lo que dice la oferta y de cómo conecta con mi experiencia; no inventes motivos personales y ${NO_BLANKS}.`
     : '1. Antes de escribir, pregúntame en un solo mensaje: por qué me interesan este puesto y esta empresa, y de qué logro relacionado con la oferta estoy más satisfecho.'}
 2. ${direct ? 'Escribe' : 'Con mis respuestas, escribe'} la carta: entre 200 y 280 palabras, en tres o cuatro párrafos.
    - Empieza por el puesto y un motivo concreto, no por una fórmula de cortesía.
@@ -292,7 +294,7 @@ ${direct
 3. Dame además una versión de cuatro o cinco líneas para el campo de texto de un formulario o un mensaje de LinkedIn.
 
 ## Reglas
-- No inventes experiencia, cifras, títulos ni motivos. ${direct ? 'Si te falta un dato, deja un hueco [DATO: qué falta].' : 'Si te falta un dato, pregúntamelo.'}
+- No inventes experiencia, cifras, títulos ni motivos. ${direct ? 'Si te falta un dato, escribe sin él: no dejes huecos ni corchetes.' : 'Si te falta un dato, pregúntamelo.'}
 - Nada de fórmulas hechas («me dirijo a ustedes», «soy una persona proactiva y dinámica»).
 - No repitas el CV: la carta explica por qué encajo, no enumera todo lo que he hecho.
 - Escribe en el idioma de la oferta.
@@ -311,13 +313,13 @@ ${picture}
 
 ## Cómo quiero que trabajes
 1. Dame las ocho preguntas más probables: tres técnicas sobre los requisitos principales de la oferta, tres sobre mi experiencia y dos sobre lo que me falta.
-2. Para cada una, propón un esquema de respuesta con el método STAR (situación, tarea, acción, resultado) usando solo hechos de mi CV. Marca con [DATO] lo que tenga que completar yo.
+2. Para cada una, propón un esquema de respuesta con el método STAR (situación, tarea, acción, resultado) usando solo hechos de mi CV.${direct ? '' : ' Marca con [DATO] lo que tenga que completar yo.'}
 3. Para cada requisito que no cumplo, escribe una respuesta honesta de tres frases: qué sé de verdad, qué tengo que se le parece y cómo pienso cubrirlo.
 4. Sugiere cinco preguntas que puedo hacer yo al final y que demuestren que he leído la oferta.
 5. ${direct ? 'No me hagas preguntas ahora: entrégalo todo de una vez. Al final, ofréceme hacer un simulacro si te lo pido: tú preguntas de una en una y me dices qué mejorar.' : 'Después hazme un simulacro: pregúntame de una en una, espera mi respuesta y dime qué mejorarías antes de pasar a la siguiente.'}
 
 ## Reglas
-- No inventes experiencia ni cifras: ${direct ? 'si falta un dato, márcalo con [DATO]' : 'si falta un dato, pregúntamelo'}.
+- No inventes experiencia ni cifras: ${direct ? 'si falta un dato, no lo uses' : 'si falta un dato, pregúntamelo'}.
 - Respuestas pensadas para decir en voz alta, de menos de dos minutos cada una.
 - Trabaja en el idioma de la oferta.
 

@@ -242,6 +242,12 @@ input:focus, textarea:focus, select:focus { border-color: var(--pen); }
 .blanks { margin: 14px 0; padding: 12px 14px; border-left: 4px solid var(--ink); background: #fff8d6; }
 .blanks h4 { margin: 0 0 4px; }
 .blanks ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.guide-download { margin-top: 18px; padding: 16px 18px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); }
+.guide-download:empty { display: none; }
+.guide-download h4 { margin: 0 0 4px; font-size: 1.15rem; color: var(--ink); }
+.guide-download p { margin: 6px 0; }
+.btn.big { padding: 14px 24px; font-size: 1.08rem; }
+.step-opt { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #eceef4; color: var(--ink-soft); font: 500 0.75rem/1.4 var(--ui); vertical-align: middle; }
 .blank-warn { margin: 10px 0; padding: 10px 14px; border-left: 4px solid var(--ink); background: #fff8d6; }
 .toggle-soft { margin-top: 12px; font-weight: 400; color: var(--ink-soft); font-size: 0.95rem; }
 .ans { font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; padding: 7px 14px; border-radius: 999px; border: 1.5px solid #9aa2b5; background: var(--paper); color: var(--ink); }

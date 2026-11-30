@@ -10,7 +10,7 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 
 1. Pega el texto de la oferta. El nombre del puesto se rellena solo.
 2. Sube tu CV en PDF o Word. Si no tienes el archivo, puedes pegar su texto.
-3. Mira la nota y sigue la guía «Mejóralo en cinco pasos»: marcar qué tienes de verdad de lo que pide la oferta, copiar el mensaje ya escrito para tu IA (ChatGPT, Claude, Gemini…), pegar el CV que te devuelva para ver su nota, descargarlo en Word y subirlo para confirmar la mejora.
+3. Mira la nota y sigue la guía «Mejóralo en cuatro pasos»: marcar qué tienes de verdad de lo que pide la oferta, copiar el mensaje ya escrito para tu IA (ChatGPT, Claude, Gemini…), pegar el CV que te devuelva para ver su nota y descargarlo en Word, listo para enviar, y, si quieres, subirlo para que la mejora quede en el historial.
 
 Quien quiera más detalle lo tiene en las pestañas: los requisitos de la oferta uno a uno, el texto del CV tal como lo lee la máquina (editable, con la nota recalculada al momento), la revisión de formato y contenido, más mensajes para la IA (carta de presentación, entrevista) y el historial de versiones.
 
@@ -23,7 +23,7 @@ La herramienta no pretende que el CV diga lo que la oferta quiere oír, sino que
 - Por cada cosa que la oferta pide y el CV no menciona se pregunta: «Sí, lo he usado», «Algo: nivel básico» o «No lo tengo». Las respuestas se guardan con la oferta.
 - La nota tiene un **techo honesto**: lo máximo a lo que puede llegar sin añadir nada que no se tenga. Lo que no se tiene deja de contar como algo por arreglar y se muestra aparte.
 - El mensaje para la IA lleva esas respuestas: redactar lo que se tiene, poner con su nivel lo que se tiene a medias y no incluir en ningún caso lo que no se tiene. Al marcar «Sí» o «Algo» se puede escribir en una línea dónde o para qué se usó, y eso también viaja en el mensaje.
-- El mensaje pide a la IA que devuelva el CV directamente, sin hacer preguntas. Donde le falte un dato (una cifra, dónde se usó algo) no lo inventa ni lo pregunta: deja un hueco escrito como `[DATO: qué falta]`. La página detecta esos huecos en el CV devuelto, los marca en el editor y avisa antes de descargar. Quien prefiera que la IA le pregunte antes de escribir puede activarlo con una casilla.
+- El mensaje pide a la IA que devuelva el CV terminado y listo para enviar: sin hacer preguntas y sin dejar huecos para rellenar. Si le falta un dato (una cifra, dónde se usó algo) no lo inventa: escribe la frase sin él. Por si aun así deja algo entre corchetes, la página lo detecta, lo marca en el editor y avisa antes de descargar. Quien prefiera que la IA le pregunte antes de escribir puede activarlo con una casilla.
 - Si el CV que devuelve la IA, o el texto editado, contiene algo marcado como «No lo tengo», aparece un aviso.
 - El CV que devuelve la IA se compara con el original y se listan los datos nuevos para que la persona confirme que son verdad: cifras, fechas y años de experiencia, nivel de idioma, titulaciones, puestos o empresas y habilidades. Cambiar la redacción no cuenta como novedad.
 
@@ -104,7 +104,7 @@ Las pruebas usan el ejecutor integrado de Node 22 y no necesitan instalar nada.
 | `site/js/title.js` | Deduce el nombre del puesto a partir de la oferta |
 | `site/js/sample.js` | Oferta y CV inventados del ejemplo |
 | `site/js/novelty.js` | Compara dos textos del CV y señala los datos nuevos |
-| `site/js/aitext.js` | Limpieza de lo que devuelve una IA de chat (formato Markdown, texto fuera del CV) y detección de los huecos `[DATO: …]` |
+| `site/js/aitext.js` | Limpieza de lo que devuelve una IA de chat (formato Markdown, texto fuera del CV) y detección de textos entre corchetes sin completar |
 | `site/js/docx.js` | Generación del documento Word, sin librerías |
 | `site/js/storage.js` | Historial en el navegador |
 | `site/js/app.js` | Interfaz |
