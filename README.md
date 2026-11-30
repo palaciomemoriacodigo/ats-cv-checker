@@ -10,11 +10,22 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 
 1. Pega el texto de la oferta. El nombre del puesto se rellena solo.
 2. Sube tu CV en PDF o Word. Si no tienes el archivo, puedes pegar su texto.
-3. Mira la nota y sigue la guía «Mejóralo en cuatro pasos»: copiar el mensaje ya escrito para tu IA (ChatGPT, Claude, Gemini…), pegar el CV que te devuelva para ver su nota, descargarlo en Word y subirlo para confirmar la mejora.
+3. Mira la nota y sigue la guía «Mejóralo en cinco pasos»: marcar qué tienes de verdad de lo que pide la oferta, copiar el mensaje ya escrito para tu IA (ChatGPT, Claude, Gemini…), pegar el CV que te devuelva para ver su nota, descargarlo en Word y subirlo para confirmar la mejora.
 
 Quien quiera más detalle lo tiene en las pestañas: los requisitos de la oferta uno a uno, el texto del CV tal como lo lee la máquina (editable, con la nota recalculada al momento), la revisión de formato y contenido, más mensajes para la IA (carta de presentación, entrevista) y el historial de versiones.
 
 El botón «Ver un ejemplo» enseña todo el recorrido con una oferta y un CV inventados, sin subir ni guardar nada.
+
+## Sin mentir
+
+La herramienta no pretende que el CV diga lo que la oferta quiere oír, sino que cuente bien lo que la persona tiene.
+
+- Por cada cosa que la oferta pide y el CV no menciona se pregunta: «Sí, lo he usado», «Algo: nivel básico» o «No lo tengo». Las respuestas se guardan con la oferta.
+- La nota tiene un **techo honesto**: lo máximo a lo que puede llegar sin añadir nada que no se tenga. Lo que no se tiene deja de contar como algo por arreglar y se muestra aparte.
+- El mensaje para la IA lleva esas respuestas: redactar lo que se tiene, poner con su nivel lo que se tiene a medias y no incluir en ningún caso lo que no se tiene.
+- Si el CV que devuelve la IA, o el texto editado, contiene algo marcado como «No lo tengo», aparece un aviso.
+
+La página no puede saber si alguien responde con sinceridad; lo que evita es que una IA cuele algo falso sin que nadie se dé cuenta.
 
 ## Cómo se calcula la nota
 
