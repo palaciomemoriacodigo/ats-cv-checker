@@ -5,7 +5,7 @@ import { parseCv, DATE_RANGE_RE, isListLike } from './cvparse.js';
 import { extractJobKeywords, matchKeywords, titleMatch } from './keywords.js';
 
 /** Cambia cuando cambia la forma de puntuar: dos versiones con motor distinto no son comparables. */
-export const ENGINE_VERSION = 3;
+export const ENGINE_VERSION = 4;
 
 export const WEIGHTS = { leg: 0.3, match: 0.5, qual: 0.2 };
 

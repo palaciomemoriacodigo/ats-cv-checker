@@ -1,0 +1,80 @@
+hard: Contabilidad = accounting, contable, plan general contable, pgc, asientos contables, bookkeeping
+hard: Facturación = invoicing, billing, cuentas a pagar, cuentas a cobrar, accounts payable, accounts receivable, cobros y pagos
+hard: Cierre contable = cierres contables, cierre mensual, month end close
+hard: Conciliación bancaria = conciliaciones bancarias, bank reconciliation, bank reconciliations
+hard: Finanzas = finance, analisis financiero, financial analysis, corporate finance
+hard: Presupuestos = presupuesto, budgeting, budget, forecasting, forecast, planificacion financiera, fp&a
+hard: Control de gestión = controlling, controller, control financiero, financial control, control de costes, cost control
+hard: Tesorería = treasury, cash flow, flujo de caja
+hard: Fiscalidad = impuestos, tax, taxes, iva, impuesto de sociedades, irpf, tributacion, fiscal
+hard: Auditoría = audit, auditing, auditorias, auditor, auditoria interna, internal audit
+hard: NIIF = ifrs, nic | + US GAAP
+tool: SAP | + SAP FI, SAP CO, SAP MM, SAP SD, S/4HANA
+tool: ERP | + Navision, Business Central, ContaPlus, Odoo, NetSuite, A3
+tool: Sage | cs Sage | noself
+hard: Asesoría = gestoria, asesoria fiscal, asesoria contable, asesoria laboral
+cert: CFA | + EFA, EFPA, ROAC, ACCA, CPA
+cert: MiFID II = mifid
+
+# Contabilidad y finanzas
+hard: Consolidación contable = consolidacion contable, consolidacion financiera, financial consolidation, consolidacion de estados financieros, consolidacion de cuentas | noself
+hard: Estados financieros = financial statements, cuentas anuales, balance de situacion, cuenta de resultados, cuenta de perdidas y ganancias, p&l, pyg
+hard: Reporting financiero = financial reporting, reportes financieros, informes financieros
+hard: Contabilidad analítica = contabilidad de costes, cost accounting, analisis de costes, cost analysis
+hard: Libro mayor = general ledger, contabilidad general
+hard: Activos fijos = fixed assets, inmovilizado, amortizaciones
+hard: Gestión de cobros = credit control, credit management, recobro, gestion de impagados, reclamacion de impagados, collections
+hard: Intercompany = operaciones intragrupo, intercompanias
+hard: Modelización financiera = financial modeling, financial modelling, modelos financieros, valoracion de empresas, business valuation | cs DCF
+hard: Fusiones y adquisiciones = m&a, mergers and acquisitions, due diligence, corporate development
+hard: Análisis de inversiones = investment analysis, private equity, venture capital, capital riesgo
+hard: Gestión de activos = asset management, gestion de carteras, portfolio management, gestion patrimonial, wealth management
+hard: Mercados financieros = financial markets, renta variable, renta fija, fixed income, derivados, derivatives, mercados de capitales, capital markets
+hard: Riesgo de crédito = credit risk, analisis de riesgos crediticios, riesgo crediticio | + Riesgo de mercado, Riesgo operacional
+hard: Prevención de blanqueo de capitales = prevencion de blanqueo, anti money laundering, know your customer | cs PBC, AML, KYC
+hard: Regulación bancaria = basilea iii, basel iii, regulatory reporting, reporting regulatorio, corep, finrep
+hard: Solvencia II = solvency ii
+hard: Actuarial = actuario, actuaria, actuary, calculo actuarial, actuarial science
+hard: Suscripción de riesgos = underwriting
+hard: Tramitación de siniestros = gestion de siniestros, siniestros, claims handling, tramitador de siniestros, peritacion
+hard: Seguros = insurance industry, insurance sector, insurance broker, insurance sales, sector asegurador, mediacion de seguros, corredor de seguros, correduria de seguros, venta de seguros, polizas
+hard: Banca = banking, banca comercial, retail banking, banca privada, private banking, productos financieros, gestor de banca, gestor comercial de banca
+hard: Hipotecas = mortgages, prestamos hipotecarios, financiacion hipotecaria
+hard: Medios de pago = pasarelas de pago, payment gateways | cs SEPA, SWIFT
+hard: Precios de transferencia = transfer pricing
+hard: Fiscalidad internacional = international tax, tributacion internacional
+hard: Modelos tributarios = modelo 303, modelo 111, modelo 115, modelo 347, modelo 390, modelo 200, presentacion de impuestos, liquidacion de impuestos | cs SII
+hard: Auditoría externa = external audit, auditoria de cuentas, auditor de cuentas, big four, big 4
+hard: Control interno = internal control, internal controls, sarbanes oxley, scif | cs SOX
+hard: ESG = sostenibilidad, sustainability, responsabilidad social corporativa, informes de sostenibilidad, csrd | cs RSC, CSR
+hard: Huella de carbono = carbon footprint, analisis de ciclo de vida, descarbonizacion, decarbonization
+tool: SAP FICO = sap fi/co
+tool: Oracle Financials = oracle ebs, e-business suite, oracle fusion, jd edwards
+tool: Dynamics AX = axapta, dynamics 365 finance, d365 f&o
+tool: Hyperion | + Anaplan, SAP BPC, Tagetik, OneStream
+tool: Bloomberg | + FactSet, Murex
+tool: Refinitiv = reuters eikon, eikon
+tool: Holded | + Factusol, Contasol, Wolters Kluwer, Cegid, Xero, QuickBooks
+tool: Sage 50 = sage50 | + Sage 200, Sage X3
+tool: A3ERP = a3 erp | + A3CON, A3NOM, A3ECO
+cert: FRM | + CAIA, CESGA
+cert: LCCI = ley de credito inmobiliario | cs LCCI | noself
+
+# Derecho
+hard: Derecho mercantil = corporate law, derecho societario, commercial law, abogado mercantil, abogada mercantil, abogado mercantilista
+hard: Derecho civil = civil law
+hard: Derecho penal = criminal law
+hard: Derecho fiscal = derecho tributario, tax law
+hard: Derecho administrativo = administrative law, contencioso administrativo
+hard: Derecho procesal = litigacion, litigation, pleitos, procesal
+hard: Derecho bancario = banking law, derecho financiero
+hard: Derecho inmobiliario = real estate law
+hard: Derecho de la competencia = competition law, antitrust
+hard: Derecho concursal = insolvency, concursal, reestructuraciones, restructuring
+hard: Propiedad intelectual = intellectual property, propiedad industrial, patentes, patents, marcas y patentes, trademarks
+hard: Derecho digital = derecho tecnologico, it law, derecho de las tic
+hard: Redacción de contratos = contract drafting, revision de contratos, contract review, contratos mercantiles, contract management, gestion de contratos, negociacion de contratos
+hard: Asesoría jurídica = legal counsel, asesoramiento juridico, legal advice, abogado in house, in-house counsel, abogacia
+hard: Gobierno corporativo = corporate governance, secretaria societaria, corporate secretarial, secretaria del consejo
+hard: Paralegal = paralegales, legal assistant
+cert: Colegiación = colegiado, colegiada, numero de colegiado, abogado ejerciente, abogado colegiado

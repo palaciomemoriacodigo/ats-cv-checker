@@ -9,10 +9,12 @@ import { buildPrompts } from '../site/js/prompts.js';
 import { parseCv, headingKey } from '../site/js/cvparse.js';
 import { layoutPage, cleanOddChars } from '../site/js/layout.js';
 import * as store from '../site/js/storage.js';
+import { SKILL_FILES, parseSkills } from '../site/js/dictionary.js';
 import { stem, detectLang, normalize } from '../site/js/textutils.js';
 
 const read = (name) => fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8');
-const dict = compileDict(JSON.parse(fs.readFileSync(new URL('../site/data/skills.json', import.meta.url), 'utf8')));
+const rawDict = SKILL_FILES.flatMap((name) => parseSkills(fs.readFileSync(new URL(`../site/data/skills/${name}.txt`, import.meta.url), 'utf8'), name));
+const dict = compileDict(rawDict);
 const jdText = read('oferta-analista.txt');
 const title = 'Analista de Datos (Logística)';
 const meta = { kind: 'pdf', pages: 1, columns: false, images: 0, tables: 0, oddChars: 0, fileName: 'cv.pdf' };
@@ -20,9 +22,53 @@ const now = new Date('2026-11-30');
 const run = (name, extra = {}) => analyze({ lines: read(name).split('\n'), meta: { ...meta, ...extra }, jdText, title, dict, now });
 const labels = (text) => [...new Set(findEntries(prepare(text), dict).map((h) => h.entry.label))].sort();
 
-test('el diccionario no tiene identificadores repetidos', () => {
-  const ids = dict.map((e) => e.id);
-  assert.equal(new Set(ids).size, ids.length);
+test('diccionario: sin nombres repetidos ni sinónimos que apunten a dos habilidades', () => {
+  const owner = new Map();
+  const clashes = [];
+  const claim = (form, name) => {
+    const key = normalize(form);
+    if (owner.has(key) && owner.get(key) !== name) clashes.push(`«${form}»: ${owner.get(key)} / ${name}`);
+    owner.set(key, name);
+  };
+  const names = [];
+  for (const e of rawDict) {
+    names.push(e.n, ...(e.rel || []));
+    if (!e.noSelf) claim(e.n, e.n);
+    for (const a of e.a || []) claim(a, e.n);
+    for (const r of e.rel || []) claim(r, r);
+  }
+  assert.deepEqual(clashes, []);
+  const seen = new Set();
+  const repeated = names.map((n) => normalize(n)).filter((n) => seen.size === seen.add(n).size);
+  assert.deepEqual(repeated, []);
+  assert.equal(dict.length, names.length);
+});
+
+test('diccionario: frases genéricas de una oferta no activan ninguna habilidad', () => {
+  const generic = `Buscamos una persona con ganas de crecer y de aportar valor desde el primer día.
+Te incorporarás a un proyecto estable en una compañía en pleno crecimiento con presencia internacional.
+Darás apoyo al responsable del área en el día a día y en lo que el departamento necesite.
+Trabajarás en dependencia directa de la dirección y en contacto con otras áreas de la empresa.
+Valoramos la actitud, el compromiso con los resultados y la capacidad de trabajar con plazos.
+El puesto es de jornada completa, con horario de lunes a viernes y posibilidad de desarrollo.
+Se trata de una posición clave para el negocio, con impacto en clientes de diferentes sectores.
+La persona seleccionada será el punto de contacto principal y hará seguimiento de los temas abiertos.
+Formarás parte de un equipo joven, en un entorno dinámico y con buen ambiente.
+Si te interesa esta oportunidad, envíanos tu candidatura y nos pondremos en contacto contigo.
+We are looking for someone who wants to grow with us and make an impact from day one.
+You will work in a fast-paced environment and support the team on a daily basis.
+This is a full-time role based in our office, with flexible hours and room to develop.
+The successful candidate will be the main point of contact and follow up on open topics.
+You will help us deliver great results for our customers across different markets.
+If this sounds like you, send us your application and we will get back to you shortly.
+Harás de backup de tu compañero cuando esté de vacaciones y gestionarás el escalado de incidencias.
+Tramitarás la afiliación a la Seguridad Social y la firma electrónica de los documentos.
+Analizarás las desviaciones presupuestarias y la consolidación del equipo en la zona.
+Localización: Madrid. Incorporación en septiembre. Se ofrece seguro médico y dental.
+You will be handling inbound calls and checking in with the team face to face every week.
+We offer dental insurance, and mastering our tools takes time; indeed, we train you.`;
+  const hits = generic.split('\n').flatMap((line) => findEntries(prepare(line), dict).filter((h) => h.entry.type !== 'soft').map((h) => `${h.entry.label} ← ${line.slice(h.span[0], h.span[1])}`));
+  assert.deepEqual(hits, []);
 });
 
 test('raíces e idioma', () => {
@@ -277,4 +323,35 @@ test('por dónde empezar: ordena las acciones por los puntos que darían', () =>
   assert.equal(computeScores(report, ids).total >= computeScores(report).total, true);
   const scanned = analyze({ lines: ['CV'], meta, jdText: health, title: 'Data analyst', dict, now });
   assert.deepEqual(nextSteps(scanned).steps.map((s) => s.id), ['text']);
+});
+
+test('diccionario: reconoce requisitos típicos de oficios muy distintos', () => {
+  const expected = [
+    ['Experiencia como soldador TIG y MIG/MAG en calderería, con interpretación de planos', ['Soldadura', 'Calderería', 'Interpretación de planos']],
+    ['Auxiliar de enfermería (TCAE) para residencia de mayores, turnos rotativos', ['Auxiliar de enfermería', 'Geriatría', 'Disponibilidad horaria']],
+    ['Abogado/a mercantil con experiencia en M&A y redacción de contratos', ['Fusiones y adquisiciones', 'Redacción de contratos']],
+    ['Técnico de mantenimiento electromecánico con conocimientos de PLC e hidráulica', ['Mantenimiento industrial', 'Electromecánica', 'PLC', 'Hidráulica y neumática']],
+    ['Recepcionista de hotel con Opera PMS y disponibilidad para trabajar fines de semana', ['Recepción de hotel', 'Opera PMS', 'Disponibilidad horaria']],
+    ['Frontend developer with React, TypeScript, Next.js and experience with Jest and CI/CD', ['Frontend', 'React', 'TypeScript', 'Next.js', 'Jest', 'CI/CD']],
+    ['Vigilante de seguridad con TIP en vigor y carnet de conducir B', ['Vigilancia de seguridad', 'TIP de vigilante', 'Carnet de conducir']],
+    ['Conductor de tráiler con carnet C+E, CAP y tacógrafo digital', ['Conducción de camiones', 'Carnet C', 'CAP', 'Tacógrafo']],
+    ['Técnico de laboratorio con HPLC, Karl Fischer y trabajo bajo GMP en sala blanca', ['Técnicas de laboratorio', 'HPLC', 'Karl Fischer', 'GMP', 'Sala blanca']],
+    ['Ingeniero de procesos con Lean, AMFE, 8D y experiencia en automoción (IATF 16949)', ['Ingeniería de procesos', 'Lean', 'AMFE', 'Análisis de causa raíz', 'Automoción', 'IATF 16949']],
+    ['Cocinero/a con experiencia en cocina de colectividades, alérgenos y APPCC', ['Cocina', 'Cocina de colectividades', 'Alérgenos', 'APPCC']],
+    ['Trabajador/a social para programa de inserción laboral con colectivos vulnerables', ['Orientación laboral', 'Integración social']],
+    ['Controller financiero con SAP FICO, consolidación contable y reporting financiero bajo NIIF', ['Control de gestión', 'SAP FICO', 'Consolidación contable', 'Reporting financiero', 'NIIF']],
+  ];
+  for (const [sentence, wanted] of expected) {
+    const got = findEntries(prepare(sentence), dict).map((h) => h.entry.label);
+    for (const label of wanted) assert.ok(got.includes(label), `«${sentence}» debería reconocer ${label}; reconoce: ${got.join(', ')}`);
+  }
+});
+
+test('titulaciones: un nivel superior cubre al inferior', () => {
+  const jd = 'Requisitos\n- Graduado en ESO o equivalente\n- Carnet de conducir';
+  const report = (line) => analyze({ lines: ['Ana', 'ana@example.com', 'Formación', line], meta, jdText: jd, title: 'Reponedor', dict, now });
+  const eso = (r) => r.match.keywords.find((k) => k.label === 'ESO');
+  assert.equal(eso(report('Bachillerato, IES Cervantes')).found, true);
+  assert.equal(eso(report('Ciclo formativo de grado medio en Comercio')).found, true);
+  assert.equal(eso(report('Curso de mozo de almacén')).found, false);
 });

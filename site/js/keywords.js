@@ -111,7 +111,10 @@ const MUST_INLINE_RE = /\b(imprescindible|obligatori[oa]|must have|required|esse
 
 // Frases en las que habla la empresa de sí misma: no describen el puesto.
 const COMPANY_STRONG_RE = /\b(somos|contamos con|lider(es)?|referentes?|fundad[oa]|multinacional|con sede en|presencia en|propuesta de valor|nuestro adn|we are|we're|leading|founded|headquartered|our mission|nuestra mision|millones de|million)\b/;
-const COMPANY_WEAK_RE = /\b(nuestr[oa]s?|trabajamos (con|para)|ofrecemos|unete|te esperamos|creemos|nos (dedicamos|apasiona|encanta|importa)|our|join (us|our)|we offer|we believe|do you want)\b/;
+const COMPANY_WEAK_RE = /\b(nuestr[oa]s?|trabajamos (con|para)|ofrecemos|unete|te esperamos|creemos|nos (dedicamos|apasiona|encanta|importa)|apasionad[oa]s? (por|de)|te apasion[ae]|our|join (us|our)|we offer|we believe|do you want|passionate about)\b/;
+
+// Texto legal que muchas ofertas añaden al final.
+const LEGAL_RE = /\b(politica de privacidad|proteccion de datos personales|tratamiento de (sus|tus|los) datos|datos personales|responsable del tratamiento|privacy policy|personal data|equal opportunity employer|igualdad de oportunidades|no discriminacion)\b/;
 
 // Frases que expresan un requisito aunque la oferta no tenga secciones.
 const REQUIREMENT_CUE_RE = /\b(experiencia (en|con|de|como|minima|previa|demostrable)|conocimientos? (de|en|sobre)|dominio de|manejo de|se requiere|se necesita|se precisa|imprescindible|necesario|requisito|formacion en|titulacion|estudios de|nivel (alto|medio|avanzado) de|experience (in|with|as)|knowledge of|proficien\w+ (in|with)|required|must have|familiarity with|background in|degree in)\b/;
@@ -128,7 +131,7 @@ const TYPE_WEIGHT = { tool: 3, hard: 3, cert: 3, lang: 2.5, edu: 2.5, exp: 3, so
 const MODE_FACTOR = { must: 1.4, normal: 1, nice: 0.6 };
 const MODE_RANK = { must: 2, normal: 1, nice: 0 };
 const LEVEL_WORD = ['', 'básico', 'básico', 'intermedio', 'intermedio alto', 'avanzado', 'nativo'];
-const EDU_LEVEL = { 'formacion-profesional': 1, 'grado-universitario': 2, master: 3, doctorado: 4 };
+const EDU_LEVEL = { eso: 1, bachillerato: 2, 'formacion-profesional': 3, 'grado-universitario': 4, master: 5, doctorado: 6 };
 
 const NOT_A_NAME = new Set(
   `experiencia experience conocimientos knowledge nivel level grado master titulacion formacion estudios requisitos funciones
@@ -315,6 +318,7 @@ export function extractJobKeywords(jdText, title, dict) {
   for (const line of lines) {
     if (line.section === 'skip') continue;
     const inRequirements = line.section === 'must' || line.section === 'nice';
+    if (LEGAL_RE.test(normalize(line.raw))) continue;
     if (inRequirements) {
       units.push({ text: line.raw, section: line.section, requirement: true });
       continue;

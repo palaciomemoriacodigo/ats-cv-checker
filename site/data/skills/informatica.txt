@@ -1,0 +1,124 @@
+tool: Python
+tool: SQL = t-sql, tsql, pl/sql, plsql
+tool: R = rstudio, r studio, tidyverse | cs R | noself
+tool: Java
+tool: JavaScript = js, ecmascript, es6
+tool: TypeScript = ts
+tool: C# = c sharp, csharp
+tool: C++ = cpp
+tool: C | cs C | noself
+tool: Go = golang | cs Go | noself
+tool: Rust | cs Rust | noself
+tool: PHP | + Laravel, Symfony
+tool: Ruby = ruby on rails, rails
+tool: Swift | cs Swift | noself
+tool: Kotlin
+tool: Scala | cs Scala | noself
+tool: VBA = visual basic, macros de excel, excel macros, macros
+tool: Bash = shell scripting, shell script, scripting
+tool: HTML = html5
+tool: CSS = css3, sass, scss
+tool: React = react.js, reactjs | + React Native
+tool: Angular = angularjs
+tool: Vue = vue.js, vuejs
+tool: Node.js = nodejs, node js | cs Node
+tool: Django
+tool: Flask | + FastAPI
+tool: Spring = spring boot, springboot
+tool: .NET = dotnet, asp.net, .net core
+tool: WordPress | + Shopify, PrestaShop, Magento
+hard: API REST = rest api, apis rest, rest apis, restful, api | + GraphQL
+hard: Microservicios = microservices, arquitectura de microservicios
+tool: Git = control de versiones, version control | + GitHub, GitLab, Bitbucket
+hard: CI/CD = ci cd, cicd, integracion continua, continuous integration, despliegue continuo, continuous delivery, continuous deployment | + GitHub Actions, Jenkins, GitLab CI
+tool: Docker = contenedores, containers
+tool: Kubernetes = k8s
+tool: Terraform = infraestructura como codigo, infrastructure as code, iac | + Ansible
+tool: Linux | + Unix
+tool: AWS = amazon web services
+tool: Azure = microsoft azure
+tool: Google Cloud = gcp, google cloud platform
+hard: Testing = qa, pruebas de software, software testing, pruebas unitarias, unit testing | + Selenium, Cypress, TDD
+hard: Automatización de pruebas = test automation, pruebas automatizadas, automated testing
+hard: Ciberseguridad = cybersecurity, seguridad informatica, information security, seguridad de la informacion | + Pentesting, SIEM
+hard: Redes = networking, tcp/ip, redes informaticas, redes de comunicaciones | + Cisco, VPN, Firewall | noself
+hard: Administración de sistemas = system administration, sysadmin, administrador de sistemas | + Windows Server, Active Directory, VMware
+hard: Soporte técnico = technical support, it support, helpdesk, help desk, soporte it, soporte informatico, service desk, resolucion de incidencias, troubleshooting
+hard: DevOps = sre, site reliability
+hard: Cloud = cloud computing, computacion en la nube, nube | + Serverless
+hard: Arquitectura de software = software architecture, diseno de sistemas, system design, patrones de diseno, design patterns
+hard: Desarrollo web = web development
+hard: Frontend = front end
+hard: Backend = back end
+hard: Full stack = fullstack
+hard: Desarrollo móvil = mobile development, apps moviles, mobile apps | + Android, iOS, Flutter
+hard: Automatización = automation, automatizacion de procesos, process automation | + RPA, UiPath
+
+# Desarrollo: lenguajes, frameworks y prácticas
+tool: Next.js = nextjs | + Nuxt, Svelte, Astro
+tool: Express.js = expressjs, express js
+tool: NestJS = nest.js
+tool: jQuery | + Bootstrap, Tailwind CSS, Material UI, Redux, Webpack, Vite
+tool: Hibernate | + JPA, Maven, Gradle
+tool: JUnit | + Jest, Pytest, Mocha, Postman, Playwright, Appium
+tool: Perl | + COBOL, ABAP, Delphi, Elixir, Haskell, Solidity, Fortran, Objective-C
+tool: Dart | cs Dart | noself
+tool: Xamarin | + Ionic, Unreal Engine
+tool: Unity = unity3d, unity 3d
+tool: PowerShell
+tool: Nginx | + Tomcat, RabbitMQ, ActiveMQ, MQTT
+tool: Swagger = openapi
+tool: gRPC | + WebSockets
+tool: SVN = subversion
+tool: SonarQube | + Artifactory
+tool: Visual Studio | + VS Code, IntelliJ, PyCharm, Android Studio, Xcode
+hard: Programación orientada a objetos = poo, oop, object oriented programming, orientacion a objetos
+hard: Estructuras de datos y algoritmos = data structures, estructuras de datos, algoritmos, algorithms, algoritmia
+hard: Clean code = codigo limpio, principios solid, solid principles, refactoring, refactorizacion
+hard: Revisión de código = code review, code reviews, revisiones de codigo, pull requests
+hard: Sistemas distribuidos = distributed systems, alta disponibilidad, high availability, escalabilidad, scalability
+hard: Integración de sistemas = system integration, systems integration, middleware, servicios web, web services, soap
+hard: Sistemas embebidos = embedded systems, embedded software, firmware, microcontroladores, microcontrollers, rtos | + Arduino, Raspberry Pi
+hard: IoT = internet de las cosas, internet of things
+hard: Blockchain = smart contracts, web3
+hard: Desarrollo de videojuegos = game development, videojuegos, game design
+hard: Accesibilidad web = web accessibility, wcag, a11y
+hard: Diseño responsive = responsive design, diseno adaptativo, mobile first
+hard: Documentación técnica = technical documentation, technical writing, redaccion tecnica
+hard: SaaS = software as a service
+hard: Low-code = low code, no-code, no code | + Mendix, OutSystems, Zapier, n8n
+tool: ChatGPT = gpt 4, gpt-4, openai | + GitHub Copilot
+
+# Nube, infraestructura y operaciones
+tool: AWS Lambda = lambda functions, funciones lambda
+tool: Amazon S3 = aws s3 | cs S3
+tool: Amazon EC2 = aws ec2 | cs EC2
+tool: DynamoDB | + CloudFormation, Pulumi, Firebase, Supabase
+tool: Azure DevOps | + OpenShift, Helm, ArgoCD, Rancher
+tool: Prometheus | + Grafana, Kibana, Datadog, Splunk, New Relic, Dynatrace, Nagios, Zabbix
+tool: Cassandra | + Neo4j, CouchDB, InfluxDB, SQLite, DB2, Teradata, SAP HANA, Vertica
+tool: Ubuntu | + Debian, CentOS
+tool: Red Hat = rhel, red hat enterprise linux
+tool: Windows = microsoft windows | cs Windows | noself
+tool: macOS = mac os
+tool: Hyper-V | + Proxmox, Citrix, Intune, SCCM
+tool: Microsoft Exchange = exchange server, exchange online
+tool: ServiceNow | + Remedy, GLPI, Jira Service Management
+tool: Fortinet | + Palo Alto, Check Point, Sophos, CrowdStrike
+hard: Virtualización = virtualization
+hard: Arquitectura cloud = cloud architecture, arquitecto cloud, cloud architect, arquitectura de soluciones, solutions architect, solution architect
+hard: Migración a la nube = cloud migration, migraciones cloud, migracion cloud
+hard: FinOps
+hard: Monitorización de sistemas = system monitoring, monitorizacion de infraestructura, observabilidad, observability, monitorizacion de aplicaciones
+hard: Copias de seguridad = backup y restauracion, backup and recovery, backups de sistemas, recuperacion ante desastres, disaster recovery
+hard: Hacking ético = ethical hacking, auditoria de seguridad, security audit, analisis de vulnerabilidades, vulnerability assessment, red team
+hard: Respuesta a incidentes = incident response, analista soc, soc analyst, forense digital, digital forensics | cs SOC
+hard: Gestión de identidades = identity and access management, single sign on, sso, oauth, saml | cs IAM
+hard: Seguridad en la nube = cloud security
+hard: Protección de datos = data protection, rgpd, gdpr, lopd, lopdgdd, privacidad, privacy, delegado de proteccion de datos, dpo
+cert: CISSP | + CISM, CEH, OSCP, CCNA, CCNP, CompTIA
+hard: Telefonía IP = voip, voz ip, centralitas ip | + Asterisk
+hard: Fibra óptica = ftth, fiber optics, fusionado de fibra, instalador de fibra
+hard: Telecomunicaciones = telecommunications, telecom, redes moviles, 5g
+hard: Soporte de aplicaciones = application support, soporte funcional, mantenimiento de aplicaciones
+tool: SAP BW | + SAP BO, SAP PP, SAP PM, SAP HCM, SAP Ariba, SAP EWM, SAP Fiori, SAP ABAP
