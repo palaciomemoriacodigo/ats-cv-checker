@@ -1,0 +1,28 @@
+Analista de Datos (Logística)
+
+Sobre nosotros
+TransNova es una empresa líder en transporte con sede en Madrid. Somos un equipo joven y dinámico.
+
+Funciones
+- Analizar los datos de operaciones de transporte y construir cuadros de mando en Power BI.
+- Automatizar informes con Python y SQL para el equipo de pricing.
+- Colaborar con el equipo de operaciones en la optimización de rutas.
+- Definir KPIs de servicio y hacer seguimiento de costes por ruta.
+
+Requisitos
+- Grado en Ingeniería, Matemáticas, Estadística o similar.
+- Al menos 2 años de experiencia en análisis de datos.
+- Dominio de SQL y Python (pandas).
+- Experiencia con Power BI y DAX.
+- Excel avanzado.
+- Inglés nivel B2.
+
+Se valorará
+- Experiencia en el sector logística o transporte.
+- Conocimientos de AWS (S3, Athena) y Amplitude.
+- Experiencia con costes por ruta y tarifas.
+
+Qué ofrecemos
+- Contrato indefinido y formación continua en inteligencia artificial.
+- Teletrabajo 3 días por semana.
+- Seguro médico y clases de inglés.
