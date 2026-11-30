@@ -1,14 +1,15 @@
 // Puestos habituales y lo que suelen pedir sus ofertas, para preparar un CV «para un puesto en
 // general» sin una oferta concreta delante. La lista es orientativa y está en data/roles.txt.
 
-import { normalize } from './textutils.js';
+import { normalize, stem, isStop } from './textutils.js';
 
 /**
  * @param {string} text contenido de data/roles.txt
- * @returns {{name: string, aliases: string[], must: string[], nice: string[]}[]}
+ * @returns {{name: string, sector: string, aliases: string[], must: string[], nice: string[]}[]}
  */
 export function parseRoles(text) {
   const roles = [];
+  let sector = '';
   const items = (value) => value.split(';').map((v) => v.trim()).filter(Boolean);
   for (const raw of String(text).split('\n')) {
     const line = raw.trim();
@@ -16,9 +17,11 @@ export function parseRoles(text) {
     const cut = line.indexOf(':');
     const key = line.slice(0, cut).trim();
     const value = line.slice(cut + 1).trim();
-    if (key === 'puesto') {
+    if (key === 'sector') {
+      sector = value;
+    } else if (key === 'puesto') {
       const [name, others = ''] = value.split('=');
-      roles.push({ name: name.trim(), aliases: others.split('|').map((a) => a.trim()).filter(Boolean), must: [], nice: [] });
+      roles.push({ name: name.trim(), sector, aliases: others.split('|').map((a) => a.trim()).filter(Boolean), must: [], nice: [] });
     } else if (key === 'pide' && roles.length) {
       roles[roles.length - 1].must = items(value);
     } else if (key === 'valora' && roles.length) {
@@ -28,33 +31,89 @@ export function parseRoles(text) {
   return roles;
 }
 
-const key = (text) => normalize(text).replace(/[^a-z0-9+#.&/ ]/g, ' ').replace(/\s+/g, ' ').trim();
-/** Sin la marca de género ni el nivel: «Analista de datos junior (h/m)» es «analista de datos». */
-const core = (text) => key(text).replace(/\((h\s*\/?\s*m|m\s*\/?\s*h|f\s*\/?\s*m)[^)]*\)|\b(h\/m|m\/h|a\/o|o\/a)\b/g, ' ').replace(/\b(junior|senior|jr|sr|semi senior|en practicas|practicas|becario|becaria)\b/g, ' ').replace(/\s+/g, ' ').trim();
+// Lo que en un anuncio acompaña al nombre del puesto sin cambiar de qué puesto se trata.
+const NOISE = /\b(h\s*\/\s*m(\s*\/\s*[dx])?|m\s*\/\s*h|f\s*\/\s*m|junior|senior|jr|sr|semi senior|en practicas|practicas|becario|becaria|trainee|oficial de (primera|segunda|tercera))\b/g;
 
 /**
- * Busca el puesto que mejor corresponde a lo que ha escrito la persona.
- * Primero el nombre exacto, luego el nombre más largo que esté contenido en lo escrito.
+ * Las palabras con significado del nombre de un puesto, reducidas a su raíz: «Enfermera»,
+ * «enfermero/a» y «Enfermeros» son el mismo puesto.
+ */
+export function roleWords(text) {
+  const clean = normalize(text)
+    .replace(/\(([^)]*)\)/g, ' $1 ')
+    .replace(/([a-z])\s*\/\s*(a|o|as|os|ora|or|a\/o|o\/a)\b/g, '$1')
+    .replace(/[-–](a|o)\b/g, '')
+    .replace(NOISE, ' ')
+    .replace(/[^a-z0-9+#.&/ ]/g, ' ');
+  return clean.split(/\s+/).filter((word) => word && !isStop(word)).map((word) => stem(word));
+}
+
+const roleKey = (text) => roleWords(text).join(' ');
+const namesOf = (role) => [role.name, ...role.aliases];
+
+/**
+ * Busca el puesto que corresponde a lo que ha escrito la persona. Primero el nombre exacto;
+ * si no, el nombre más largo que esté contenido en lo escrito («responsable de marketing
+ * digital en Valencia» contiene «marketing digital»).
  * @returns {object|null}
  */
 export function findRole(roles, input) {
-  const wanted = core(input);
-  if (wanted.length < 2) return null;
+  const wanted = roleKey(input);
+  if (!wanted) return null;
   let best = null;
   let bestLength = 0;
   for (const role of roles) {
-    for (const name of [role.name, ...role.aliases]) {
-      const candidate = core(name);
+    for (const name of namesOf(role)) {
+      const candidate = roleKey(name);
+      if (!candidate) continue;
       if (candidate === wanted) return role;
-      // «responsable de marketing digital en Valencia» contiene «marketing digital».
-      const inside = candidate.length >= 3 && new RegExp(`(^| )${candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( |$)`).test(wanted);
-      if (inside && candidate.length > bestLength) {
+      if (candidate.length > bestLength && ` ${wanted} `.includes(` ${candidate} `)) {
         best = role;
         bestLength = candidate.length;
       }
     }
   }
   return best;
+}
+
+/**
+ * Puestos parecidos a lo escrito, para proponerlos cuando no hay uno exacto: los que
+ * comparten más palabras con significado, primero los que comparten la primera.
+ * @returns {object[]}
+ */
+export function suggestRoles(roles, input, limit = 5) {
+  const wanted = roleWords(input);
+  if (!wanted.length) return [];
+  // «Técnico», «responsable» o «auxiliar» no distinguen un puesto de otro.
+  const weak = new Set(['tecnico', 'responsable', 'auxiliar', 'jefe', 'director', 'gestor', 'operario', 'especialista', 'ayudante', 'encargado', 'oficial', 'personal', 'agente', 'asesor', 'coordinador', 'empleado', 'supervisor', 'digital', 'general'].map((w) => stem(w)));
+  const scored = [];
+  for (const role of roles) {
+    let top = 0;
+    for (const name of namesOf(role)) {
+      const words = roleWords(name);
+      let score = 0;
+      for (const word of words) {
+        if (!wanted.includes(word)) continue;
+        score += weak.has(word) ? 0.4 : 2;
+      }
+      // Una raíz escrita a medias también cuenta: «enferm» apunta a «enfermero».
+      const partial = wanted[wanted.length - 1];
+      if (!score && partial.length >= 4 && words.some((word) => !weak.has(word) && word.startsWith(partial))) score = 1.5;
+      if (score >= 1.5) top = Math.max(top, score / Math.sqrt(words.length));
+    }
+    if (top) scored.push({ role, score: top });
+  }
+  return scored.sort((a, b) => b.score - a.score || a.role.name.localeCompare(b.role.name, 'es')).slice(0, limit).map((s) => s.role);
+}
+
+/** Los puestos agrupados por sector, en el orden del archivo. */
+export function rolesBySector(roles) {
+  const groups = new Map();
+  for (const role of roles) {
+    if (!groups.has(role.sector)) groups.set(role.sector, []);
+    groups.get(role.sector).push(role);
+  }
+  return [...groups].map(([sector, list]) => ({ sector, roles: list }));
 }
 
 /** La lista del puesto con la forma de una oferta, que es lo que entiende el analizador. */

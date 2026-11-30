@@ -11,7 +11,7 @@ import { guessTitle } from './title.js';
 import { indexCv, findNovelties } from './novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from './sample.js';
 import { buildCvDocx, DOCX_MIME } from './docx.js';
-import { parseRoles, findRole, profileText } from './roles.js';
+import { parseRoles, findRole, suggestRoles, rolesBySector, profileText } from './roles.js';
 import * as store from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -81,6 +81,10 @@ function loadRoles() {
       .then((text) => {
         const roles = parseRoles(text);
         $('role-list').innerHTML = roles.map((r) => `<option value="${esc(r.name)}"></option>`).join('');
+        $('role-browse').querySelector('summary').textContent = `Ver los ${roles.length} puestos por sector`;
+        $('role-sectors').innerHTML = rolesBySector(roles).map((group) => `
+          <details class="role-sector"><summary>${esc(group.sector)} <span>${group.roles.length}</span></summary>
+            <div class="role-chips">${group.roles.map(roleChip).join('')}</div></details>`).join('');
         return roles;
       });
     rolesPromise.catch(() => { rolesPromise = null; });
@@ -88,11 +92,14 @@ function loadRoles() {
   return rolesPromise;
 }
 
+const roleChip = (role) => `<button class="role-chip" type="button" data-role="${esc(role.name)}">${esc(role.name)}</button>`;
+
 /** Enseña los campos de la oferta o los del puesto en general. */
 function setMode(next) {
   mode = next === 'role' ? 'role' : 'offer';
   document.querySelectorAll('input[name="mode"]').forEach((input) => { input.checked = input.value === mode; });
   $('role-fields').hidden = mode !== 'role';
+  $('role-browse').hidden = Boolean(currentOffer());
   $('offer-fields').hidden = mode !== 'offer';
   $('step1-name').textContent = mode === 'role' ? 'El puesto' : 'La oferta';
   if (mode === 'role') loadRoles().catch(() => {});
@@ -118,7 +125,17 @@ async function fillProfile() {
   }
   els.roleHint.textContent = !name ? ROLE_HINT
     : role ? `Abajo tienes lo que suele pedirse para «${role.name}». Repásalo antes de analizar.`
-      : 'No tengo una lista para ese puesto. Escribe abajo lo que suelen pedir sus ofertas, una cosa por línea, o pega una o dos ofertas de ejemplo.';
+      : 'No tengo una lista para ese puesto. Elige uno parecido, o escribe abajo lo que suelen pedir sus ofertas, una cosa por línea.';
+  // Puestos parecidos, por si el elegido no es exactamente el que se busca.
+  const similar = name ? suggestRoles(roles, name, 6).filter((r) => r !== role).slice(0, 5) : [];
+  const box = $('role-suggest');
+  const html = similar.length ? `<span>${role ? 'Otros parecidos:' : 'Quizá buscas:'}</span>${similar.map(roleChip).join('')}` : '';
+  box.hidden = !similar.length;
+  // Solo se repinta si cambia: al tocar una sugerencia, el campo pierde el foco y esto se vuelve a ejecutar.
+  if (box.dataset.shown !== html) {
+    box.innerHTML = html;
+    box.dataset.shown = html;
+  }
 }
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -180,6 +197,7 @@ function syncOfferFields() {
       els.role.value = offer.title;
       els.profile.value = offer.jdText;
       els.roleHint.textContent = ROLE_HINT;
+      $('role-suggest').hidden = true;
     } else {
       els.title.value = offer.title;
       els.jd.value = offer.jdText;
@@ -199,6 +217,7 @@ function clearOfferFields() {
   els.role.value = '';
   els.profile.value = '';
   els.roleHint.textContent = ROLE_HINT;
+  $('role-suggest').hidden = true;
   titleIsAuto = false;
   profileIsAuto = true;
 }
@@ -1336,6 +1355,17 @@ els.role.addEventListener('input', () => {
   roleTimer = setTimeout(fillProfile, 250);
 });
 els.role.addEventListener('change', fillProfile);
+$('role-fields').addEventListener('click', (event) => {
+  const chip = event.target.closest('[data-role]');
+  if (!chip || currentOffer()) return;
+  // Elegir un puesto de la lista sustituye lo que hubiera, también si se había editado a mano.
+  els.role.value = chip.dataset.role;
+  profileIsAuto = true;
+  $('role-browse').open = false;
+  showError('');
+  fillProfile();
+  els.role.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
 els.profile.addEventListener('input', () => { profileIsAuto = false; });
 els.pasteJd.addEventListener('click', pasteOffer);
 els.tryExample.addEventListener('click', runExample);
