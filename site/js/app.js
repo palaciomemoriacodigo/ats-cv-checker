@@ -279,6 +279,9 @@ function nextStepsBlock(version, ignored, answers) {
     </div>`;
 }
 
+/** El círculo a boli que rodea la nota, como en un examen corregido. */
+const PEN_CIRCLE = '<svg class="pen-circle" viewBox="0 0 130 74" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M20 14C46 2 98 3 116 20c14 14 6 38-22 46-30 9-74 6-86-16C-2 30 22 8 62 6c22-1 40 3 50 9"/></svg>';
+
 function scoreBlock(version, index, scores, cmp, ignored, isExample, answers) {
   const plan = honestPlan(version, ignored, answers);
   const ceiling = !version.readable ? '' : plan.pending.length && plan.ceilingMax > plan.ceiling
@@ -302,8 +305,8 @@ function scoreBlock(version, index, scores, cmp, ignored, isExample, answers) {
     </header>
     <div class="score">
       <div class="score-main">
-        <p class="score-figure" role="img" aria-label="Puntuación total: ${scores.total} sobre 100"><span class="score-num ink-${tone(scores.total)}">${scores.total}</span><span class="score-of">de 100</span></p>
-        <p class="score-word">${verdictWord(scores.total)}${cmp ? deltaChip(cmp.delta.total) : ''}</p>
+        <p class="score-figure" role="img" aria-label="Puntuación total: ${scores.total} sobre 100"><span class="score-ring"><span class="score-num">${scores.total}</span>${PEN_CIRCLE}</span><span class="score-of">de 100</span></p>
+        <p class="score-word"><span class="hl ink-${tone(scores.total)}">${verdictWord(scores.total)}</span>${cmp ? deltaChip(cmp.delta.total) : ''}</p>
         ${ceiling ? `<p class="score-ceiling">${ceiling}</p>` : ''}
       </div>
       <div class="subs">
@@ -1214,6 +1217,7 @@ els.jd.addEventListener('input', autoTitle);
 els.title.addEventListener('input', () => { titleIsAuto = false; });
 els.pasteJd.addEventListener('click', pasteOffer);
 els.tryExample.addEventListener('click', runExample);
+$('try-example-hero').addEventListener('click', runExample);
 ['dragenter', 'dragover'].forEach((type) => els.drop.addEventListener(type, (e) => { e.preventDefault(); els.drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((type) => els.drop.addEventListener(type, () => els.drop.classList.remove('over')));
 els.drop.addEventListener('drop', (e) => {
