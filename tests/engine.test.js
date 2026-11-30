@@ -16,6 +16,7 @@ import { guessTitle } from '../site/js/title.js';
 import { indexCv, findNovelties } from '../site/js/novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from '../site/js/sample.js';
 import { stem, detectLang, normalize } from '../site/js/textutils.js';
+import { parseRoles, findRole, profileText } from '../site/js/roles.js';
 
 const read = (name) => fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8');
 const rawDict = SKILL_FILES.flatMap((name) => parseSkills(fs.readFileSync(new URL(`../site/data/skills/${name}.txt`, import.meta.url), 'utf8'), name));
@@ -697,4 +698,118 @@ test('huecos: un hueco no cuenta como cifra ni como dato nuevo', () => {
   const nov = novelties(withBlank);
   assert.equal(nov.numbers.length, 0);
   assert.equal(nov.total, 0);
+});
+
+// --- CV para un puesto en general, sin oferta ---------------------------------
+
+const roles = parseRoles(fs.readFileSync(new URL('../site/data/roles.txt', import.meta.url), 'utf8'));
+
+test('puestos: la lista está completa y sin nombres repetidos', () => {
+  assert.ok(roles.length >= 70, `solo hay ${roles.length} puestos`);
+  const seen = new Map();
+  for (const role of roles) {
+    assert.ok(role.must.length >= 1, `«${role.name}» no pide nada`);
+    assert.ok(role.must.length + role.nice.length <= 20, `«${role.name}» pide demasiado para ser una lista útil`);
+    for (const name of [role.name, ...role.aliases]) {
+      const key = normalize(name);
+      assert.ok(!seen.has(key), `«${name}» está en «${seen.get(key)}» y en «${role.name}»`);
+      seen.set(key, role.name);
+    }
+    const items = [...role.must, ...role.nice].map(normalize);
+    assert.equal(new Set(items).size, items.length, `«${role.name}» repite algo`);
+  }
+});
+
+test('puestos: el analizador reconoce todo lo que piden las listas, con su peso', () => {
+  for (const role of roles) {
+    const { keywords, requirements } = extractJobKeywords(profileText(role), role.name, dict);
+    assert.equal(requirements.length, role.must.length + role.nice.length, `«${role.name}»: no se lee una cosa por línea`);
+    for (const req of requirements) assert.ok(req.kw.length >= 1, `«${role.name}»: no se reconoce «${req.text}»`);
+    const modeOf = (item) => {
+      const req = requirements.find((r) => normalize(r.text) === normalize(item));
+      return keywords.find((kw) => kw.id === req.kw[req.kw.length - 1]).mode;
+    };
+    for (const item of role.nice) assert.equal(modeOf(item), 'nice', `«${role.name}»: «${item}» debería ser valorable`);
+  }
+});
+
+test('puestos: un CV que dice todo lo de la lista lo cubre entero, y uno que no dice nada, nada', () => {
+  for (const role of roles) {
+    const said = (item) => `• Trabajé con ${item === 'Inglés' ? 'inglés (nivel B2)' : item} en los proyectos del equipo durante todo este periodo, con buenos resultados.`;
+    const lines = ['Marta Ruiz', role.name, 'marta@example.com | 600 111 222', 'Experiencia profesional', `${role.name}, Acme 01/2020 – Actualidad`, ...[...role.must, ...role.nice].map(said)];
+    const full = analyze({ lines, meta, jdText: profileText(role), title: role.name, dict, now, generic: true });
+    const missing = full.match.keywords.filter((kw) => !kw.found && !kw.neutral).map((kw) => kw.label);
+    assert.deepEqual(missing, [], `«${role.name}»: no encuentra ${missing.join(', ')}`);
+    assert.ok(computeScores(full).match >= 85, `«${role.name}»: con todo en el CV encaja solo ${computeScores(full).match}`);
+    const empty = analyze({ lines: ['Marta Ruiz', 'marta@example.com | 600 111 222', 'Experiencia', 'Cuidé de mi jardín durante dos años.'], meta, jdText: profileText(role), title: role.name, dict, now, generic: true });
+    assert.ok(computeScores(empty).match <= 10, `«${role.name}»: un CV sin nada encaja ${computeScores(empty).match}`);
+  }
+});
+
+test('puestos: se encuentra el puesto aunque se escriba de otra forma', () => {
+  const name = (text) => (findRole(roles, text) || {}).name;
+  assert.equal(name('Analista de datos'), 'Analista de datos');
+  assert.equal(name('analista de datos junior (H/M)'), 'Analista de datos');
+  assert.equal(name('Data Analyst'), 'Analista de datos');
+  assert.equal(name('Responsable de Marketing Digital en Valencia'), 'Responsable de marketing digital');
+  assert.equal(name('Enfermera'), 'Enfermero');
+  assert.equal(name('Mozo de almacén'), 'Mozo de almacén');
+  assert.equal(name('técnico PRL'), 'Técnico de prevención de riesgos laborales');
+  assert.equal(name('Astronauta'), undefined);
+  assert.equal(name(''), undefined);
+  assert.equal(name('a'), undefined);
+});
+
+test('puesto en general: el análisis no habla de una oferta que no existe', () => {
+  const role = findRole(roles, 'Analista de datos');
+  const jd = profileText(role);
+  const english = ['Jane Doe', 'Data analyst', 'jane@example.com | +44 20 7946 0000', 'Experience', 'Data analyst, Acme 01/2021 – Present', '• Built dashboards in Power BI and wrote SQL queries for the sales team every week.', '• Automated the monthly reporting with Python and reduced the time needed by 40%.', 'Education', 'BSc in Mathematics, University of Leeds 2016 – 2019', 'Skills', 'SQL, Python, Excel, Power BI', 'Languages', 'English: native'];
+  const report = analyze({ lines: english, meta, jdText: jd, title: role.name, dict, now, generic: true });
+  assert.equal(report.generic, true);
+  assert.deepEqual(report.notices, [], 'ni aviso de idioma ni de oferta corta');
+  assert.ok(!('generic' in analyze({ lines: english, meta, jdText, title, dict, now })), 'una oferta normal no lleva la marca');
+  const steps = nextSteps(report);
+  assert.match(steps.steps[0].title, /que suelen? pedirse$/);
+  for (const step of steps.steps) assert.ok(!/oferta/.test(step.title), step.title);
+  const nothing = analyze({ lines: english, meta, jdText: 'Requisitos\n- Ser majo', title: 'Astronauta', dict, now, generic: true });
+  assert.match(nothing.notices[0], /No he reconocido nada concreto en la lista del puesto/);
+});
+
+test('puesto en general: los mensajes para la IA piden un CV para el puesto, no para una oferta', () => {
+  const role = findRole(roles, 'Analista de datos');
+  const jd = profileText(role);
+  const report = analyze({ lines: read('cv-flojo.txt').split('\n'), meta, jdText: jd, title: role.name, dict, now, generic: true });
+  const tableau = idOf(report, 'Tableau');
+  const ctx = { title: role.name, jdText: jd, cvText: 'TEXTO DEL CV', answers: { [tableau]: 'yes' }, details: { [tableau]: 'en la oferta comercial de 2023' }, generic: true };
+  for (const direct of [true, false]) {
+    const { prompts } = buildPrompts(report, [], { ...ctx, direct });
+    assert.ok(!prompts.some((p) => p.id === 'cover'), 'sin oferta no hay carta de presentación');
+    assert.ok(prompts.some((p) => p.id === 'interview'));
+    for (const p of prompts) {
+      const own = p.text.replace('en la oferta comercial de 2023', '');
+      assert.ok(!/\b(la|esta) oferta\b/i.test(own), `«${p.id}» (${direct ? 'directo' : 'con preguntas'}) habla de una oferta: ${(own.match(/.{0,40}\b(la|esta) oferta\b.{0,30}/i) || [])[0]}`);
+      assert.ok(!/\b(la|esta) oferta\b/i.test(`${p.title} ${p.why}`), `«${p.id}»: ${p.title} / ${p.why}`);
+    }
+    const full = prompts[0].text;
+    assert.match(full, /preparar mi CV para las ofertas de un puesto en general/);
+    assert.match(full, /No hay una oferta concreta: debe servir para la mayoría/);
+    assert.match(full, /Suele pedirse, LO TENGO[\s\S]*Tableau[^\n]*Dónde lo he usado: en la oferta comercial de 2023/, 'lo que escribe la persona no se toca');
+    assert.match(full, /## Lo que suelen pedir las ofertas de este puesto \(lista orientativa\)\n\"\"\"\nRequisitos\n- SQL/);
+    assert.match(full, /No menciones ninguna empresa/);
+  }
+  // Con una oferta de verdad, los mensajes no cambian.
+  const normal = buildPrompts(run('cv-flojo.txt'), [], { title, jdText, cvText: 'TEXTO DEL CV' });
+  assert.match(normal.prompts[0].text, /adaptar mi CV a una oferta concreta/);
+  assert.ok(normal.prompts.some((p) => p.id === 'cover'));
+});
+
+test('puesto en general: se guarda marcado como tal', () => {
+  const state = store.emptyState();
+  const generic = store.createOffer(state, { title: 'Analista de datos', jdText: 'Requisitos\n- SQL', generic: true });
+  const normal = store.createOffer(state, { title: 'Analista', jdText: 'Una oferta' });
+  assert.equal(generic.generic, true);
+  assert.ok(!('generic' in normal));
+  const copy = store.emptyState();
+  store.importState(copy, store.exportState(state));
+  assert.equal(copy.offers.find((o) => o.title === 'Analista de datos').generic, true);
 });

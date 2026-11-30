@@ -42,13 +42,15 @@ export function saveState(state, storage = globalThis.localStorage) {
 }
 
 export function findOffer(state, title, jdText) {
-  return state.offers.find((o) => o.title.trim() === title.trim() && o.jdText.trim() === jdText.trim()) || null;
+  return state.offers.find((o) => !o.example && o.title.trim() === title.trim() && o.jdText.trim() === jdText.trim()) || null;
 }
 
-export function createOffer(state, { title, jdText }) {
+export function createOffer(state, { title, jdText, generic = false }) {
   // `answers` guarda lo que el usuario dice tener de cada cosa que la oferta pide y su CV no menciona;
   // `details`, dónde o para qué lo ha usado, con sus palabras.
   const offer = { id: newId(), title: title.trim(), jdText, createdAt: new Date().toISOString(), ignored: [], answers: {}, details: {}, versions: [] };
+  // Un «puesto en general» no tiene oferta: `jdText` es la lista de lo que suele pedirse.
+  if (generic) offer.generic = true;
   state.offers.unshift(offer);
   return offer;
 }

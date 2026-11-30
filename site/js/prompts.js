@@ -38,6 +38,37 @@ ${cv}
 """`;
 }
 
+/** Sin oferta delante, los mensajes hablan de lo que suele pedirse para el puesto. Frases completas, para no tocar nada que haya escrito la persona. */
+const GENERIC = [
+  ['Vas a ayudarme a adaptar mi CV a una oferta concreta sin faltar a la verdad.', 'Vas a ayudarme a preparar mi CV para las ofertas de un puesto en general, sin faltar a la verdad. No hay una oferta concreta: debe servir para la mayoría de las de ese puesto.'],
+  ['tal como los escribe la oferta', 'tal como suelen escribirlos las ofertas de este puesto'],
+  ['- Escribe en el idioma de la oferta.', '- Escribe en el idioma de mi CV.\n- No menciones ninguna empresa ni adaptes el CV a un anuncio en particular.'],
+  ['La oferta lo pide, LO TENGO', 'Suele pedirse, LO TENGO'],
+  ['La oferta lo pide y solo lo tengo', 'Suele pedirse y solo lo tengo'],
+  ['La oferta lo pide y NO LO TENGO', 'Suele pedirse y NO LO TENGO'],
+  ['La oferta lo pide, mi CV no lo dice', 'Suele pedirse, mi CV no lo dice'],
+  ['lo que más pesa en esta oferta', 'lo que más suele pesar en las ofertas de este puesto'],
+  ['«requisito de la oferta → frase del CV que lo cubre»', '«requisito habitual → frase del CV que lo cubre»'],
+  ['Adaptar el CV completo a esta oferta', 'Preparar el CV para las ofertas de este puesto'],
+  ['relevante para esta oferta', 'relevante para este puesto'],
+  ['ha comparado mi CV con la oferta.', 'ha comparado mi CV con una lista orientativa de lo que suelen pedir las ofertas de este puesto.'],
+  ['cosas que la oferta pide y mi CV no dice', 'cosas que suelen pedirse y mi CV no dice'],
+  ['el encaje con la oferta', 'el encaje con el puesto'],
+  ['usando el término de la oferta', 'usando el término habitual en las ofertas'],
+  ['Dime cuánto pesa en esta oferta', 'Dime cuánto suele pesar en este puesto'],
+  ['más relevantes para esta oferta', 'más relevantes para este puesto'],
+  ['tal como aparece en la oferta', 'tal como lo he escrito arriba'],
+  ['requisitos de la oferta en mi CV', 'requisitos habituales del puesto en mi CV'],
+  ['preparar la entrevista de una oferta concreta', 'preparar entrevistas para este puesto en general'],
+  ['requisitos principales de la oferta', 'requisitos habituales del puesto'],
+  ['que demuestren que he leído la oferta', 'que demuestren interés por el puesto'],
+  ['- Trabaja en el idioma de la oferta.', '- Trabaja en el idioma de mi CV.'],
+  ['lo que la oferta pide y tú no tienes', 'lo que suele pedirse y tú no tienes'],
+  ['## Oferta\n', '## Lo que suelen pedir las ofertas de este puesto (lista orientativa)\n'],
+  ['[Pega aquí el texto completo de la oferta]', '[Pega aquí la lista de lo que suele pedirse]'],
+];
+const toGeneric = (text) => GENERIC.reduce((acc, [from, to]) => acc.split(from).join(to), text);
+
 const list = (items) => items.map((i) => `- ${i}`).join('\n');
 const tag = (k) => `${k.label}${k.mode === 'must' ? ' (requisito)' : k.mode === 'nice' ? ' (valorable)' : ''}`;
 
@@ -74,6 +105,7 @@ function factLine(k) {
  * @param {string} [ctx.cvText] texto del CV, si se quiere incluir
  * @param {Object<string, 'yes'|'some'|'no'>} [ctx.answers] lo que el usuario dice tener de cada cosa que falta
  * @param {Object<string, string>} [ctx.details] dónde o para qué ha usado lo que dice tener
+ * @param {boolean} [ctx.generic] true si no hay oferta y `jdText` es la lista de lo que suele pedirse para el puesto
  * @param {boolean} [ctx.direct] true (por defecto): la IA no pregunta ni deja huecos; false: pregunta antes de escribir
  * @returns {{prompts: {id: string, title: string, why: string, text: string, group?: string}[], manual: {title: string, detail: string}[]}}
  */
@@ -327,5 +359,10 @@ ${data}${closing('la preparación completa')}`,
   });
 
   const manual = report.leg.checks.filter((c) => c.status !== 'ok').map((c) => ({ title: c.title, detail: c.detail }));
+  if (ctx.generic) {
+    // La carta de presentación necesita una oferta concreta; el resto se reescribe para el puesto.
+    const general = prompts.filter((p) => p.id !== 'cover').map((p) => ({ ...p, title: toGeneric(p.title), why: toGeneric(p.why), text: toGeneric(p.text) }));
+    return { prompts: general, manual };
+  }
   return { prompts, manual };
 }
