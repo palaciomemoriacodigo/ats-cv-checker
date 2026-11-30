@@ -156,11 +156,15 @@ function zipStore(files) {
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
+/** Deja un texto apto para un nombre de archivo en cualquier sistema. */
+const fileSafe = (text, max) => String(text || '').replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max).trim();
+
 /**
  * @param {string[]} lines líneas del CV
+ * @param {string} [title] puesto de la oferta, para distinguir el archivo de otros CV adaptados
  * @returns {{bytes: Uint8Array, fileName: string}} el documento y un nombre de archivo sugerido
  */
-export function buildCvDocx(lines) {
+export function buildCvDocx(lines, title = '') {
   const blocks = cvBlocks(lines);
   const bytes = zipStore([
     { name: '[Content_Types].xml', text: CONTENT_TYPES_XML },
@@ -169,7 +173,7 @@ export function buildCvDocx(lines) {
     { name: 'word/styles.xml', text: STYLES_XML },
     { name: 'word/_rels/document.xml.rels', text: DOC_RELS_XML },
   ]);
-  const name = blocks.length && blocks[0].kind === 'name' ? blocks[0].text : '';
-  const safe = name.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 50);
-  return { bytes, fileName: `CV ${safe || 'adaptado'}.docx`.replace(/^CV CV /i, 'CV ') };
+  const name = fileSafe(blocks.length && blocks[0].kind === 'name' ? blocks[0].text : '', 50);
+  const job = fileSafe(title, 45);
+  return { bytes, fileName: `CV ${name || 'adaptado'}${job ? ` - ${job}` : ''}.docx`.replace(/^CV CV /i, 'CV ') };
 }

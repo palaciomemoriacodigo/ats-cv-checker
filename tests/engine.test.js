@@ -509,6 +509,7 @@ test('documento Word: es un ZIP válido con el texto dentro', () => {
   assert.ok(raw.includes('<w:pStyle w:val="Heading1"/>'));
   assert.ok(raw.includes('• Reduje un 8 % el coste con R&amp;D &lt;rápido&gt;.'));
   assert.equal(buildCvDocx(['']).fileName, 'CV adaptado.docx');
+  assert.equal(buildCvDocx(['Marta Ruiz', 'Analista'], 'Analista de datos (Logística) / Madrid').fileName, 'CV Marta Ruiz - Analista de datos Logística Madrid.docx');
 });
 
 test('cada palabra clave recuerda la frase de la oferta que la pide', () => {
@@ -610,18 +611,21 @@ test('novedades: fechas, experiencia, idioma, titulación, puesto y habilidades'
 // Preguntar de vuelta: frases con las que una IA entiende que debe parar y esperar al usuario.
 const ASKS_BACK = /pregúnt|hazme[^.\n]*preguntas|espera mis? respuestas?|con mis respuestas|con lo que te responda/i;
 
-test('mensajes directos: por defecto ninguno pide a la IA que pregunte y todos le dicen qué hacer si falta un dato', () => {
+test('mensajes directos: por defecto ninguno pide a la IA que pregunte ni que deje huecos para rellenar', () => {
   for (const report of [run('cv-flojo.txt'), run('cv-bueno.txt'), healthReport(cvData)]) {
     const { prompts } = buildPrompts(report, [], { title, jdText, cvText: 'TEXTO DEL CV' });
     for (const p of prompts) {
       const own = p.text.split('## Puesto')[0];
       assert.ok(!ASKS_BACK.test(own), `«${p.id}» pide preguntar: ${(own.match(ASKS_BACK) || [])[0]}`);
       assert.match(own, /No me hagas preguntas/, `«${p.id}» no prohíbe las preguntas`);
-      assert.match(p.text.slice(-200), /No me hagas preguntas ni me pidas confirmación\. Responde ahora directamente con /, `«${p.id}» no lo repite al final`);
-      if (p.id !== 'style' && p.id !== 'summary') assert.match(own, /\[DATO/, `«${p.id}» no explica cómo marcar un dato que falta`);
+      assert.match(p.text.slice(-200), /No me hagas preguntas ni me pidas confirmación, y no dejes huecos ni corchetes por rellenar\. Responde ahora directamente con /, `«${p.id}» no lo repite al final`);
+      assert.ok(!/\[DATO|deja (un|el) hueco|márcal[oa]/i.test(own), `«${p.id}» pide dejar algo para rellenar`);
     }
     const full = prompts[0].text;
-    assert.match(full, /responde directamente con el resultado/);
+    assert.match(full, /responde directamente con el resultado terminado, listo para usar tal cual/);
+    assert.match(full, /no lo inventes ni lo preguntes: escribe la frase sin ese dato/);
+    assert.match(full, /no dejes huecos, corchetes, «XX» ni notas para que yo complete nada/);
+    assert.match(full, /Tiene que quedar listo para enviar tal cual/);
     assert.ok(full.includes(`«${CV_START}» y otra que diga «${CV_END}»`));
     assert.match(full, /la lista de todo lo que has añadido que no estaba en mi CV original/);
     assert.match(full, /Prefiero un CV que encaje menos y sea verdad/);
