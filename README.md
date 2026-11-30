@@ -24,6 +24,7 @@ La herramienta no pretende que el CV diga lo que la oferta quiere oír, sino que
 - La nota tiene un **techo honesto**: lo máximo a lo que puede llegar sin añadir nada que no se tenga. Lo que no se tiene deja de contar como algo por arreglar y se muestra aparte.
 - El mensaje para la IA lleva esas respuestas: redactar lo que se tiene, poner con su nivel lo que se tiene a medias y no incluir en ningún caso lo que no se tiene.
 - Si el CV que devuelve la IA, o el texto editado, contiene algo marcado como «No lo tengo», aparece un aviso.
+- El CV que devuelve la IA se compara con el original y se listan los datos nuevos para que la persona confirme que son verdad: cifras, fechas y años de experiencia, nivel de idioma, titulaciones, puestos o empresas y habilidades. Cambiar la redacción no cuenta como novedad.
 
 La página no puede saber si alguien responde con sinceridad; lo que evita es que una IA cuele algo falso sin que nadie se dé cuenta.
 
@@ -101,6 +102,7 @@ Las pruebas usan el ejecutor integrado de Node 22 y no necesitan instalar nada.
 | `site/js/prompts.js` | Generación de prompts |
 | `site/js/title.js` | Deduce el nombre del puesto a partir de la oferta |
 | `site/js/sample.js` | Oferta y CV inventados del ejemplo |
+| `site/js/novelty.js` | Compara dos textos del CV y señala los datos nuevos |
 | `site/js/aitext.js` | Limpieza de lo que devuelve una IA de chat (formato Markdown, texto fuera del CV) |
 | `site/js/docx.js` | Generación del documento Word, sin librerías |
 | `site/js/storage.js` | Historial en el navegador |

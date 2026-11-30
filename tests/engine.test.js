@@ -13,6 +13,7 @@ import { SKILL_FILES, parseSkills } from '../site/js/dictionary.js';
 import { cleanAiText } from '../site/js/aitext.js';
 import { buildCvDocx, cvBlocks } from '../site/js/docx.js';
 import { guessTitle } from '../site/js/title.js';
+import { indexCv, findNovelties } from '../site/js/novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from '../site/js/sample.js';
 import { stem, detectLang, normalize } from '../site/js/textutils.js';
 
@@ -562,4 +563,45 @@ test('CV pegado como texto: se avisa de que el formato no se ha podido comprobar
   const report = analyze({ lines: cvData, meta: { kind: 'txt', pages: null, pasted: true, fileName: 'Texto pegado' }, jdText: health, title: 'Data analyst', dict, now });
   assert.ok(report.notices.some((n) => /no se ha podido comprobar el formato/.test(n)));
   assert.ok(computeScores(report).total > 50);
+});
+
+// --- Lo que la IA ha añadido ------------------------------------------------------------------
+
+const novelties = (changed) => findNovelties(indexCv(cvData, dict, now), indexCv(changed, dict, now));
+const swap = (from, to) => cvData.map((l) => l.replace(from, to));
+
+test('novedades: reescribir sin cambiar los hechos no señala nada', () => {
+  assert.equal(novelties(cvData).total, 0);
+  const reworded = swap('• Elaboración de 20 informes y dashboards en Power BI para el equipo de operaciones.', '• Diseñé 20 cuadros de mando e informes en Power BI que usa a diario el equipo de operaciones.')
+    .map((l) => l.replace('EXPERIENCIA', 'Experiencia profesional').replace('• Consultas SQL y análisis de datos con Python sobre 3 bases de datos.', '• Analicé datos con Python y SQL sobre 3 bases de datos.'));
+  const found = novelties(reworded);
+  assert.equal(found.total, 0, JSON.stringify(found));
+});
+
+test('novedades: cifras nuevas, sin confundirlas con fechas, teléfonos o nombres', () => {
+  const found = novelties(swap('sobre 3 bases de datos.', 'sobre 3 bases de datos con más de 2 millones de registros, reduciendo un 35 % el tiempo y ahorrando 60.000 €.'));
+  assert.deepEqual(found.numbers.map((n) => n.text), ['2 millones', '35 %', '60.000 €']);
+  assert.match(found.numbers[0].line, /2 millones de registros/);
+  assert.equal(found.total, 3);
+  const harmless = novelties([...cvData, 'Certificación ISO 9001 en 2024, móvil +34 611 222 333, visor 3D y herramienta n8n']);
+  assert.deepEqual(harmless.numbers, [], 'ni el año, ni el teléfono, ni «ISO 9001», ni «3D», ni «n8n»');
+  assert.deepEqual(novelties(swap('20 informes', '20  informes')).numbers, []);
+});
+
+test('novedades: fechas, experiencia, idioma, titulación, puesto y habilidades', () => {
+  const dates = novelties(swap('09/2023 – Actualidad', '09/2021 – Actualidad'));
+  assert.deepEqual(dates.dates.map((d) => d.text), ['09/2021 – Actualidad']);
+  assert.match(dates.experience, /sumaban unos 3,3 años[\s\S]*ahora suman 5,3/);
+
+  assert.deepEqual(novelties(swap('Inglés: Intermedio-Alto (B2)', 'Inglés: C1')).languages, ['Inglés: tu CV decía B2 y ahora dice C1.']);
+  assert.deepEqual(novelties([...cvData, 'Alemán: B1']).languages, ['Alemán B1: no estaba en tu CV.']);
+  assert.deepEqual(novelties(swap('Inglés: Intermedio-Alto (B2)', 'Inglés: B1')).languages, [], 'bajar el nivel no es inventar');
+
+  assert.deepEqual(novelties([...cvData, 'Doctorado en Estadística, 2024']).education.map((e) => e.label), ['Doctorado']);
+  assert.deepEqual(novelties(swap('Analista de datos, Norte Salud', 'Senior Data Scientist, Norte Salud')).headers.map((h) => h.text), ['Senior Data Scientist, Norte Salud 09/2023 – Actualidad']);
+  assert.deepEqual(novelties(swap('Analista de datos, Norte Salud', 'Analista de datos en Norte Salud')).headers, [], 'cambiar la puntuación no es cambiar de puesto');
+
+  const skills = novelties(swap('COMPETENCIAS', 'COMPETENCIAS técnicas').map((l) => l.replace('Python, SQL, Power BI, Excel', 'Python, SQL, Power BI, Excel, Docker, MATLAB')));
+  assert.deepEqual(skills.skills.map((s) => s.label), ['Docker', 'MATLAB']);
+  assert.deepEqual(novelties(swap('dashboards en Power BI', 'cuadros de mando en Power BI')).skills, [], 'un sinónimo no es una habilidad nueva');
 });

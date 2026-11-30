@@ -93,6 +93,22 @@ function experienceMonths(lines, sectionOfLine, hasExperience, now) {
   return months.size || null;
 }
 
+/**
+ * Periodos con inicio y fin que aparecen en el texto, en meses absolutos.
+ * @returns {{start: number, end: number, text: string, line: string}[]}
+ */
+export function dateRangesIn(lines, now = new Date()) {
+  const out = [];
+  for (const line of lines) {
+    for (const m of line.matchAll(DATE_RANGE_PARTS_RE)) {
+      const start = monthIndex(m[1], false, now);
+      const end = monthIndex(m[2], true, now);
+      if (start !== null && end !== null && end >= start) out.push({ start, end, text: m[0].replace(/\s+/g, ' '), line: line.trim() });
+    }
+  }
+  return out;
+}
+
 const CEFR = { a1: 1, a2: 2, b1: 3, b2: 4, c1: 5, c2: 6 };
 export const LEVEL_NAME = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 

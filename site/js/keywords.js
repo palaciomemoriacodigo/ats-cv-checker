@@ -506,6 +506,21 @@ function cvLanguageLevel(entry, lines) {
 }
 
 /**
+ * Idiomas que declara un CV y con qué nivel.
+ * @returns {Map<string, number|null>} nombre del idioma → nivel de 1 (A1) a 6 (C2), o null si no lo indica
+ */
+export function languagesIn(lines, dict) {
+  const prepared = lines.filter((l) => l.trim()).map((l) => prepare(l));
+  const found = new Map();
+  for (const entry of dict) {
+    if (entry.type !== 'lang') continue;
+    const level = cvLanguageLevel(entry, prepared);
+    if (level !== undefined) found.set(entry.label, level);
+  }
+  return found;
+}
+
+/**
  * Evalúa cada palabra clave en el CV: si aparece, cuántas veces y si lo hace
  * dentro de una frase (y no solo en una lista de habilidades).
  */

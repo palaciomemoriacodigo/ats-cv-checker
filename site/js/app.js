@@ -8,6 +8,7 @@ import { buildPrompts } from './prompts.js';
 import { extractFile } from './extract.js';
 import { cleanAiText } from './aitext.js';
 import { guessTitle } from './title.js';
+import { indexCv, findNovelties } from './novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from './sample.js';
 import { buildCvDocx, DOCX_MIME } from './docx.js';
 import * as store from './storage.js';
@@ -338,6 +339,46 @@ function askItem(k, answer) {
     </li>`;
 }
 
+/**
+ * Datos nuevos del texto respecto al CV original. El índice del original se calcula una vez.
+ * Devuelve null si no hay original con el que comparar (su texto no se guarda entre visitas).
+ */
+function noveltiesOf(draft, lines, dict) {
+  if (!draft.original.trim() || !dict) return null;
+  if (!draft.index) draft.index = indexCv(draft.original.split('\n'), dict);
+  return findNovelties(draft.index, indexCv(lines, dict));
+}
+
+/**
+ * Lista de lo que es nuevo, para que la persona confirme que es verdad.
+ * Lo que marcó como «lo tengo» no se cuestiona; lo que marcó como «no lo tengo» ya tiene su propia alerta.
+ */
+function noveltyBlock(novelty, answers, limit = 12) {
+  if (!novelty) return { count: 0, html: '<p class="hint">No puedo comparar este texto con tu CV original porque no se guarda. Si vuelves a subir tu archivo, aquí verás qué datos son nuevos.</p>' };
+  const skills = novelty.skills.filter((sk) => !answers[sk.id]);
+  const quote = (line) => `<span class="nov-line">«${esc(line.replace(/^\s*[•\-–*]\s+/, ''))}»</span>`;
+  const items = [
+    ...novelty.headers.map((h) => `<strong>Puesto o empresa distintos:</strong> ${quote(h.text)}`),
+    ...novelty.languages.map((l) => `<strong>Idioma:</strong> ${esc(l)}`),
+    ...novelty.dates.map((d) => `<strong>Fechas distintas: ${esc(d.text)}</strong> ${quote(d.line)}`),
+    ...(novelty.experience ? [`<strong>Experiencia:</strong> ${esc(novelty.experience)}`] : []),
+    ...novelty.education.map((e) => `<strong>Titulación nueva: ${esc(e.label)}</strong> ${quote(e.line)}`),
+    ...(skills.length ? [`<strong>Habilidades que no estaban:</strong> ${esc(skills.map((sk) => sk.label).join(', '))}`] : []),
+    ...novelty.numbers.map((n) => `<strong>Cifra nueva: ${esc(n.text)}</strong> ${quote(n.line)}`),
+  ];
+  if (!items.length) return { count: 0, html: '<p class="nov-ok">No hay datos nuevos respecto a tu CV original: solo ha cambiado la redacción.</p>' };
+  return {
+    count: items.length,
+    html: `
+      <div class="novelty">
+        <h4>Nuevo respecto a tu CV original</h4>
+        <p class="hint">Todo lo que diga tu CV te lo pueden preguntar en una entrevista. Repasa cada punto y deja solo lo que sea verdad.</p>
+        <ul>${items.slice(0, limit).map((i) => `<li>${i}</li>`).join('')}</ul>
+        ${items.length > limit ? `<p class="hint">Y ${items.length - limit} más.</p>` : ''}
+      </div>`,
+  };
+}
+
 /** El camino completo, en orden y con un botón por paso, para quien no quiera explorar las pestañas. */
 function guidePanel(offer, version, built) {
   const g = guideFor(version.id);
@@ -365,15 +406,22 @@ function guidePanel(offer, version, built) {
     const live = g.ai.keywords.filter((k) => !skip.has(k.id) && !k.neutral);
     const invented = live.filter((k) => k.found && answers[k.id] === 'no');
     const still = live.filter((k) => !k.found && answers[k.id] !== 'no' && !(isFactGap(k) && !answers[k.id])).slice(0, 8);
+    // La nota sin lo que la persona dijo no tener: la que cuenta de verdad.
+    const lies = new Set(invented.map((k) => k.id));
+    const honest = invented.length
+      ? computeScores({ ...g.ai.report, match: { ...g.ai.report.match, keywords: g.ai.report.match.keywords.map((k) => (lies.has(k.id) ? { ...k, found: false, inContext: false } : k)) } }, offer.ignored).total
+      : g.ai.total;
+    const gained = g.ai.gained.filter((label) => !invented.some((k) => k.label === label));
     result = `
       <div class="guide-result">
         <p class="guide-score"><span class="score-num ink-${tone(g.ai.total)}">${g.ai.total}</span>
           <span>${g.ai.total > g.ai.base ? `Con este CV subirías de ${g.ai.base} a ${g.ai.total}.` : g.ai.total === g.ai.base ? `Con este CV te quedarías en ${g.ai.total}, igual que ahora.` : `Con este CV bajarías de ${g.ai.base} a ${g.ai.total}.`}</span></p>
-        ${invented.length ? `<p class="lie-alert"><strong>Ojo: aparece algo que marcaste que no tienes.</strong> ${esc(names(invented))}. Quítalo del CV, o corrige tu respuesta en el paso 1 si en realidad sí lo tienes.</p>` : ''}
-        ${g.ai.gained.length ? `<h4>Ahora aparecen</h4>${chips(g.ai.gained, 'has')}` : ''}
+        ${invented.length ? `<p class="lie-alert"><strong>Ojo: aparece algo que marcaste que no tienes.</strong> ${esc(names(invented))}. Quítalo del CV, o corrige tu respuesta en el paso 1 si en realidad sí lo tienes. Sin eso, la nota sería un ${honest}.</p>` : ''}
+        ${gained.length ? `<h4>Ahora aparecen</h4>${chips(gained, 'has')}` : ''}
         ${still.length ? `<h4>Tienes y siguen sin aparecer</h4>${chips(still.map((k) => k.label), 'miss')}<p class="hint">Díselo a tu IA para que los añada.</p>` : ''}
+        ${noveltyBlock(g.ai.novelty, answers).html}
         ${g.ai.usedMarkers ? '' : '<p class="hint">He usado todo el texto que has pegado. Si incluía explicaciones de la IA además del CV, puede que la nota salga algo más alta de la cuenta.</p>'}
-        <p class="hint"><strong>Antes de seguir, léelo entero:</strong> todo lo que diga tu CV te lo pueden preguntar en una entrevista. <button class="btn link" type="button" data-action="guide-edit">Ver el texto y retocarlo</button></p>
+        <p class="hint"><strong>Antes de seguir, léelo entero.</strong> Si hay que quitar o corregir algo, puedes hacerlo aquí mismo: <button class="btn link" type="button" data-action="guide-edit">ver el texto y retocarlo</button></p>
       </div>`;
   }
 
@@ -413,6 +461,7 @@ function guidePanel(offer, version, built) {
         <h3>Descarga tu CV nuevo</h3>
         <p>En Word, con una sola columna y sin tablas, que es lo que mejor leen los sistemas de selección. Ábrelo con Word o Google Docs, repásalo y ponlo a tu gusto.</p>
         <div class="guide-actions"><button class="btn solid" type="button" data-action="guide-docx" ${hasDraft ? '' : 'disabled'}>Descargar en Word</button></div>
+        ${g.ai && noveltyBlock(g.ai.novelty, answers).count ? `<p class="hint"><strong>Antes de descargarlo,</strong> repasa ${noveltyBlock(g.ai.novelty, answers).count === 1 ? 'el dato nuevo' : `los ${noveltyBlock(g.ai.novelty, answers).count} datos nuevos`} del paso anterior.</p>` : ''}
         ${g.downloaded ? `<p class="hint">Descargado como «${esc(g.downloaded)}». Lo tienes en tu carpeta de Descargas.</p>` : hasDraft && !g.ai ? '<p class="hint">Si lo descargas ahora, será tu CV actual pasado a limpio. Con el paso anterior hecho, será el nuevo.</p>' : ''}
       </li>
       <li class="guide-step">
@@ -662,6 +711,7 @@ function refreshCv() {
     </dl>
     ${cmp && cmp.gained.length ? `<h4>Ahora aparecen</h4>${chips(cmp.gained, 'has')}` : ''}
     ${cmp && cmp.lost.length ? `<h4>Han dejado de aparecer</h4>${chips(cmp.lost, 'miss')}` : ''}
+    ${edited ? noveltyBlock(noveltiesOf(draft, lines, dictLoaded), answers, 5).html : ''}
     ${invented.length ? `<p class="lie-alert"><strong>Aparece algo que marcaste que no tienes:</strong> ${esc(invented.map((k) => k.label).join(', '))}. Quítalo, o corrige tu respuesta en la guía si sí lo tienes.</p>` : ''}
     ${missing.length ? `<h4>Faltan por reflejar</h4>${chips(missing.slice(0, 12).map((k) => k.label), 'miss')}<p class="hint">Añade solo lo que tengas de verdad.</p>` : '<h4>No falta nada de lo que tienes</h4>'}
     ${notes.weak.length ? `<div class="live-weak-wrap"><h4>Frases mejorables</h4>
@@ -940,11 +990,14 @@ async function onResultsClick(event) {
     const meta = { kind: 'docx', pages: null, columns: false, images: 0, tables: 0, oddChars: 0 };
     const report = analyze({ lines: text.split('\n'), meta, jdText: offer.jdText, title: offer.title, dict });
     const cmp = version.engine === ENGINE_VERSION ? compareReports(version, report, offer.ignored) : null;
-    draftFor(version).text = text;
+    const draft = draftFor(version);
+    draft.text = text;
     guideFor(version.id).ai = {
+      novelty: noveltiesOf(draft, text.split('\n'), dict),
       total: computeScores(report, offer.ignored).total,
       base: computeScores(version, offer.ignored).total,
       gained: cmp ? cmp.gained : [],
+      report,
       keywords: report.match.keywords.map(({ id, label, type, found, neutral, weight, note }) => ({ id, label, type, found, neutral, weight, note })).sort((x, y) => y.weight - x.weight),
       usedMarkers,
     };
