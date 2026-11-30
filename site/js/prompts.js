@@ -1,31 +1,56 @@
 // Genera los prompts que el usuario puede copiar en su propia IA, a partir de lo detectado.
 
-import { priority, needsContext } from './scoring.js';
+import { needsContext, isFactGap } from './scoring.js';
 
-const RULES = `Reglas que debes respetar:
-- No inventes experiencia, cifras, títulos, fechas ni herramientas. Si te falta un dato, pregúntamelo.
-- Antes de reescribir nada, hazme las preguntas que necesites y espera mis respuestas.
-- Escribe en el mismo idioma que la oferta.
-- No repitas una misma palabra clave más de dos o tres veces: debe aparecer de forma natural dentro de una frase.
-- Mantén un formato que un ATS pueda leer: una sola columna, sin tablas, sin iconos ni imágenes, y con encabezados estándar (Perfil profesional, Experiencia profesional, Formación, Habilidades, Idiomas).`;
+const ROLE = 'Eres un consultor de selección con experiencia en procesos que filtran candidaturas con ATS (sistemas de seguimiento de candidatos). Vas a ayudarme a adaptar mi CV a una oferta concreta sin faltar a la verdad.';
 
-function contextBlock({ title, jdText, cvText }) {
+const RULES = `## Reglas
+- No inventes experiencia, cifras, títulos, fechas, niveles de idioma ni herramientas. Si te falta un dato, pregúntamelo.
+- Usa los términos tal como los escribe la oferta cuando describan algo que de verdad he hecho.
+- Cada palabra clave debe aparecer dentro de una frase que explique dónde la apliqué, no solo en una lista, y no más de dos o tres veces en todo el CV.
+- Formato legible por un ATS: una sola columna, sin tablas, sin iconos ni imágenes, con encabezados estándar (Perfil profesional, Experiencia profesional, Formación, Habilidades, Idiomas) y fechas con el mismo formato en todo el documento.
+- Escribe en el idioma de la oferta.`;
+
+function dataBlock({ title, jdText, cvText }) {
   const jd = jdText ? jdText.trim() : '[Pega aquí el texto completo de la oferta]';
   const cv = cvText ? cvText.trim() : '[Pega aquí el texto completo de tu CV]';
-  return `PUESTO: ${title || '[Título del puesto]'}
+  return `## Puesto
+${title || '[Título del puesto]'}
 
-OFERTA:
+## Oferta
 """
 ${jd}
 """
 
-MI CV ACTUAL:
+## Mi CV actual
 """
 ${cv}
 """`;
 }
 
 const list = (items) => items.map((i) => `- ${i}`).join('\n');
+const tag = (k) => `${k.label}${k.mode === 'must' ? ' (requisito)' : k.mode === 'nice' ? ' (valorable)' : ''}`;
+
+/** Separa lo que falta en lo que se puede resolver redactando y lo que es un hecho. */
+function diagnose(report, ignored) {
+  const skip = new Set(ignored);
+  const active = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral);
+  const byWeight = (a, b) => b.weight - a.weight;
+  const missing = active.filter((k) => !k.found).sort(byWeight);
+  const activeIds = new Set(active.map((k) => k.id));
+  return {
+    skills: missing.filter((k) => !isFactGap(k)).slice(0, 15),
+    facts: missing.filter(isFactGap),
+    unread: (report.match.requirements || []).filter((r) => !r.kw.some((id) => activeIds.has(id))).map((r) => r.text).slice(0, 8),
+    listOnly: active.filter((k) => k.found && !k.inContext && needsContext(k)).sort(byWeight).slice(0, 10),
+  };
+}
+
+function factLine(k) {
+  if (k.type === 'lang') return `${k.label}: mi CV indica un nivel inferior o no menciona el idioma.`;
+  if (k.type === 'exp') return `${k.label}: las fechas de mi CV suman menos tiempo.`;
+  return `${k.label}: mi CV no indica una titulación de ese nivel.`;
+}
 
 /**
  * @param {object} report informe de analyze()
@@ -34,70 +59,69 @@ const list = (items) => items.map((i) => `- ${i}`).join('\n');
  * @returns {{prompts: {id: string, title: string, why: string, text: string}[], manual: {title: string, detail: string}[]}}
  */
 export function buildPrompts(report, ignored, ctx) {
-  const skip = new Set(ignored);
-  const active = report.match.keywords.filter((k) => !skip.has(k.id));
-  const byWeight = (a, b) => b.weight - a.weight;
-  const missing = active.filter((k) => !k.found).sort(byWeight);
-  const missingTop = missing.slice(0, 15);
-  const listOnly = active
-    .filter((k) => k.found && !k.inContext && needsContext(k))
-    .sort(byWeight)
-    .slice(0, 10);
+  const { skills, facts, unread, listOnly } = diagnose(report, ignored);
   const ex = report.qual.examples || {};
-  const qualStatus = Object.fromEntries(report.qual.checks.map((c) => [c.id, c.status]));
-  const block = contextBlock(ctx);
+  const status = Object.fromEntries(report.qual.checks.map((c) => [c.id, c.status]));
+  const data = dataBlock(ctx);
   const prompts = [];
-
-  const describe = (k) => `${k.label}${k.mode === 'must' ? ' (requisito)' : k.mode === 'nice' ? ' (valorable)' : ''}`;
+  const titleMissing = ctx.title && report.match.title !== null && report.match.title < 1;
 
   // 1. Revisión completa
   const findings = [];
-  if (missingTop.length) findings.push(`Palabras clave de la oferta que no aparecen en mi CV:\n${list(missingTop.map(describe))}`);
+  if (skills.length) findings.push(`Requisitos y palabras clave de la oferta que mi CV no refleja, de más a menos importante:\n${list(skills.map(tag))}`);
+  if (facts.length) findings.push(`Requisitos que no cumplo sobre el papel y que no se resuelven redactando:\n${list(facts.map(factLine))}`);
+  if (unread.length) findings.push(`Requisitos que el analizador no ha sabido evaluar. Compáralos tú con mi CV:\n${list(unread)}`);
   if (listOnly.length) findings.push(`Habilidades que solo menciono en una lista, sin explicar dónde las usé:\n${list(listOnly.map((k) => k.label))}`);
-  if (qualStatus.numbers && qualStatus.numbers !== 'ok') findings.push('Mis frases de experiencia tienen pocas cifras o resultados medibles.');
-  if (qualStatus.verbs && qualStatus.verbs !== 'ok') findings.push('Muchas frases no empiezan por un verbo de acción (uso fórmulas como «Responsable de»).');
-  if (qualStatus.bullets && qualStatus.bullets !== 'ok') findings.push('Algunas frases son demasiado largas.');
-  if (ex.cliches && ex.cliches.length) findings.push(`Uso adjetivos genéricos: ${ex.cliches.join(', ')}.`);
-  if (report.match.title !== null && report.match.title < 1 && ctx.title) findings.push(`El título del puesto («${ctx.title}») no aparece tal cual en mi CV.`);
+  const writing = [];
+  if (status.numbers && status.numbers !== 'ok') writing.push('casi ninguna frase de experiencia incluye una cifra o un resultado');
+  if (status.verbs && status.verbs !== 'ok') writing.push('muchas frases no empiezan por un verbo de acción');
+  if (status.bullets && status.bullets !== 'ok') writing.push('hay frases demasiado largas');
+  if ((ex.cliches || []).length) writing.push(`uso adjetivos genéricos (${ex.cliches.join(', ')})`);
+  if (writing.length) findings.push(`Redacción: ${writing.join('; ')}.`);
+  if (titleMissing) findings.push(`El título del puesto («${ctx.title}») no aparece tal cual en mi CV.`);
 
   prompts.push({
     id: 'full',
-    title: 'Revisión completa del CV para esta oferta',
-    why: 'Un único prompt con todo lo detectado. Empieza por aquí si quieres hacerlo de una vez.',
-    text: `Actúa como un especialista en selección que conoce bien cómo funcionan los ATS. Quiero adaptar mi CV a una oferta concreta.
+    title: 'Adaptar el CV completo a esta oferta',
+    why: 'Un único prompt con todo el diagnóstico. Empieza por aquí.',
+    text: `${ROLE}
 
-Un analizador ha detectado lo siguiente:
-${findings.length ? findings.map((f, i) => `${i + 1}. ${f}`).join('\n\n') : 'No ha detectado problemas importantes; busca solo mejoras de redacción.'}
+## Diagnóstico previo
+Un analizador automático ha comparado mi CV con la oferta. Tómalo como punto de partida y corrígelo si ves que se equivoca.
 
-Trabaja en este orden:
-1. Para cada palabra clave que falta, pregúntame si tengo experiencia real con ella y en qué puesto. No la añadas si te digo que no.
-2. Pídeme las cifras que necesites para convertir mis tareas en logros medibles.
-3. Con mis respuestas, reescribe el CV completo en texto plano.
-4. Al final, enumera qué palabras clave has incorporado y cuáles has dejado fuera por no tener yo esa experiencia.
+${findings.length ? findings.join('\n\n') : 'No ha detectado carencias importantes; busca solo mejoras de redacción.'}
+
+## Cómo quiero que trabajes
+1. Hazme primero, en un solo mensaje, las preguntas imprescindibles (ocho como máximo): por cada requisito que falta, si tengo experiencia real con él y en qué puesto; y los datos que necesites para convertir mis tareas en dos o tres logros medibles por puesto.
+2. Espera mis respuestas. No reescribas nada antes.
+3. Con lo que te responda, reescribe el CV completo en texto plano.
+4. Entrega también: una tabla «requisito de la oferta → frase del CV que lo cubre», y la lista de requisitos que sigo sin cumplir con una sugerencia honesta de cómo abordarlos en la carta o en la entrevista.
 
 ${RULES}
 
-${block}`,
+${data}`,
   });
 
-  // 2. Palabras clave que faltan
-  if (missingTop.length) {
+  // 2. Requisitos que faltan
+  if (skills.length) {
     prompts.push({
       id: 'missing',
-      title: `Incorporar las ${missingTop.length} palabras clave que faltan`,
+      title: `Cubrir los ${skills.length} requisitos que tu CV no refleja`,
       why: 'Es lo que más sube el encaje con la oferta, que pesa la mitad de la nota.',
-      text: `Estas palabras clave aparecen en la oferta pero no en mi CV, ordenadas por importancia:
-${list(missingTop.map((k) => `${describe(k)} — prioridad ${priority(k)}`))}
+      text: `${ROLE}
 
-Recórrelas una a una y pregúntame: «¿Has trabajado con X? ¿En qué puesto y para qué?».
-Con lo que te responda:
-- Si tengo esa experiencia, propón la frase exacta de mi CV donde encaja y reescríbela incluyendo el término tal como lo escribe la oferta.
-- Si la conozco con otro nombre, usa el nombre de la oferta.
-- Si no la tengo, no la incluyas y dímelo.
+Estos requisitos y palabras clave aparecen en la oferta pero no en mi CV, de más a menos importante:
+${list(skills.map(tag))}
+
+## Cómo quiero que trabajes
+1. Pregúntame, en un solo mensaje, por cada uno: si lo he usado, en qué puesto y para qué.
+2. Con mis respuestas, clasifícalos en tres grupos: los que tengo y no había escrito, los que conozco con otro nombre o a nivel básico, y los que no tengo.
+3. Para los dos primeros grupos, dame la frase exacta de mi CV que cambiarías y tu propuesta, usando el término de la oferta. Si solo lo conozco a nivel básico o por formación, dilo así en la frase.
+4. Los del tercer grupo no los incluyas. Dime cuáles son y cuánto pesan en esta oferta.
 
 ${RULES}
 
-${block}`,
+${data}`,
     });
   }
 
@@ -107,45 +131,53 @@ ${block}`,
       id: 'context',
       title: 'Dar contexto a habilidades que solo están en una lista',
       why: 'Una habilidad dentro de un logro pesa más que la misma palabra suelta en una lista.',
-      text: `En mi CV estas habilidades solo aparecen dentro de una lista, sin que se vea dónde las apliqué:
+      text: `${ROLE}
+
+En mi CV estas habilidades solo aparecen dentro de una lista, sin que se vea dónde las apliqué:
 ${list(listOnly.map((k) => k.label))}
 
-Para cada una, pregúntame en qué puesto la usé y qué conseguí con ella. Después reescribe una viñeta de ese puesto para que la habilidad aparezca dentro de un logro concreto. Mantén también la lista de habilidades.
+Pregúntame, en un solo mensaje, en qué puesto usé cada una y qué conseguí con ella. Después reescribe una viñeta de ese puesto para que la habilidad aparezca dentro de un logro concreto. Mantén también la lista de habilidades.
 
 ${RULES}
 
-${block}`,
+${data}`,
     });
   }
 
   // 4. Logros medibles
-  if (qualStatus.numbers && qualStatus.numbers !== 'ok') {
+  if (status.numbers && status.numbers !== 'ok') {
     const samples = (ex.noNumbers || []).length ? `\nAlgunas frases de mi CV sin ningún dato:\n${list(ex.noNumbers)}\n` : '';
     prompts.push({
       id: 'numbers',
       title: 'Convertir tareas en logros con cifras',
       why: 'Los reclutadores y los sistemas de ranking valoran resultados, no listas de funciones.',
-      text: `Mis frases de experiencia describen tareas pero casi no incluyen resultados medibles.
+      text: `${ROLE}
+
+Mis frases de experiencia describen tareas pero casi no incluyen resultados medibles.
 ${samples}
-Para cada frase de mi experiencia que no tenga cifras, hazme una o dos preguntas para obtener un dato: volumen, porcentaje de mejora, tiempo ahorrado, dinero, tamaño del equipo o frecuencia.
-Después reescribe cada frase con esta estructura: verbo de acción + qué hice + resultado medible. Máximo dos líneas por viñeta.
-Si no tengo una cifra exacta, propón una formulación honesta con una estimación que yo pueda confirmar.
+## Cómo quiero que trabajes
+1. Recorre mi experiencia puesto por puesto y pregúntame, en un solo mensaje, los datos que necesites: volumen, frecuencia, tiempo ahorrado, porcentaje de mejora, dinero, número de usuarios o tamaño del equipo.
+2. Con mis respuestas, reescribe cada viñeta así: verbo de acción + qué hice + con qué herramienta + resultado medible. Dos líneas como máximo.
+3. Si no tengo una cifra exacta, propón una estimación prudente y márcala para que yo la confirme.
+4. Deja entre tres y cinco viñetas por puesto, con las más relevantes para esta oferta primero.
 
 ${RULES}
 
-${block}`,
+${data}`,
     });
   }
 
-  // 5. Verbos de acción / frases largas
-  const styleIssue = (qualStatus.verbs && qualStatus.verbs !== 'ok') || (qualStatus.bullets && qualStatus.bullets !== 'ok') || (ex.cliches || []).length;
+  // 5. Redacción
+  const styleIssue = (status.verbs && status.verbs !== 'ok') || (status.bullets && status.bullets !== 'ok') || (ex.cliches || []).length;
   if (styleIssue) {
     const samples = [...(ex.weakStart || []), ...(ex.long || [])].slice(0, 6);
     prompts.push({
       id: 'style',
       title: 'Mejorar la redacción de las viñetas',
       why: 'Frases cortas que empiezan por la acción se leen mejor, también por una máquina.',
-      text: `Revisa la redacción de mi experiencia profesional sin cambiar los hechos:
+      text: `${ROLE}
+
+Revisa la redacción de mi experiencia profesional sin cambiar los hechos:
 - Empieza cada viñeta por un verbo de acción en pasado («Desarrollé», «Reduje», «Coordiné»). Elimina arranques como «Responsable de» o «Encargado de».
 - Divide las frases de más de dos líneas.
 ${(ex.cliches || []).length ? `- Sustituye estos adjetivos genéricos por un hecho que los demuestre, o elimínalos: ${ex.cliches.join(', ')}.\n` : ''}${samples.length ? `\nFrases a revisar primero:\n${list(samples)}\n` : ''}
@@ -153,7 +185,7 @@ Devuélveme cada frase original junto a tu propuesta para que pueda compararlas.
 
 ${RULES}
 
-${block}`,
+${data}`,
     });
   }
 
@@ -163,7 +195,9 @@ ${block}`,
       id: 'summary',
       title: 'Escribir un perfil profesional orientado al puesto',
       why: 'El título del puesto no aparece en tu CV y es uno de los términos por los que más se filtra.',
-      text: `Escribe un perfil profesional de 3 o 4 líneas para encabezar mi CV, orientado al puesto «${ctx.title}».
+      text: `${ROLE}
+
+Escribe un perfil profesional de tres o cuatro líneas para encabezar mi CV, orientado al puesto «${ctx.title}».
 - Si mi experiencia lo justifica, incluye el título del puesto tal como aparece en la oferta. Si no, usa el título real más cercano que yo haya tenido y pregúntame antes.
 - Menciona mis años de experiencia, mis dos o tres puntos fuertes más relevantes para esta oferta y un logro concreto.
 - Nada de adjetivos genéricos.
@@ -171,7 +205,7 @@ Dame tres versiones para elegir.
 
 ${RULES}
 
-${block}`,
+${data}`,
     });
   }
 

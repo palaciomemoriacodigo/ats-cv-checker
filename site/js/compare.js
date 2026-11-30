@@ -22,7 +22,7 @@ export function compareReports(prev, curr, ignored = []) {
   const gained = [];
   const lost = [];
   for (const k of curr.match.keywords) {
-    if (skip.has(k.id) || !prevFound.has(k.id)) continue;
+    if (skip.has(k.id) || k.neutral || !prevFound.has(k.id)) continue;
     if (k.found && !prevFound.get(k.id)) gained.push(k.label);
     if (!k.found && prevFound.get(k.id)) lost.push(k.label);
   }

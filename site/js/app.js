@@ -1,7 +1,7 @@
 // Interfaz: formulario, resultados, historial y prompts.
 
 import { compileDict } from './keywords.js';
-import { analyze, computeScores, needsContext, WEIGHTS } from './scoring.js';
+import { analyze, computeScores, needsContext, nextSteps, WEIGHTS } from './scoring.js';
 import { compareReports } from './compare.js';
 import { buildPrompts } from './prompts.js';
 import { extractFile } from './extract.js';
@@ -163,7 +163,22 @@ function changesBlock(cmp, index) {
     </div>`;
 }
 
-function scoreBlock(version, index, scores, cmp) {
+function nextStepsBlock(version, ignored) {
+  const { steps, facts } = nextSteps(version, ignored);
+  if (!steps.length && !facts.length) return '<div class="next"><h3>Por dónde empezar</h3><p class="meta">No queda nada importante por corregir para esta oferta.</p></div>';
+  return `
+    <div class="next">
+      <h3>Por dónde empezar</h3>
+      ${steps.length ? `<ol class="next-list">${steps.map((s) => `
+        <li><span class="gain">${s.gain ? `+${s.gain}` : '!'}</span>
+          <div><p class="next-title">${esc(s.title)}</p><p class="next-detail">${esc(s.detail)}</p></div>
+          <button class="btn small" type="button" data-action="tab" data-tab="${s.tab}">Ver</button></li>`).join('')}</ol>
+        <p class="hint">Los puntos son lo máximo que subiría la nota total con cada acción.</p>` : ''}
+      ${facts.length ? `<p class="next-facts"><strong>No depende de cómo redactes:</strong> ${facts.map((k) => esc(k.label)).join(', ')}. ${facts.length === 1 ? 'Es un requisito' : 'Son requisitos'} de la oferta que tu CV no cumple hoy; valóralo antes de inscribirte.</p>` : ''}
+    </div>`;
+}
+
+function scoreBlock(version, index, scores, cmp, ignored) {
   const sub = (key, name, weight) => `
     <div class="sub">
       <span class="sub-name">${name}</span>
@@ -192,6 +207,7 @@ function scoreBlock(version, index, scores, cmp) {
     </div>
     ${notices.map((n) => `<p class="notice">${esc(n)}</p>`).join('')}
     ${cmp ? changesBlock(cmp, index) : ''}
+    ${nextStepsBlock(version, ignored)}
   </section>`;
 }
 
@@ -199,30 +215,71 @@ function splitKeywords(offer, version) {
   const ignored = new Set(offer.ignored);
   const byWeight = (a, b) => b.weight - a.weight;
   const all = version.match.keywords;
+  const active = all.filter((k) => !ignored.has(k.id));
   return {
     all,
-    missing: all.filter((k) => !k.found && !ignored.has(k.id)).sort(byWeight),
-    found: all.filter((k) => k.found && !ignored.has(k.id)).sort(byWeight),
+    byId: new Map(active.map((k) => [k.id, k])),
+    missing: active.filter((k) => !k.found && !k.neutral).sort(byWeight),
+    found: active.filter((k) => k.found).sort(byWeight),
     skipped: all.filter((k) => ignored.has(k.id)),
   };
 }
 
-function keywordsPanel(offer, version, scores) {
-  const { all, missing, found, skipped } = splitKeywords(offer, version);
-  const modeTag = (k) => (k.mode === 'must' ? '<span class="kw-tag must">requisito</span>' : k.mode === 'nice' ? '<span class="kw-tag">valorable</span>' : '');
-  const listOnly = (k) => (!k.inContext && needsContext(k) ? '<span class="kw-tag">solo en lista</span>' : '');
-  const item = (k, cls, extra) => `
+const REQ_LABEL = { ok: 'Lo cubres', part: 'En parte', gap: 'No lo cubres', manual: 'Compruébalo tú' };
+
+function requirementStatus(items) {
+  const scored = items.filter((k) => !k.neutral);
+  if (!scored.length) return 'manual';
+  const have = scored.filter((k) => k.found).length;
+  return have === scored.length ? 'ok' : have === 0 ? 'gap' : 'part';
+}
+
+function keywordChip(k, extra = '') {
+  const cls = k.neutral ? 'maybe' : k.found ? 'has' : 'miss';
+  return `
     <li class="kw ${cls}"><span class="kw-label">${esc(k.label)}</span>${extra}
       <button class="kw-x" type="button" data-action="ignore" data-id="${esc(k.id)}" aria-label="No es relevante: ${esc(k.label)}" title="No es relevante para este puesto">×</button></li>`;
-  if (all.length === 0) return '<p class="meta">No he encontrado palabras clave en la oferta.</p>';
+}
+
+function keywordsPanel(offer, version, scores) {
+  const { all, byId, missing, found, skipped } = splitKeywords(offer, version);
+  const requirements = version.match.requirements || [];
+  const inRequirement = new Set(requirements.flatMap((r) => r.kw));
+  const modeTag = (k) => (k.mode === 'must' ? '<span class="kw-tag must">requisito</span>' : k.mode === 'nice' ? '<span class="kw-tag">valorable</span>' : '');
+  const listOnly = (k) => (!k.inContext && needsContext(k) ? '<span class="kw-tag">solo en lista</span>' : '');
+  if (all.length === 0 && requirements.length === 0) {
+    return '<p class="meta">No he encontrado requisitos ni palabras clave en la oferta. Comprueba que has pegado el texto completo.</p>';
+  }
+
+  const reqItems = requirements.map((r) => {
+    const items = r.kw.map((id) => byId.get(id)).filter(Boolean);
+    const status = requirementStatus(items);
+    const notes = items.filter((k) => k.note).map((k) => `<p class="req-note">${esc(k.note)}</p>`).join('');
+    return `
+      <li class="req req-${status}">
+        <p class="req-head"><span class="req-flag">${REQ_LABEL[status]}</span>${r.mode === 'nice' ? '<span class="kw-tag">valorable</span>' : ''}</p>
+        <p class="req-text">${esc(r.text)}</p>
+        ${items.length ? `<ul class="kws">${items.map((k) => keywordChip(k, k.found ? listOnly(k) : '')).join('')}</ul>` : ''}
+        ${notes}
+        ${status === 'manual' ? '<p class="req-note">No he reconocido aquí ninguna habilidad concreta. Compáralo tú con tu CV; el primer prompt le pide a tu IA que lo revise.</p>' : ''}
+      </li>`;
+  });
+
+  const otherMissing = missing.filter((k) => !inRequirement.has(k.id));
+  const otherFound = found.filter((k) => !inRequirement.has(k.id));
+  const counts = { ok: 0, part: 0, gap: 0, manual: 0 };
+  requirements.forEach((r) => { counts[requirementStatus(r.kw.map((id) => byId.get(id)).filter(Boolean))]++; });
+
   return `
-    <p class="panel-intro">Tu CV contiene <strong>${scores.found} de ${scores.keywords}</strong> palabras clave de la oferta. Según su importancia, eso es una cobertura del ${scores.coverage} %.</p>
-    ${missing.length ? `<div class="kw-group"><h3>Faltan en tu CV</h3>
-      <p class="hint">De más a menos importante. Si alguna no es una habilidad real, como el nombre de la empresa o una ciudad, pulsa × y dejará de contar.</p>
-      <ul class="kws">${missing.map((k) => item(k, 'miss', modeTag(k))).join('')}</ul></div>` : '<div class="kw-group"><h3>No falta ninguna</h3></div>'}
-    ${found.length ? `<div class="kw-group"><h3>Ya están en tu CV</h3>
-      ${found.some((k) => !k.inContext && needsContext(k)) ? '<p class="hint">«Solo en lista» significa que la mencionas, pero no dentro de una frase que explique dónde la usaste.</p>' : ''}
-      <ul class="kws">${found.map((k) => item(k, 'has', listOnly(k))).join('')}</ul></div>` : ''}
+    <p class="panel-intro">${requirements.length
+      ? `La oferta tiene <strong>${requirements.length} ${requirements.length === 1 ? 'requisito' : 'requisitos'}</strong>: cubres ${counts.ok} del todo, ${counts.part} en parte y ${counts.gap} no${counts.manual ? `; ${counts.manual} ${counts.manual === 1 ? 'lo tienes' : 'los tienes'} que comprobar tú` : ''}. `
+      : ''}En total, tu CV contiene ${scores.found} de las ${scores.keywords} cosas concretas que pide (cobertura ponderada del ${scores.coverage} %).</p>
+    ${requirements.length ? `<div class="kw-group"><h3>Requisitos de la oferta</h3>
+      <p class="hint">Si algo marcado no es un requisito real, pulsa × y dejará de contar.</p>
+      <ul class="reqs">${reqItems.join('')}</ul></div>` : ''}
+    ${otherMissing.length || otherFound.length ? `<div class="kw-group"><h3>${requirements.length ? 'Otras palabras clave de la oferta' : 'Palabras clave de la oferta'}</h3>
+      <p class="hint">Salen de la descripción del puesto y sus funciones.${otherFound.some((k) => !k.inContext && needsContext(k)) ? ' «Solo en lista» significa que la mencionas, pero no dentro de una frase que explique dónde la usaste.' : ''}</p>
+      <ul class="kws">${otherMissing.map((k) => keywordChip(k, modeTag(k))).join('')}${otherFound.map((k) => keywordChip(k, listOnly(k))).join('')}</ul></div>` : ''}
     ${skipped.length ? `<div class="kw-group"><h3>Descartadas</h3>
       <ul class="kws">${skipped.map((k) => `<li class="kw off"><span class="kw-label">${esc(k.label)}</span>
         <button class="kw-x" type="button" data-action="restore" data-id="${esc(k.id)}" aria-label="Volver a contar: ${esc(k.label)}" title="Volver a contar">↺</button></li>`).join('')}</ul></div>` : ''}`;
@@ -337,7 +394,7 @@ function renderResults() {
   const missing = splitKeywords(offer, version).missing.length;
 
   const tabs = [
-    version.readable ? ['kw', 'Palabras clave', missing ? `faltan ${missing}` : 'completas'] : null,
+    version.readable ? ['kw', 'Requisitos', missing ? `faltan ${missing}` : 'todo cubierto'] : null,
     ['review', 'Revisión', issues ? `${issues} ${issues === 1 ? 'aviso' : 'avisos'}` : 'sin avisos'],
     ['prompts', 'Prompts para tu IA', `${built.prompts.length} para copiar`],
     ['history', 'Historial', `${offer.versions.length} ${offer.versions.length === 1 ? 'versión' : 'versiones'}`],
@@ -351,7 +408,7 @@ function renderResults() {
   }[activeTab]();
 
   els.results.innerHTML =
-    scoreBlock(version, index, scores, cmp) +
+    scoreBlock(version, index, scores, cmp, offer.ignored) +
     `<div class="tabs" role="tablist" aria-label="Detalle del análisis">${tabs.map(([id, name, count]) => `
       <button class="tab" type="button" role="tab" id="tab-${id}" aria-selected="${id === activeTab}" aria-controls="tabpanel" data-action="tab" data-tab="${id}">
         <span class="tab-name">${name}</span><span class="tab-count">${count}</span></button>`).join('')}</div>
@@ -393,7 +450,11 @@ async function onResultsClick(event) {
   if (action === 'tab') {
     activeTab = target.dataset.tab;
     renderResults();
-    document.getElementById('tab-' + activeTab).focus();
+    const tab = document.getElementById('tab-' + activeTab);
+    if (tab) {
+      tab.focus({ preventScroll: true });
+      if (!target.classList.contains('tab')) tab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     return;
   }
   if (action === 'ignore' && !offer.ignored.includes(id)) offer.ignored.push(id);
