@@ -16,7 +16,7 @@ import { guessTitle } from '../site/js/title.js';
 import { indexCv, findNovelties } from '../site/js/novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from '../site/js/sample.js';
 import { stem, detectLang, normalize } from '../site/js/textutils.js';
-import { parseRoles, findRole, profileText } from '../site/js/roles.js';
+import { parseRoles, findRole, suggestRoles, rolesBySector, roleWords, profileText } from '../site/js/roles.js';
 
 const read = (name) => fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8');
 const rawDict = SKILL_FILES.flatMap((name) => parseSkills(fs.readFileSync(new URL(`../site/data/skills/${name}.txt`, import.meta.url), 'utf8'), name));
@@ -705,14 +705,19 @@ test('huecos: un hueco no cuenta como cifra ni como dato nuevo', () => {
 const roles = parseRoles(fs.readFileSync(new URL('../site/data/roles.txt', import.meta.url), 'utf8'));
 
 test('puestos: la lista está completa y sin nombres repetidos', () => {
-  assert.ok(roles.length >= 70, `solo hay ${roles.length} puestos`);
+  assert.ok(roles.length >= 250, `solo hay ${roles.length} puestos`);
+  const sectors = rolesBySector(roles);
+  assert.ok(sectors.length >= 12 && sectors.every((g) => g.sector && g.roles.length >= 1), 'todos los puestos tienen sector');
+  assert.equal(sectors.reduce((n, g) => n + g.roles.length, 0), roles.length);
   const seen = new Map();
   for (const role of roles) {
     assert.ok(role.must.length >= 1, `«${role.name}» no pide nada`);
     assert.ok(role.must.length + role.nice.length <= 20, `«${role.name}» pide demasiado para ser una lista útil`);
     for (const name of [role.name, ...role.aliases]) {
-      const key = normalize(name);
-      assert.ok(!seen.has(key), `«${name}» está en «${seen.get(key)}» y en «${role.name}»`);
+      // Se comparan como se buscan: sin género, sin tildes y sin palabras vacías.
+      const key = roleWords(name).join(' ');
+      assert.ok(key, `«${name}» (${role.name}) se queda sin palabras al buscarlo`);
+      assert.ok(!seen.has(key) || seen.get(key) === role.name, `«${name}» está en «${seen.get(key)}» y en «${role.name}»`);
       seen.set(key, role.name);
     }
     const items = [...role.must, ...role.nice].map(normalize);
@@ -758,6 +763,34 @@ test('puestos: se encuentra el puesto aunque se escriba de otra forma', () => {
   assert.equal(name('Astronauta'), undefined);
   assert.equal(name(''), undefined);
   assert.equal(name('a'), undefined);
+  // Femeninos, barras y coletillas de los anuncios.
+  assert.equal(name('mozo/a de almacén'), 'Mozo de almacén');
+  assert.equal(name('Administrativa contable'), 'Contable');
+  assert.equal(name('Profesora de inglés'), 'Profesor de idiomas');
+  assert.equal(name('Camarero/a de pisos'), 'Camarero de pisos');
+  assert.equal(name('Técnico/a de Recursos Humanos (H/M)'), 'Técnico de recursos humanos');
+  assert.equal(name('Limpiadora'), 'Personal de limpieza');
+  assert.equal(name('Dependienta'), 'Dependiente');
+  assert.equal(name('Abogada'), 'Abogado');
+  assert.equal(name('Operaria de producción'), 'Operario de producción');
+  assert.equal(name('Cuidadora de personas mayores'), 'Cuidador');
+  assert.equal(name('Conductor de camión'), 'Conductor de camión');
+  assert.equal(name('Cocinero'), 'Cocinero');
+  assert.equal(name('Ayudante de cocina'), 'Ayudante de cocina');
+  // Una palabra suelta que no distingue un puesto no elige ninguno.
+  for (const vague of ['técnico', 'auxiliar', 'director', 'ingeniero', 'ventas']) assert.equal(name(vague), undefined, vague);
+});
+
+test('puestos: cuando no hay uno exacto se proponen los parecidos', () => {
+  const names = (text) => suggestRoles(roles, text).map((r) => r.name);
+  assert.deepEqual(names('enferm'), ['Enfermero', 'Auxiliar de enfermería']);
+  assert.ok(names('almacén').includes('Mozo de almacén') && names('almacén').includes('Jefe de almacén'));
+  assert.ok(names('ingeniero').length === 5 && names('ingeniero').every((n) => /ingenier|desarrollador/i.test(n)));
+  assert.ok(names('ventas').includes('Comercial'));
+  assert.equal(names('técnico de marketing y ventas')[0], 'Técnico de marketing');
+  assert.deepEqual(names('astronauta'), []);
+  assert.deepEqual(names('técnico'), [], 'una palabra que no distingue no propone 265 puestos');
+  assert.deepEqual(names(''), []);
 });
 
 test('puesto en general: el análisis no habla de una oferta que no existe', () => {

@@ -20,9 +20,10 @@ El botón «Ver un ejemplo» enseña todo el recorrido con una oferta y un CV in
 
 Quien no quiera ir oferta por oferta puede elegir «Para un puesto en general» en el formulario. Escribe el puesto que busca (por ejemplo, «Analista de datos») y la página rellena lo que suelen pedir sus ofertas. El resto funciona igual: nota, guía, mensaje para la IA y descarga en Word, pero pensado para que el CV sirva en la mayoría de ofertas de ese puesto.
 
-- Las listas están en `site/data/roles.txt`: 80 puestos habituales, con lo que piden casi todas las ofertas y lo que valoran muchas.
+- Las listas están en `site/data/roles.txt`: 265 puestos de quince sectores, con lo que piden casi todas las ofertas y lo que valoran muchas.
+- El puesto se encuentra aunque se escriba en femenino, con «o/a», con «(H/M)» o con el nivel («junior», «senior»). Si no hay uno exacto se proponen los parecidos, y también se puede elegir de la lista completa por sector.
 - Son orientativas y están hechas a mano, no salen de una estadística de ofertas reales. La persona puede editar la lista antes de analizar: quitar lo que en su sector no se pide y añadir lo que falte.
-- Si el puesto no está en la lista, se puede escribir lo que suele pedirse, una cosa por línea, o pegar una o dos ofertas de ejemplo.
+- Si el puesto no está en la lista, se puede partir de uno parecido, escribir lo que suele pedirse, una cosa por línea, o pegar una o dos ofertas de ejemplo.
 
 ## Sin mentir
 

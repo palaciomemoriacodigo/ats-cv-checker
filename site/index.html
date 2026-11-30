@@ -94,6 +94,11 @@
                 <input id="role" type="text" list="role-list" autocomplete="off" placeholder="Ej.: Analista de datos, Administrativo, Mozo de almacén" maxlength="120">
                 <datalist id="role-list"></datalist>
                 <p class="hint" id="role-hint">Escríbelo como lo buscarías en un portal de empleo.</p>
+                <div class="role-chips" id="role-suggest" hidden></div>
+                <details class="help" id="role-browse">
+                  <summary>Ver todos los puestos por sector</summary>
+                  <div id="role-sectors"><p>Cargando la lista…</p></div>
+                </details>
               </div>
               <div class="field">
                 <label for="profile">Lo que suelen pedir las ofertas de ese puesto</label>
