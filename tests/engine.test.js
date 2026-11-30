@@ -10,7 +10,7 @@ import { parseCv, headingKey } from '../site/js/cvparse.js';
 import { layoutPage, cleanOddChars } from '../site/js/layout.js';
 import * as store from '../site/js/storage.js';
 import { SKILL_FILES, parseSkills } from '../site/js/dictionary.js';
-import { cleanAiText } from '../site/js/aitext.js';
+import { cleanAiText, findBlanks, CV_START, CV_END } from '../site/js/aitext.js';
 import { buildCvDocx, cvBlocks } from '../site/js/docx.js';
 import { guessTitle } from '../site/js/title.js';
 import { indexCv, findNovelties } from '../site/js/novelty.js';
@@ -297,8 +297,9 @@ test('oferta real: experiencia insuficiente e idioma sin nivel', () => {
   assert.match(by['Inglés C1'].note, /no el nivel/);
 });
 
-test('oferta real: sin respuestas, el mensaje pide a la IA que pregunte antes de añadir nada', () => {
+test('oferta real: sin respuestas, el mensaje pide a la IA que no añada lo que está sin confirmar', () => {
   const { prompts } = buildPrompts(healthReport(cvData), [], { title: 'Data analyst' });
+  assert.match(prompts[0].text, /aún no te he confirmado si lo tengo\. No lo añadas:/);
   const full = prompts[0].text;
   assert.match(full, /aún no te he confirmado si lo tengo[\s\S]*MATLAB \(requisito\)[\s\S]*Inglés C1/);
   assert.match(full, /destacar y ordenar lo que ya tengo/);
@@ -604,4 +605,92 @@ test('novedades: fechas, experiencia, idioma, titulación, puesto y habilidades'
   const skills = novelties(swap('COMPETENCIAS', 'COMPETENCIAS técnicas').map((l) => l.replace('Python, SQL, Power BI, Excel', 'Python, SQL, Power BI, Excel, Docker, MATLAB')));
   assert.deepEqual(skills.skills.map((s) => s.label), ['Docker', 'MATLAB']);
   assert.deepEqual(novelties(swap('dashboards en Power BI', 'cuadros de mando en Power BI')).skills, [], 'un sinónimo no es una habilidad nueva');
+});
+
+// Preguntar de vuelta: frases con las que una IA entiende que debe parar y esperar al usuario.
+const ASKS_BACK = /pregúnt|hazme[^.\n]*preguntas|espera mis? respuestas?|con mis respuestas|con lo que te responda/i;
+
+test('mensajes directos: por defecto ninguno pide a la IA que pregunte y todos le dicen qué hacer si falta un dato', () => {
+  for (const report of [run('cv-flojo.txt'), run('cv-bueno.txt'), healthReport(cvData)]) {
+    const { prompts } = buildPrompts(report, [], { title, jdText, cvText: 'TEXTO DEL CV' });
+    for (const p of prompts) {
+      const own = p.text.split('## Puesto')[0];
+      assert.ok(!ASKS_BACK.test(own), `«${p.id}» pide preguntar: ${(own.match(ASKS_BACK) || [])[0]}`);
+      assert.match(own, /No me hagas preguntas/, `«${p.id}» no prohíbe las preguntas`);
+      assert.match(p.text.slice(-200), /No me hagas preguntas ni me pidas confirmación\. Responde ahora directamente con /, `«${p.id}» no lo repite al final`);
+      if (p.id !== 'style' && p.id !== 'summary') assert.match(own, /\[DATO/, `«${p.id}» no explica cómo marcar un dato que falta`);
+    }
+    const full = prompts[0].text;
+    assert.match(full, /responde directamente con el resultado/);
+    assert.ok(full.includes(`«${CV_START}» y otra que diga «${CV_END}»`));
+    assert.match(full, /la lista de todo lo que has añadido que no estaba en mi CV original/);
+    assert.match(full, /Prefiero un CV que encaje menos y sea verdad/);
+    assert.ok(full.indexOf('No me hagas preguntas') < full.indexOf('## Reglas'), 'la instrucción va antes de las reglas y de los textos largos');
+  }
+});
+
+test('mensajes directos: lo que la persona cuenta de dónde lo usó viaja en el mensaje', () => {
+  const report = healthReport(cvData);
+  const matlab = idOf(report, 'MATLAB');
+  const english = idOf(report, 'Inglés C1');
+  const ctx = { title: 'Data analyst', answers: { [matlab]: 'yes', [english]: 'yes' }, details: { [matlab]: '  en el TFM, para ajustar curvas de calibración ', [english]: 'C1 Advanced, 2022', sobra: 'no debe salir' } };
+  const { prompts } = buildPrompts(report, [], ctx);
+  assert.match(prompts[0].text, /LO TENGO[\s\S]*MATLAB \(requisito\)\. Dónde lo he usado: en el TFM, para ajustar curvas de calibración\n/);
+  assert.match(prompts[0].text, /Inglés C1: [^\n]*\. Dónde lo he usado: C1 Advanced, 2022/);
+  assert.ok(!prompts[0].text.includes('no debe salir'));
+  assert.match(prompts[0].text, /si te digo dónde lo he usado, o encaja claramente en un puesto de mi CV, redáctalo allí/);
+  // Sin detalle, la línea queda como antes.
+  const plain = buildPrompts(report, [], { title: 'Data analyst', answers: { [matlab]: 'yes' } }).prompts[0].text;
+  assert.match(plain, /- MATLAB \(requisito\)\n/);
+});
+
+test('mensajes con preguntas: si la persona lo prefiere, la IA pregunta antes de escribir', () => {
+  const { prompts } = buildPrompts(healthReport(cvData), [], { title: 'Data analyst', direct: false });
+  const full = prompts[0].text;
+  assert.match(full, /Hazme primero, en un solo mensaje, las preguntas imprescindibles/);
+  assert.match(full, /Espera mis respuestas/);
+  assert.match(full, /Pregúntamelo antes de tocarlo/);
+  assert.ok(!/No me hagas preguntas/.test(full));
+  assert.ok(full.trimEnd().endsWith('"""'), 'sin recordatorio final');
+  assert.ok(full.includes(`«${CV_START}» y otra que diga «${CV_END}»`));
+  assert.match(prompts.find((p) => p.id === 'interview').text, /Después hazme un simulacro/);
+});
+
+test('huecos: se detectan los datos que la IA ha dejado por rellenar y se marcan en el texto', () => {
+  const text = [
+    'Ana Ruiz',
+    'Experiencia profesional',
+    '• Automaticé con Python el informe mensual y reduje su preparación en [DATO: horas ahorradas al mes].',
+    '• Gestioné una cartera de [X] clientes en [nombre de la empresa].',
+    'Publicaciones: Ruiz, A. (2021) [1] y [23].',
+    'Formación',
+    'Grado en Química',
+  ];
+  const blanks = findBlanks(text);
+  assert.deepEqual(blanks.map((b) => b.text), ['[DATO: horas ahorradas al mes]', '[X]', '[nombre de la empresa]']);
+  assert.deepEqual(blanks.map((b) => b.line), [2, 3, 3]);
+  assert.equal(text[2].slice(blanks[0].start, blanks[0].end), blanks[0].text);
+  assert.equal(findBlanks(text.join('\n')).length, 3);
+  assert.equal(findBlanks(read('cv-bueno.txt')).length, 0, 'un CV normal no tiene huecos');
+  assert.equal(findBlanks(SAMPLE_CV).length, 0);
+
+  // Limpiar la respuesta de la IA no se lleva los huecos por delante.
+  assert.ok(cleanAiText(`=== CV ===\n${text.join('\n')}\n=== FIN DEL CV ===`).text.includes('[DATO: horas ahorradas al mes]'));
+
+  const notes = annotateCv({ lines: text, keywords: analyze({ lines: text, meta, jdText, title, dict, now }).match.keywords, dict, now });
+  assert.equal(notes.blanks.length, 3);
+  const marks = notes.lines[2].spans.filter((sp) => sp.kind === 'blank');
+  assert.equal(marks.length, 1);
+  assert.equal(text[2].slice(marks[0].start, marks[0].end), '[DATO: horas ahorradas al mes]');
+  for (const line of notes.lines) {
+    line.spans.forEach((sp, i) => assert.ok(i === 0 || sp.start >= line.spans[i - 1].end, 'las marcas no se pisan'));
+  }
+});
+
+test('huecos: un hueco no cuenta como cifra ni como dato nuevo', () => {
+  const withBlank = cvData.map((l, i) => (i === cvData.findIndex((x) => /^[•\-]/.test(x)) ? `${l.replace(/\.$/, '')} en [DATO: porcentaje de mejora].` : l));
+  assert.equal(findBlanks(withBlank).length, 1);
+  const nov = novelties(withBlank);
+  assert.equal(nov.numbers.length, 0);
+  assert.equal(nov.total, 0);
 });

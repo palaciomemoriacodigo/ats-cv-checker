@@ -3,6 +3,7 @@
 import { normalize, wordCount, detectLang, clamp } from './textutils.js';
 import { parseCv, DATE_RANGE_RE, isListLike } from './cvparse.js';
 import { extractJobKeywords, matchKeywords, titleMatch, locateKeywords, prepare } from './keywords.js';
+import { findBlanks } from './aitext.js';
 
 /** Cambia cuando cambia la forma de puntuar: dos versiones con motor distinto no son comparables. */
 export const ENGINE_VERSION = 5;
@@ -283,6 +284,7 @@ export function annotateCv({ lines, keywords, dict, ignored = [], now = new Date
   }
   weak.sort((a, b) => b.reasons.length - a.reasons.length || a.line - b.line);
 
+  const blanks = findBlanks(lines);
   const clicheRe = new RegExp(`(?<![a-z0-9])(?:${CLICHES.map((c) => c.replace(/ /g, '\\s+')).join('|')})(?![a-z0-9])`, 'g');
   const annotated = lines.map((text, i) => {
     const spans = located[i].map((s) => ({ ...s, kind: 'kw' }));
@@ -293,13 +295,18 @@ export function annotateCv({ lines, keywords, dict, ignored = [], now = new Date
         if (!spans.some((s) => span.start < s.end && s.start < span.end)) spans.push(span);
       }
     }
-    spans.sort((a, b) => a.start - b.start);
-    return { text, heading: cv.headingOfLine[i] || null, weak: weakLines.has(i), spans };
+    // Un hueco sin rellenar manda sobre cualquier otra marca que caiga dentro.
+    const holes = blanks.filter((b) => b.line === i);
+    const kept = spans.filter((s) => !holes.some((b) => s.start < b.end && b.start < s.end));
+    kept.push(...holes.map((b) => ({ start: b.start, end: b.end, kind: 'blank' })));
+    kept.sort((a, b) => a.start - b.start);
+    return { text, heading: cv.headingOfLine[i] || null, weak: weakLines.has(i), spans: kept };
   });
 
   return {
     lines: annotated,
     weak,
+    blanks,
     structure: { ...cv.contact, sections: Object.keys(cv.sections), dateRanges: cv.dateRanges, experienceMonths: cv.experienceMonths, words: cv.words },
   };
 }

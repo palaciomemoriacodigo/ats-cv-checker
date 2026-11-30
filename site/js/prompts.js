@@ -1,12 +1,18 @@
-// Genera los prompts que el usuario puede copiar en su propia IA, a partir de lo detectado.
+// Genera los mensajes (prompts) que el usuario puede copiar en su propia IA, a partir de lo detectado.
+//
+// Por defecto son «directos»: la IA debe devolver el resultado sin hacer preguntas y dejar un
+// hueco marcado donde le falte un dato. Con `ctx.direct === false` vuelve el modo en el que
+// pregunta antes de escribir.
 
 import { needsContext, honestPlan } from './scoring.js';
-import { CV_START, CV_END } from './aitext.js';
+import { CV_START, CV_END, BLANK_EXAMPLE } from './aitext.js';
 
 const ROLE = 'Eres un consultor de selección con experiencia en procesos que filtran candidaturas con ATS (sistemas de seguimiento de candidatos). Vas a ayudarme a adaptar mi CV a una oferta concreta sin faltar a la verdad.';
 
-const RULES = `## Reglas
-- No inventes experiencia, cifras, títulos, fechas, niveles de idioma ni herramientas. Si te falta un dato, pregúntamelo. Si dudas de si algo es cierto, no lo pongas.
+const NO_QUESTIONS = `No me hagas preguntas ni me pidas confirmación: responde directamente con el resultado. Si te falta un dato (una cifra, un resultado, dónde usé algo), no lo inventes ni lo preguntes: deja un hueco escrito así, ${BLANK_EXAMPLE}, para que lo rellene yo. Usa pocos huecos y solo donde aporten.`;
+
+const rules = (direct) => `## Reglas
+- No inventes experiencia, cifras, títulos, fechas, niveles de idioma ni herramientas. ${direct ? `Si te falta un dato, deja un hueco ${BLANK_EXAMPLE}.` : 'Si te falta un dato, pregúntamelo.'} Si dudas de si algo es cierto, no lo pongas.
 - Un CV con algo falso me perjudica: me lo pueden preguntar en la entrevista. Prefiero un CV que encaje menos y sea verdad.
 - Usa los términos tal como los escribe la oferta cuando describan algo que de verdad he hecho.
 - Cada palabra clave debe aparecer dentro de una frase que explique dónde la apliqué, no solo en una lista, y no más de dos o tres veces en todo el CV.
@@ -60,24 +66,41 @@ function factLine(k) {
 /**
  * @param {object} report informe de analyze()
  * @param {string[]} ignored ids de palabras clave que el usuario ha descartado
- * @param {{title: string, jdText?: string, cvText?: string, answers?: object}} ctx textos a incluir (opcionales)
- *   y lo que el usuario ha declarado tener de cada cosa que falta ('yes', 'some' o 'no' por id)
- * @returns {{prompts: {id: string, title: string, why: string, text: string}[], manual: {title: string, detail: string}[]}}
+ * @param {object} ctx
+ * @param {string} ctx.title título del puesto
+ * @param {string} [ctx.jdText] texto de la oferta, si se quiere incluir
+ * @param {string} [ctx.cvText] texto del CV, si se quiere incluir
+ * @param {Object<string, 'yes'|'some'|'no'>} [ctx.answers] lo que el usuario dice tener de cada cosa que falta
+ * @param {Object<string, string>} [ctx.details] dónde o para qué ha usado lo que dice tener
+ * @param {boolean} [ctx.direct] true (por defecto): la IA no pregunta y deja huecos; false: pregunta antes de escribir
+ * @returns {{prompts: {id: string, title: string, why: string, text: string, group?: string}[], manual: {title: string, detail: string}[]}}
  */
 export function buildPrompts(report, ignored, ctx) {
+  const direct = ctx.direct !== false;
+  const details = ctx.details || {};
   const { have, partial, lack, pending, unread, listOnly } = diagnose(report, ignored, ctx.answers || {});
   const ex = report.qual.examples || {};
   const status = Object.fromEntries(report.qual.checks.map((c) => [c.id, c.status]));
+  // Tras los textos largos de la oferta y el CV se repite la instrucción: es lo último que lee la IA.
+  const closing = (what) => (direct ? `\n\n## Importante\nNo me hagas preguntas ni me pidas confirmación. Responde ahora directamente con ${what}.` : '');
   const data = dataBlock(ctx);
+  const RULES = rules(direct);
   const prompts = [];
   const titleMissing = ctx.title && report.match.title !== null && report.match.title < 1;
+  const owned = (k) => `${factLine(k)}${(details[k.id] || '').trim() ? `. Dónde lo he usado: ${details[k.id].trim()}` : ''}`;
 
   // Lo que la oferta pide y mi CV no dice, repartido según lo que tengo de verdad.
   const truth = [];
-  if (have.length) truth.push(`La oferta lo pide, LO TENGO y mi CV no lo dice. Pregúntame dónde lo he usado y redáctalo:\n${list(have.map(factLine))}`);
-  if (partial.length) truth.push(`La oferta lo pide y solo lo tengo A NIVEL BÁSICO o por formación. Inclúyelo con ese nivel, en Habilidades o Formación, nunca como experiencia profesional:\n${list(partial.map(tag))}`);
+  if (have.length) {
+    truth.push(`La oferta lo pide, LO TENGO y mi CV no lo dice. ${direct
+      ? `Añádelo: si te digo dónde lo he usado, o encaja claramente en un puesto de mi CV, redáctalo allí; si no, ponlo en Habilidades y deja un hueco ${BLANK_EXAMPLE} donde convendría concretarlo`
+      : 'Pregúntame dónde lo he usado y redáctalo'}:\n${list(have.map(owned))}`);
+  }
+  if (partial.length) truth.push(`La oferta lo pide y solo lo tengo A NIVEL BÁSICO o por formación. Inclúyelo con ese nivel, en Habilidades o Formación, nunca como experiencia profesional:\n${list(partial.map(owned))}`);
   if (lack.length) truth.push(`La oferta lo pide y NO LO TENGO. No lo incluyas en ningún caso, ni con otras palabras:\n${list(lack.map(factLine))}`);
-  if (pending.length) truth.push(`La oferta lo pide, mi CV no lo dice y aún no te he confirmado si lo tengo. Pregúntamelo antes de tocarlo y no lo añadas si te digo que no:\n${list(pending.map(factLine))}`);
+  if (pending.length) {
+    truth.push(`La oferta lo pide, mi CV no lo dice y aún no te he confirmado si lo tengo. ${direct ? 'No lo añadas' : 'Pregúntamelo antes de tocarlo y no lo añadas si te digo que no'}:\n${list(pending.map(factLine))}`);
+  }
 
   // 1. Revisión completa
   const findings = [...truth];
@@ -91,10 +114,20 @@ export function buildPrompts(report, ignored, ctx) {
   if (writing.length) findings.push(`Redacción: ${writing.join('; ')}.`);
   if (titleMissing) findings.push(`El título del puesto («${ctx.title}») no aparece tal cual en mi CV.`);
 
+  const fullSteps = direct
+    ? `1. ${NO_QUESTIONS}
+2. Reescribe el CV completo en texto plano: pon primero y con más detalle lo que más pesa en esta oferta, y resume o quita lo que no aporta.
+3. Escríbelo entre una línea que diga exactamente «${CV_START}» y otra que diga «${CV_END}», sin comentarios tuyos dentro.
+4. Después de esas marcas, y en pocas líneas, dame la lista de todo lo que has añadido que no estaba en mi CV original y los requisitos que sigo sin cumplir.`
+    : `1. Hazme primero, en un solo mensaje, las preguntas imprescindibles (ocho como máximo): dónde he usado lo que te digo que tengo${pending.length ? ', si tengo de verdad lo que está sin confirmar' : ''}, y los datos que necesites para convertir mis tareas en dos o tres logros medibles por puesto.
+2. Espera mis respuestas. No reescribas nada antes.
+3. Con lo que te responda, reescribe el CV completo en texto plano: pon primero y con más detalle lo que más pesa en esta oferta, y resume o quita lo que no aporta. Escríbelo entre una línea que diga exactamente «${CV_START}» y otra que diga «${CV_END}», sin comentarios tuyos dentro.
+4. Después de esas marcas, entrega también: una tabla «requisito de la oferta → frase del CV que lo cubre», la lista de todo lo que has añadido que no estaba en mi CV original, y los requisitos que sigo sin cumplir con una sugerencia honesta de cómo abordarlos en la carta o en la entrevista.`;
+
   prompts.push({
     id: 'full',
     title: 'Adaptar el CV completo a esta oferta',
-    why: 'Un único prompt con todo el diagnóstico. Empieza por aquí.',
+    why: direct ? 'Un único mensaje con todo el diagnóstico. La IA devuelve el CV sin hacer preguntas.' : 'Un único mensaje con todo el diagnóstico. La IA pregunta antes de escribir.',
     text: `${ROLE}
 
 Tu trabajo principal es destacar y ordenar lo que ya tengo y es relevante para esta oferta, no añadir cosas nuevas.
@@ -105,14 +138,11 @@ Un analizador automático ha comparado mi CV con la oferta. Tómalo como punto d
 ${findings.length ? findings.join('\n\n') : 'No ha detectado carencias importantes; busca solo mejoras de redacción.'}
 
 ## Cómo quiero que trabajes
-1. Hazme primero, en un solo mensaje, las preguntas imprescindibles (ocho como máximo): dónde he usado lo que te digo que tengo${pending.length ? ', si tengo de verdad lo que está sin confirmar' : ''}, y los datos que necesites para convertir mis tareas en dos o tres logros medibles por puesto.
-2. Espera mis respuestas. No reescribas nada antes.
-3. Con lo que te responda, reescribe el CV completo en texto plano: pon primero y con más detalle lo que más pesa en esta oferta, y resume o quita lo que no aporta. Escríbelo entre una línea que diga exactamente «${CV_START}» y otra que diga «${CV_END}», sin comentarios tuyos dentro.
-4. Después de esas marcas, entrega también: una tabla «requisito de la oferta → frase del CV que lo cubre», la lista de todo lo que has añadido que no estaba en mi CV original, y los requisitos que sigo sin cumplir con una sugerencia honesta de cómo abordarlos en la carta o en la entrevista.
+${fullSteps}
 
 ${RULES}
 
-${data}`,
+${data}${closing('el CV completo entre las dos marcas')}`,
   });
 
   // 2. Lo que tengo y mi CV no dice
@@ -127,14 +157,17 @@ ${data}`,
 ${truth.join('\n\n')}
 
 ## Cómo quiero que trabajes
-1. Pregúntame, en un solo mensaje, por cada cosa que digo tener${pending.length ? ' o que está sin confirmar' : ''}: en qué puesto la usé y para qué.
-2. Con mis respuestas, dame la frase exacta de mi CV que cambiarías y tu propuesta, usando el término de la oferta.
+${direct
+    ? `1. ${NO_QUESTIONS}
+2. Para cada cosa que digo tener, dame la frase exacta de mi CV que cambiarías y tu propuesta, usando el término de la oferta.`
+    : `1. Pregúntame, en un solo mensaje, por cada cosa que digo tener${pending.length ? ' o que está sin confirmar' : ''}: en qué puesto la usé y para qué.
+2. Con mis respuestas, dame la frase exacta de mi CV que cambiarías y tu propuesta, usando el término de la oferta.`}
 3. Lo que solo tengo a nivel básico o por formación, dilo así en la frase («conocimientos básicos de…», «formación en…»).
 4. Lo que no tengo, no lo incluyas. Dime cuánto pesa en esta oferta y si hay algo que sí tengo y que lo compense.
 
 ${RULES}
 
-${data}`,
+${data}${closing('las frases propuestas')}`,
     });
   }
 
@@ -149,11 +182,14 @@ ${data}`,
 En mi CV estas habilidades solo aparecen dentro de una lista, sin que se vea dónde las apliqué:
 ${list(listOnly.map((k) => k.label))}
 
-Pregúntame, en un solo mensaje, en qué puesto usé cada una y qué conseguí con ella. Después reescribe una viñeta de ese puesto para que la habilidad aparezca dentro de un logro concreto. Mantén también la lista de habilidades.
+${direct
+    ? `${NO_QUESTIONS}
+Para cada una, busca en mi experiencia el puesto donde más claramente encaja y reescribe una viñeta de ese puesto para que la habilidad aparezca dentro de un logro concreto. Si no encaja con claridad en ninguno, dímelo en lugar de forzarlo.`
+    : 'Pregúntame, en un solo mensaje, en qué puesto usé cada una y qué conseguí con ella. Después reescribe una viñeta de ese puesto para que la habilidad aparezca dentro de un logro concreto.'} Mantén también la lista de habilidades.
 
 ${RULES}
 
-${data}`,
+${data}${closing('las viñetas reescritas')}`,
     });
   }
 
@@ -169,14 +205,18 @@ ${data}`,
 Mis frases de experiencia describen tareas pero casi no incluyen resultados medibles.
 ${samples}
 ## Cómo quiero que trabajes
-1. Recorre mi experiencia puesto por puesto y pregúntame, en un solo mensaje, los datos que necesites: volumen, frecuencia, tiempo ahorrado, porcentaje de mejora, dinero, número de usuarios o tamaño del equipo.
+${direct
+    ? `1. ${NO_QUESTIONS}
+2. Reescribe cada viñeta de mi experiencia así: verbo de acción + qué hice + con qué herramienta + resultado medible. Dos líneas como máximo. Donde iría la cifra, deja el hueco diciendo qué dato pondrías: volumen, frecuencia, tiempo ahorrado, porcentaje de mejora, dinero, número de usuarios o tamaño del equipo.
+3. No pongas ninguna cifra que no esté ya en mi CV.`
+    : `1. Recorre mi experiencia puesto por puesto y pregúntame, en un solo mensaje, los datos que necesites: volumen, frecuencia, tiempo ahorrado, porcentaje de mejora, dinero, número de usuarios o tamaño del equipo.
 2. Con mis respuestas, reescribe cada viñeta así: verbo de acción + qué hice + con qué herramienta + resultado medible. Dos líneas como máximo.
-3. Si no tengo una cifra exacta, propón una estimación prudente y márcala para que yo la confirme.
+3. Si no tengo una cifra exacta, propón una estimación prudente y márcala para que yo la confirme.`}
 4. Deja entre tres y cinco viñetas por puesto, con las más relevantes para esta oferta primero.
 
 ${RULES}
 
-${data}`,
+${data}${closing('las viñetas reescritas')}`,
     });
   }
 
@@ -194,11 +234,11 @@ Revisa la redacción de mi experiencia profesional sin cambiar los hechos:
 - Empieza cada viñeta por un verbo de acción en pasado («Desarrollé», «Reduje», «Coordiné»). Elimina arranques como «Responsable de» o «Encargado de».
 - Divide las frases de más de dos líneas.
 ${(ex.cliches || []).length ? `- Sustituye estos adjetivos genéricos por un hecho que los demuestre, o elimínalos: ${ex.cliches.join(', ')}.\n` : ''}${samples.length ? `\nFrases a revisar primero:\n${list(samples)}\n` : ''}
-Devuélveme cada frase original junto a tu propuesta para que pueda compararlas.
+${direct ? 'No me hagas preguntas. ' : ''}Devuélveme cada frase original junto a tu propuesta para que pueda compararlas.
 
 ${RULES}
 
-${data}`,
+${data}${closing('las frases propuestas')}`,
     });
   }
 
@@ -211,14 +251,14 @@ ${data}`,
       text: `${ROLE}
 
 Escribe un perfil profesional de tres o cuatro líneas para encabezar mi CV, orientado al puesto «${ctx.title}».
-- Si mi experiencia lo justifica, incluye el título del puesto tal como aparece en la oferta. Si no, usa el título real más cercano que yo haya tenido y pregúntame antes.
-- Menciona mis años de experiencia, mis dos o tres puntos fuertes más relevantes para esta oferta y un logro concreto.
+- Si mi experiencia lo justifica, incluye el título del puesto tal como aparece en la oferta. Si no, usa el título real más cercano que yo haya tenido${direct ? '' : ' y pregúntame antes'}.
+- Menciona mis años de experiencia, mis dos o tres puntos fuertes más relevantes para esta oferta y un logro concreto que ya esté en mi CV.
 - Nada de adjetivos genéricos.
-Dame tres versiones para elegir.
+${direct ? 'No me hagas preguntas. ' : ''}Dame tres versiones para elegir.
 
 ${RULES}
 
-${data}`,
+${data}${closing('las tres versiones del perfil')}`,
     });
   }
 
@@ -226,7 +266,7 @@ ${data}`,
   const skip = new Set(ignored);
   const covered = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral && k.found).sort((a, b) => b.weight - a.weight).slice(0, 8).map((k) => k.label);
   const gaps = [...lack, ...pending].slice(0, 10).map(factLine);
-  const extra = [...have, ...partial].slice(0, 8).map(factLine);
+  const extra = [...have, ...partial].slice(0, 8).map(owned);
   const picture = `${covered.length ? `Lo que un analizador ve que sí cumplo:\n${list(covered)}` : 'Un analizador no ha encontrado requisitos de la oferta en mi CV.'}
 
 ${extra.length ? `Lo que también tengo aunque mi CV todavía no lo diga:\n${list(extra)}\n\n` : ''}${gaps.length ? `Lo que no cumplo o mi CV no refleja:\n${list(gaps)}` : 'No ha detectado requisitos sin cubrir.'}`;
@@ -241,8 +281,10 @@ ${extra.length ? `Lo que también tengo aunque mi CV todavía no lo diga:\n${lis
 ${picture}
 
 ## Cómo quiero que trabajes
-1. Antes de escribir, pregúntame en un solo mensaje: por qué me interesan este puesto y esta empresa, y de qué logro relacionado con la oferta estoy más satisfecho.
-2. Con mis respuestas, escribe la carta: entre 200 y 280 palabras, en tres o cuatro párrafos.
+${direct
+    ? '1. No me hagas preguntas: escribe la carta directamente. Para lo que solo yo sé, deja un hueco así: [DATO: por qué me interesa esta empresa].'
+    : '1. Antes de escribir, pregúntame en un solo mensaje: por qué me interesan este puesto y esta empresa, y de qué logro relacionado con la oferta estoy más satisfecho.'}
+2. ${direct ? 'Escribe' : 'Con mis respuestas, escribe'} la carta: entre 200 y 280 palabras, en tres o cuatro párrafos.
    - Empieza por el puesto y un motivo concreto, no por una fórmula de cortesía.
    - En el centro, dos o tres requisitos de la oferta que cumplo, cada uno con un hecho o una cifra de mi CV.
    - Si me falta un requisito importante, dilo en una frase y añade qué tengo que lo compensa o cómo lo estoy adquiriendo. No lo escondas ni lo inventes.
@@ -250,12 +292,12 @@ ${picture}
 3. Dame además una versión de cuatro o cinco líneas para el campo de texto de un formulario o un mensaje de LinkedIn.
 
 ## Reglas
-- No inventes experiencia, cifras, títulos ni motivos. Si te falta un dato, pregúntamelo.
+- No inventes experiencia, cifras, títulos ni motivos. ${direct ? 'Si te falta un dato, deja un hueco [DATO: qué falta].' : 'Si te falta un dato, pregúntamelo.'}
 - Nada de fórmulas hechas («me dirijo a ustedes», «soy una persona proactiva y dinámica»).
 - No repitas el CV: la carta explica por qué encajo, no enumera todo lo que he hecho.
 - Escribe en el idioma de la oferta.
 
-${data}`,
+${data}${closing('la carta')}`,
   });
 
   prompts.push({
@@ -272,14 +314,14 @@ ${picture}
 2. Para cada una, propón un esquema de respuesta con el método STAR (situación, tarea, acción, resultado) usando solo hechos de mi CV. Marca con [DATO] lo que tenga que completar yo.
 3. Para cada requisito que no cumplo, escribe una respuesta honesta de tres frases: qué sé de verdad, qué tengo que se le parece y cómo pienso cubrirlo.
 4. Sugiere cinco preguntas que puedo hacer yo al final y que demuestren que he leído la oferta.
-5. Después hazme un simulacro: pregúntame de una en una, espera mi respuesta y dime qué mejorarías antes de pasar a la siguiente.
+5. ${direct ? 'No me hagas preguntas ahora: entrégalo todo de una vez. Al final, ofréceme hacer un simulacro si te lo pido: tú preguntas de una en una y me dices qué mejorar.' : 'Después hazme un simulacro: pregúntame de una en una, espera mi respuesta y dime qué mejorarías antes de pasar a la siguiente.'}
 
 ## Reglas
-- No inventes experiencia ni cifras: si falta un dato, pregúntamelo.
+- No inventes experiencia ni cifras: ${direct ? 'si falta un dato, márcalo con [DATO]' : 'si falta un dato, pregúntamelo'}.
 - Respuestas pensadas para decir en voz alta, de menos de dos minutos cada una.
 - Trabaja en el idioma de la oferta.
 
-${data}`,
+${data}${closing('la preparación completa')}`,
   });
 
   const manual = report.leg.checks.filter((c) => c.status !== 'ok').map((c) => ({ title: c.title, detail: c.detail }));

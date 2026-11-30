@@ -6,7 +6,7 @@ import { analyze, annotateCv, computeScores, honestPlan, isFactGap, needsContext
 import { compareReports } from './compare.js';
 import { buildPrompts } from './prompts.js';
 import { extractFile } from './extract.js';
-import { cleanAiText } from './aitext.js';
+import { cleanAiText, findBlanks, BLANK_EXAMPLE } from './aitext.js';
 import { guessTitle } from './title.js';
 import { indexCv, findNovelties } from './novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from './sample.js';
@@ -43,6 +43,9 @@ let view = { offerId: null, versionId: null };
 /** Texto del último CV analizado. Solo vive en memoria mientras la pestaña está abierta. */
 let session = { versionId: null, cvText: null };
 let includeText = true;
+/** Si el usuario prefiere que la IA le pregunte antes de escribir. Por defecto devuelve el CV sin preguntar. */
+let askFirst = false;
+let detailTimer = null;
 let saved = true;
 let currentPrompts = [];
 /** Lo que el usuario ha dicho tener de la oferta en pantalla ('yes', 'some' o 'no' por palabra clave). */
@@ -320,8 +323,10 @@ function guideFor(versionId) {
   return guides.get(versionId);
 }
 
+const DETAIL_HINT = { lang: 'Ej.: B2, título de la Escuela de Idiomas', exp: 'Ej.: 3 años en dos empresas', edu: 'Ej.: Grado en Química, 2018' };
+
 /** Las tres respuestas posibles a «¿lo tienes?». En idiomas, años y titulación solo cabe sí o no. */
-function askItem(k, answer) {
+function askItem(k, answer, detail) {
   const fact = k.type === 'lang' || k.type === 'exp' || k.type === 'edu';
   const options = fact
     ? [['yes', 'Sí', ', lo cumplo'], ['no', 'No', '']]
@@ -336,6 +341,8 @@ function askItem(k, answer) {
       <div class="ask-options" role="group" aria-label="¿Tienes de verdad ${esc(k.label)}?">
         ${options.map(([value, label, rest]) => `<button class="ans ans-${value}" type="button" aria-pressed="${answer === value}" data-action="answer" data-id="${esc(k.id)}" data-value="${value}">${label}<span class="ans-rest">${rest}</span></button>`).join('')}
       </div>
+      ${answer === 'yes' || answer === 'some' ? `<label class="ask-detail"><span>${fact ? 'Concrétalo si quieres (opcional)' : '¿Dónde o para qué? (opcional)'}</span>
+        <input type="text" maxlength="160" autocomplete="off" data-detail="${esc(k.id)}" value="${esc(detail || '')}" placeholder="${fact ? DETAIL_HINT[k.type] : answer === 'some' ? 'Ej.: curso de 40 horas en 2023' : 'Ej.: en mi puesto de 2021 a 2023, para los informes mensuales'}"></label>` : ''}
     </li>`;
 }
 
@@ -379,13 +386,48 @@ function noveltyBlock(novelty, answers, limit = 12) {
   };
 }
 
+/** Casilla para volver al modo en que la IA pregunta antes de escribir. */
+function askFirstToggle() {
+  return `<label class="toggle toggle-soft"><input type="checkbox" data-setting="ask-first" ${askFirst ? 'checked' : ''}>
+    <span>Prefiero que la IA me haga preguntas antes de escribir</span></label>`;
+}
+
+/** Aviso de los huecos que la IA ha dejado para que los complete la persona. */
+function blanksBlock(blanks, limit = 8) {
+  if (!blanks.length) return '';
+  return `
+    <div class="blanks">
+      <h4>${blanks.length === 1 ? 'Hay 1 hueco por rellenar' : `Hay ${blanks.length} huecos por rellenar`}</h4>
+      <p class="hint">La IA no tenía ese dato y no se lo ha inventado. Escribe el dato real en su lugar o borra el hueco: no envíes el CV con corchetes.</p>
+      <ul>${blanks.slice(0, limit).map((b) => `<li><span class="blank-chip">${esc(b.text)}</span></li>`).join('')}</ul>
+      ${blanks.length > limit ? `<p class="hint">Y ${blanks.length - limit} más.</p>` : ''}
+    </div>`;
+}
+
+/** Paso de la descarga. Se repinta solo cuando cambia el texto del editor. */
+function wordStep(version, g, answers) {
+  const text = draftFor(version).text;
+  const hasDraft = Boolean(text.trim());
+  const blanks = findBlanks(text);
+  const news = g.ai ? noveltyBlock(g.ai.novelty, answers).count : 0;
+  return `
+        <h3>Descarga tu CV nuevo</h3>
+        <p>En Word, con una sola columna y sin tablas, que es lo que mejor leen los sistemas de selección. Ábrelo con Word o Google Docs, repásalo y ponlo a tu gusto.</p>
+        ${blanks.length ? `<p class="blank-warn"><strong>${blanks.length === 1 ? 'Queda 1 hueco sin rellenar' : `Quedan ${blanks.length} huecos sin rellenar`}</strong> (${esc(blanks.slice(0, 3).map((b) => b.text).join(' · '))}${blanks.length > 3 ? '…' : ''}). ${blanks.length === 1 ? 'Complétalo' : 'Complétalos'} antes de descargar.</p>
+        <div class="guide-actions"><button class="btn solid" type="button" data-action="guide-edit">Rellenar los huecos</button>
+          <button class="btn" type="button" data-action="guide-docx">Descargar igualmente</button></div>`
+    : `<div class="guide-actions"><button class="btn solid" type="button" data-action="guide-docx" ${hasDraft ? '' : 'disabled'}>Descargar en Word</button></div>`}
+        ${news ? `<p class="hint"><strong>Antes de descargarlo,</strong> repasa ${news === 1 ? 'el dato nuevo' : `los ${news} datos nuevos`} del paso anterior.</p>` : ''}
+        ${g.downloaded ? `<p class="hint">Descargado como «${esc(g.downloaded)}». Lo tienes en tu carpeta de Descargas.</p>` : hasDraft && !g.ai ? '<p class="hint">Si lo descargas ahora, será tu CV actual pasado a limpio. Con el paso anterior hecho, será el nuevo.</p>' : ''}`;
+}
+
 /** El camino completo, en orden y con un botón por paso, para quien no quiera explorar las pestañas. */
 function guidePanel(offer, version, built) {
   const g = guideFor(version.id);
   const answers = offer.answers || {};
   const plan = honestPlan(version, offer.ignored, answers);
   const asked = [...plan.have, ...plan.partial, ...plan.lack, ...plan.pending].sort((x, y) => y.weight - x.weight);
-  const hasDraft = Boolean(draftFor(version).text.trim());
+  const details = offer.details || {};
   const chips = (labels, cls) => `<ul class="kws">${labels.map((l) => `<li class="kw ${cls}"><span class="kw-label">${esc(l)}</span></li>`).join('')}</ul>`;
   const names = (list) => list.map((k) => k.label).join(', ');
 
@@ -419,6 +461,7 @@ function guidePanel(offer, version, built) {
         ${invented.length ? `<p class="lie-alert"><strong>Ojo: aparece algo que marcaste que no tienes.</strong> ${esc(names(invented))}. Quítalo del CV, o corrige tu respuesta en el paso 1 si en realidad sí lo tienes. Sin eso, la nota sería un ${honest}.</p>` : ''}
         ${gained.length ? `<h4>Ahora aparecen</h4>${chips(gained, 'has')}` : ''}
         ${still.length ? `<h4>Tienes y siguen sin aparecer</h4>${chips(still.map((k) => k.label), 'miss')}<p class="hint">Díselo a tu IA para que los añada.</p>` : ''}
+        ${blanksBlock(findBlanks(g.ai.text))}
         ${noveltyBlock(g.ai.novelty, answers).html}
         ${g.ai.usedMarkers ? '' : '<p class="hint">He usado todo el texto que has pegado. Si incluía explicaciones de la IA además del CV, puede que la nota salga algo más alta de la cuenta.</p>'}
         <p class="hint"><strong>Antes de seguir, léelo entero.</strong> Si hay que quitar o corregir algo, puedes hacerlo aquí mismo: <button class="btn link" type="button" data-action="guide-edit">ver el texto y retocarlo</button></p>
@@ -433,19 +476,21 @@ function guidePanel(offer, version, built) {
       <li class="guide-step${asked.length && plan.pending.length ? '' : ' is-done'}" id="guide-ask">
         <h3>Marca lo que tienes de verdad</h3>
         ${asked.length ? `<p>Esto pide la oferta y tu CV no lo menciona. Dinos si lo tienes: solo se añadirá lo que marques, y con el nivel que digas. «Algo» significa nivel básico o solo formación.</p>
-        <ul class="asks">${asked.map((k) => askItem(k, answers[k.id])).join('')}</ul>` : ''}
+        <ul class="asks">${asked.map((k) => askItem(k, answers[k.id], details[k.id])).join('')}</ul>
+        ${own ? '<p class="hint">Cuanto más concretes dónde lo has usado, menos huecos dejará la IA. Lo que escribas se guarda solo en este navegador.</p>' : ''}` : ''}
         ${verdict}
       </li>
       <li class="guide-step${g.copied ? ' is-done' : ''}">
         <h3>Pide ayuda a una IA</h3>
-        <p>Hemos escrito por ti el mensaje que hay que enviarle${built.hasText ? ': lleva tu CV, la oferta y lo que has marcado en el paso anterior' : ''}. Cópialo, abre una IA de chat, pégalo y envíalo. Te hará unas preguntas: respóndelas con la verdad.</p>
+        <p>Hemos escrito por ti el mensaje que hay que enviarle${built.hasText ? ': lleva tu CV, la oferta y lo que has marcado en el paso anterior' : ''}. Cópialo, abre una IA de chat, pégalo y envíalo. ${askFirst ? 'Te hará unas preguntas: respóndelas con la verdad.' : `<strong>Te devolverá el CV directamente, sin hacerte preguntas.</strong> Donde le falte un dato dejará un hueco como <span class="blank-chip">${esc(BLANK_EXAMPLE)}</span> para que lo completes tú.`}</p>
         ${built.hasText ? '' : '<p class="hint">El texto de tu CV no se guarda, así que en esta versión el mensaje lleva un hueco al final para que lo pegues tú.</p>'}
-        ${plan.pending.length ? `<p class="hint">Como te ${plan.pending.length === 1 ? 'queda 1 cosa' : `quedan ${plan.pending.length} cosas`} sin responder en el paso 1, la IA te preguntará por ${plan.pending.length === 1 ? 'ella' : 'ellas'} antes de añadir nada.</p>` : ''}
+        ${plan.pending.length ? `<p class="hint">Te ${plan.pending.length === 1 ? 'queda 1 cosa' : `quedan ${plan.pending.length} cosas`} sin responder en el paso 1: ${askFirst ? `la IA te preguntará por ${plan.pending.length === 1 ? 'ella' : 'ellas'} antes de añadir nada` : `la IA no ${plan.pending.length === 1 ? 'la' : 'las'} añadirá. Si tienes alguna, márcala antes de copiar`}.</p>` : ''}
         <div class="guide-actions">
           <button class="btn solid" type="button" data-action="guide-copy">${g.copied ? 'Copiado ✓' : 'Copiar el mensaje'}</button>
           <span class="guide-open">y ábrela: <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a><a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a><a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a></span>
         </div>
         <p class="hint" id="guide-copied" ${g.copied ? '' : 'hidden'}>Mensaje copiado. En la IA, toca el recuadro de escribir, elige «Pegar» y envía.</p>
+        ${askFirstToggle()}
         <p class="hint">¿Nunca has usado una? Las tres tienen versión gratuita y funcionan igual: un recuadro donde se escribe y un botón de enviar.</p>
       </li>
       <li class="guide-step${g.ai ? ' is-done' : ''}" id="guide-paste">
@@ -457,13 +502,7 @@ function guidePanel(offer, version, built) {
         <div class="guide-actions"><button class="btn solid" type="button" data-action="ai-check">Ver qué nota tendría</button></div>
         ${result}
       </li>
-      <li class="guide-step${g.downloaded ? ' is-done' : ''}" id="guide-word">
-        <h3>Descarga tu CV nuevo</h3>
-        <p>En Word, con una sola columna y sin tablas, que es lo que mejor leen los sistemas de selección. Ábrelo con Word o Google Docs, repásalo y ponlo a tu gusto.</p>
-        <div class="guide-actions"><button class="btn solid" type="button" data-action="guide-docx" ${hasDraft ? '' : 'disabled'}>Descargar en Word</button></div>
-        ${g.ai && noveltyBlock(g.ai.novelty, answers).count ? `<p class="hint"><strong>Antes de descargarlo,</strong> repasa ${noveltyBlock(g.ai.novelty, answers).count === 1 ? 'el dato nuevo' : `los ${noveltyBlock(g.ai.novelty, answers).count} datos nuevos`} del paso anterior.</p>` : ''}
-        ${g.downloaded ? `<p class="hint">Descargado como «${esc(g.downloaded)}». Lo tienes en tu carpeta de Descargas.</p>` : hasDraft && !g.ai ? '<p class="hint">Si lo descargas ahora, será tu CV actual pasado a limpio. Con el paso anterior hecho, será el nuevo.</p>' : ''}
-      </li>
+      <li class="guide-step${g.downloaded ? ' is-done' : ''}" id="guide-word">${wordStep(version, g, answers)}</li>
       <li class="guide-step">
         <h3>Súbelo para confirmar</h3>
         <p>Cuando lo tengas listo, súbelo con esta misma oferta y verás cuánto has mejorado respecto a hoy.</p>
@@ -612,7 +651,7 @@ function cvPanel(version) {
     <div class="cv-layout" aria-live="off">
       <div class="cv-main">
         <p class="cv-structure" id="cv-structure"></p>
-        <p class="cv-legend"><span class="lg lg-k">palabra clave de la oferta</span><span class="lg lg-c">adjetivo genérico</span><span class="lg lg-w">frase mejorable</span><span class="lg lg-h">sección reconocida</span></p>
+        <p class="cv-legend"><span class="lg lg-k">palabra clave de la oferta</span><span class="lg lg-c">adjetivo genérico</span><span class="lg lg-b">hueco por rellenar</span><span class="lg lg-w">frase mejorable</span><span class="lg lg-h">sección reconocida</span></p>
         <div class="cv-editor">
           <div class="cv-backdrop" id="cv-backdrop" aria-hidden="true"></div>
           <textarea class="cv-text" id="cv-text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Texto de tu CV. Puedes editarlo para probar cambios."
@@ -635,7 +674,7 @@ function cvLineHtml(line) {
   let html = '';
   let pos = 0;
   for (const s of line.spans) {
-    html += esc(line.text.slice(pos, s.start)) + `<mark class="${s.kind === 'kw' ? 'k' : 'c'}">${esc(line.text.slice(s.start, s.end))}</mark>`;
+    html += esc(line.text.slice(pos, s.start)) + `<mark class="${s.kind === 'kw' ? 'k' : s.kind === 'blank' ? 'b' : 'c'}">${esc(line.text.slice(s.start, s.end))}</mark>`;
     pos = s.end;
   }
   html += esc(line.text.slice(pos));
@@ -711,6 +750,10 @@ function refreshCv() {
     </dl>
     ${cmp && cmp.gained.length ? `<h4>Ahora aparecen</h4>${chips(cmp.gained, 'has')}` : ''}
     ${cmp && cmp.lost.length ? `<h4>Han dejado de aparecer</h4>${chips(cmp.lost, 'miss')}` : ''}
+    ${notes.blanks.length ? `<div class="blanks"><h4>${notes.blanks.length === 1 ? '1 hueco por rellenar' : `${notes.blanks.length} huecos por rellenar`}</h4>
+      <p class="hint">Escribe el dato real en su lugar o bórralo.</p>
+      <ul class="live-weak">${notes.blanks.slice(0, 8).map((b) => `
+        <li><button type="button" data-action="cv-jump" data-from="${b.line}" data-to="${b.line}" data-start="${b.start}" data-end="${b.end}"><span class="weak-text">${esc(b.text)}</span></button></li>`).join('')}</ul></div>` : ''}
     ${edited ? noveltyBlock(noveltiesOf(draft, lines, dictLoaded), answers, 5).html : ''}
     ${invented.length ? `<p class="lie-alert"><strong>Aparece algo que marcaste que no tienes:</strong> ${esc(invented.map((k) => k.label).join(', '))}. Quítalo, o corrige tu respuesta en la guía si sí lo tienes.</p>` : ''}
     ${missing.length ? `<h4>Faltan por reflejar</h4>${chips(missing.slice(0, 12).map((k) => k.label), 'miss')}<p class="hint">Añade solo lo que tengas de verdad.</p>` : '<h4>No falta nada de lo que tienes</h4>'}
@@ -726,6 +769,8 @@ function refreshCv() {
       <button class="btn small" type="button" data-action="cv-clear">Vaciar para pegar otro</button>
     </div>
     <p class="hint">Esto es un banco de pruebas: tu archivo no cambia y lo que escribas aquí no se guarda. Cuando te convenza, lleva los cambios a tu documento y súbelo como nueva versión.</p>`;
+  const word = $('guide-word');
+  if (word) word.innerHTML = wordStep(version, guideFor(version.id), answers);
 }
 
 function checksColumn(title, score, checks) {
@@ -762,6 +807,8 @@ function getPrompts(offer, version) {
     jdText: includeText ? offer.jdText : null,
     cvText: includeText && hasText ? session.cvText : null,
     answers: offer.answers || {},
+    details: offer.details || {},
+    direct: !askFirst,
   });
   return { ...built, hasText };
 }
@@ -778,12 +825,13 @@ function promptHtml(p, i) {
 function promptsPanel({ prompts, manual, hasText }) {
   currentPrompts = prompts;
   return `
-    <p class="panel-intro">Mensajes ya escritos (lo que se suele llamar «prompts») para pegar en ChatGPT, Claude, Gemini o la IA que uses. Parten de lo que se ha detectado en tu CV y le piden que te pregunte antes de inventar nada. El primero es el mismo de la guía de arriba.</p>
+    <p class="panel-intro">Mensajes ya escritos (lo que se suele llamar «prompts») para pegar en ChatGPT, Claude, Gemini o la IA que uses. Parten de lo que se ha detectado en tu CV y ${askFirst ? 'le piden que te pregunte antes de inventar nada' : 'le piden que responda sin hacerte preguntas y que deje un hueco donde le falte un dato, en lugar de inventarlo'}. El primero es el mismo de la guía de arriba.</p>
+    ${askFirstToggle()}
     <label class="toggle"><input type="checkbox" id="include-text" ${includeText ? 'checked' : ''}>
       <span>Incluir el texto de la oferta y de mi CV dentro del prompt</span></label>
     ${includeText && !hasText ? '<p class="hint">El texto de tu CV no se guarda, así que en esta versión los prompts llevan un hueco para que lo pegues tú.</p>' : ''}
     ${prompts.map((p, i) => (p.group === 'after' ? '' : promptHtml(p, i))).join('')}
-    <p class="hint">Cuando tu IA te devuelva el CV, pégalo en el paso 2 de la guía de arriba para ver su nota.</p>
+    <p class="hint">Cuando tu IA te devuelva el CV, pégalo en el paso 3 de la guía de arriba para ver su nota.</p>
     <div class="after-cv">
       <h3>Cuando ya tengas el CV</h3>
       <p class="hint">Dos prompts más para el resto de la candidatura.</p>
@@ -845,6 +893,7 @@ function renderResults() {
   const scores = computeScores(version, offer.ignored);
   const cmp = index > 0 ? compareReports(offer.versions[index - 1], version, offer.ignored) : null;
   if (!offer.answers) offer.answers = {};
+  if (!offer.details) offer.details = {};
   currentAnswers = offer.answers;
   const built = getPrompts(offer, version);
   currentPrompts = built.prompts;
@@ -899,6 +948,13 @@ async function copyText(text) {
   }
 }
 
+/** Los mensajes con lo último que se ha respondido y escrito, aunque la página no se haya repintado. */
+function freshPrompts(offer) {
+  const version = offer.versions.find((v) => v.id === view.versionId);
+  if (version) currentPrompts = getPrompts(offer, version).prompts;
+  return currentPrompts;
+}
+
 async function onResultsClick(event) {
   const target = event.target.closest('[data-action]');
   if (!target) return;
@@ -908,6 +964,7 @@ async function onResultsClick(event) {
 
   if (action === 'copy') {
     event.preventDefault();
+    freshPrompts(offer);
     const ok = await copyText(currentPrompts[Number(target.dataset.index)].text);
     target.textContent = ok ? 'Copiado ✓' : 'No se pudo copiar';
     setTimeout(() => { target.textContent = 'Copiar'; }, 1800);
@@ -918,8 +975,10 @@ async function onResultsClick(event) {
     const lines = area.value.split('\n');
     const from = Number(target.dataset.from);
     const to = Number(target.dataset.to);
-    const start = lines.slice(0, from).reduce((acc, l) => acc + l.length + 1, 0);
-    const end = lines.slice(0, to + 1).reduce((acc, l) => acc + l.length + 1, 0) - 1;
+    const lineStart = lines.slice(0, from).reduce((acc, l) => acc + l.length + 1, 0);
+    const exact = target.dataset.start !== undefined;
+    const start = exact ? lineStart + Number(target.dataset.start) : lineStart;
+    const end = exact ? lineStart + Number(target.dataset.end) : lines.slice(0, to + 1).reduce((acc, l) => acc + l.length + 1, 0) - 1;
     area.focus({ preventScroll: true });
     area.setSelectionRange(start, end);
     const row = $('cv-backdrop').children[from];
@@ -969,6 +1028,7 @@ async function onResultsClick(event) {
     return;
   }
   if (action === 'guide-copy') {
+    freshPrompts(offer);
     const ok = await copyText(currentPrompts[0].text);
     guideFor(view.versionId).copied = ok;
     target.textContent = ok ? 'Copiado ✓' : 'No se pudo copiar';
@@ -993,6 +1053,7 @@ async function onResultsClick(event) {
     const draft = draftFor(version);
     draft.text = text;
     guideFor(version.id).ai = {
+      text,
       novelty: noveltiesOf(draft, text.split('\n'), dict),
       total: computeScores(report, offer.ignored).total,
       base: computeScores(version, offer.ignored).total,
@@ -1006,7 +1067,8 @@ async function onResultsClick(event) {
     return;
   }
   if (action === 'guide-edit') {
-    cvNotice = 'Este es el CV que te ha devuelto tu IA. Puedes retocarlo aquí antes de descargarlo. Revisa que no haya inventado nada.';
+    const holes = findBlanks(draftFor(offer.versions.find((v) => v.id === view.versionId)).text).length;
+    cvNotice = `Este es el CV que te ha devuelto tu IA. Puedes retocarlo aquí antes de descargarlo. Revisa que no haya inventado nada.${holes ? ` Los huecos que ha dejado están marcados en amarillo con borde: toca cada uno en la lista de la derecha y escribe el dato real, o bórralo.` : ''}`;
     activeTab = 'cv';
     renderResults();
     $('tab-cv').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1188,6 +1250,25 @@ els.results.addEventListener('paste', (event) => {
   refreshCv();
 });
 els.results.addEventListener('input', (event) => {
+  if (event.target.dataset.detail) {
+    const offer = currentOffer();
+    if (!offer) return;
+    if (!offer.details) offer.details = {};
+    const value = event.target.value.slice(0, 160);
+    if (value.trim()) offer.details[event.target.dataset.detail] = value;
+    else delete offer.details[event.target.dataset.detail];
+    clearTimeout(detailTimer);
+    detailTimer = setTimeout(() => {
+      persist();
+      // Los mensajes de la pestaña se actualizan sin repintar, para no quitar el foco de donde se escribe.
+      const prompts = freshPrompts(offer);
+      els.results.querySelectorAll('.prompt').forEach((box) => {
+        const p = prompts[Number(box.querySelector('[data-action="copy"]').dataset.index)];
+        if (p) box.querySelector('pre').textContent = p.text;
+      });
+    }, 250);
+    return;
+  }
   if (event.target.id === 'ai-text') {
     aiPaste = event.target.value;
     $('ai-msg').hidden = true;
@@ -1200,6 +1281,14 @@ els.results.addEventListener('change', (event) => {
   if (event.target.id === 'include-text') {
     includeText = event.target.checked;
     renderResults();
+  }
+  if (event.target.dataset.setting === 'ask-first') {
+    askFirst = event.target.checked;
+    const top = event.target.getBoundingClientRect().top;
+    const inGuide = Boolean(event.target.closest('.guide'));
+    renderResults();
+    const again = els.results.querySelector(`${inGuide ? '.guide' : '#tabpanel'} [data-setting="ask-first"]`);
+    if (again) { window.scrollBy(0, again.getBoundingClientRect().top - top); again.focus({ preventScroll: true }); }
   }
 });
 els.exportBtn.addEventListener('click', exportData);

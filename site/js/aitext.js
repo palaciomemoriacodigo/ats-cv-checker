@@ -4,6 +4,12 @@
 export const CV_START = '=== CV ===';
 export const CV_END = '=== FIN DEL CV ===';
 
+/** Cómo se le pide a la IA que marque un dato que no tiene, en lugar de inventarlo o preguntarlo. */
+export const BLANK_EXAMPLE = '[DATO: qué falta]';
+
+// Cualquier texto corto entre corchetes: «[DATO: …]», pero también «[X %]» o «[nombre de la empresa]».
+const BLANK_RE = /\[(?!\d+\])[^\[\]\n]{1,90}\]/g;
+
 const MARKED_RE = /={2,}\s*CV\s*={2,}[^\n]*\n([\s\S]*?)\n[^\n=]*={2,}\s*FIN(?:\s+DEL)?\s+CV\s*={2,}/i;
 
 function cleanLine(raw) {
@@ -35,4 +41,18 @@ export function cleanAiText(input) {
   if (marked) text = marked[1];
   const cleaned = text.split('\n').map(cleanLine).filter((line) => line !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return { text: cleaned, usedMarkers: Boolean(marked) };
+}
+
+/**
+ * Huecos que la IA ha dejado para que los complete la persona.
+ * @param {string|string[]} input texto del CV o sus líneas
+ * @returns {{text: string, line: number, start: number, end: number}[]}
+ */
+export function findBlanks(input) {
+  const lines = Array.isArray(input) ? input : String(input || '').split('\n');
+  const blanks = [];
+  lines.forEach((text, line) => {
+    for (const m of text.matchAll(BLANK_RE)) blanks.push({ text: m[0], line, start: m.index, end: m.index + m[0].length });
+  });
+  return blanks;
 }
