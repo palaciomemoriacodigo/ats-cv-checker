@@ -267,22 +267,29 @@ function keywordsPanel(offer, version, scores) {
     return '<p class="meta">No he encontrado requisitos ni palabras clave en la oferta. Comprueba que has pegado el texto completo.</p>';
   }
 
-  const reqItems = requirements.map((r) => {
-    const items = r.kw.map((id) => byId.get(id)).filter(Boolean);
+  const requirementItem = (text, mode, items, isRequirement, hadKeywords = false) => {
     const status = requirementStatus(items);
     const notes = items.filter((k) => k.note).map((k) => `<p class="req-note">${esc(k.note)}</p>`).join('');
     return `
       <li class="req req-${status}">
-        <p class="req-head"><span class="req-flag">${REQ_LABEL[status]}</span>${r.mode === 'nice' ? '<span class="kw-tag">valorable</span>' : ''}</p>
-        <p class="req-text">${esc(r.text)}</p>
+        <p class="req-head"><span class="req-flag">${REQ_LABEL[status]}</span>${mode === 'nice' ? '<span class="kw-tag">valorable</span>' : ''}</p>
+        <p class="req-text">${esc(text)}</p>
         ${items.length ? `<ul class="kws">${items.map((k) => keywordChip(k, k.found ? listOnly(k) : '')).join('')}</ul>` : ''}
         ${notes}
-        ${status === 'manual' ? '<p class="req-note">No he reconocido aquí ninguna habilidad concreta. Compáralo tú con tu CV; el primer prompt le pide a tu IA que lo revise.</p>' : ''}
+        ${status === 'manual' && isRequirement ? `<p class="req-note">${hadKeywords && !items.length ? 'Has descartado lo que se reconoció en este requisito, así que ya no cuenta.' : 'No he reconocido aquí ninguna habilidad concreta. Compáralo tú con tu CV; el primer prompt le pide a tu IA que lo revise.'}</p>` : ''}
       </li>`;
-  });
+  };
+  const reqItems = requirements.map((r) => requirementItem(r.text, r.mode, r.kw.map((id) => byId.get(id)).filter(Boolean), true, r.kw.length > 0));
 
-  const otherMissing = missing.filter((k) => !inRequirement.has(k.id));
-  const otherFound = found.filter((k) => !inRequirement.has(k.id));
+  // El resto sale de la descripción del puesto: se agrupa por la frase de la oferta que lo menciona.
+  const others = [...missing, ...found].filter((k) => !inRequirement.has(k.id));
+  const bySentence = new Map();
+  const loose = [];
+  for (const k of others) {
+    if (!k.where) loose.push(k);
+    else bySentence.set(k.where, [...(bySentence.get(k.where) || []), k]);
+  }
+  const sentenceItems = [...bySentence].map(([text, items]) => requirementItem(text, 'normal', items, false));
   const counts = { ok: 0, part: 0, gap: 0, manual: 0 };
   requirements.forEach((r) => { counts[requirementStatus(r.kw.map((id) => byId.get(id)).filter(Boolean))]++; });
 
@@ -293,12 +300,38 @@ function keywordsPanel(offer, version, scores) {
     ${requirements.length ? `<div class="kw-group"><h3>Requisitos de la oferta</h3>
       <p class="hint">Si algo marcado no es un requisito real, pulsa × y dejará de contar.</p>
       <ul class="reqs">${reqItems.join('')}</ul></div>` : ''}
-    ${otherMissing.length || otherFound.length ? `<div class="kw-group"><h3>${requirements.length ? 'Otras palabras clave de la oferta' : 'Palabras clave de la oferta'}</h3>
-      <p class="hint">Salen de la descripción del puesto y sus funciones.${otherFound.some((k) => !k.inContext && needsContext(k)) ? ' «Solo en lista» significa que la mencionas, pero no dentro de una frase que explique dónde la usaste.' : ''}</p>
-      <ul class="kws">${otherMissing.map((k) => keywordChip(k, modeTag(k))).join('')}${otherFound.map((k) => keywordChip(k, listOnly(k))).join('')}</ul></div>` : ''}
+    ${sentenceItems.length ? `<div class="kw-group"><h3>${requirements.length ? 'En la descripción del puesto' : 'Lo que pide la oferta'}</h3>
+      <p class="hint">Frases de la oferta que mencionan algo concreto, fuera de la lista de requisitos.</p>
+      <ul class="reqs">${sentenceItems.join('')}</ul></div>` : ''}
+    ${loose.length ? `<div class="kw-group"><h3>${sentenceItems.length || requirements.length ? 'Otras palabras clave' : 'Palabras clave de la oferta'}</h3>
+      <ul class="kws">${loose.map((k) => keywordChip(k, k.found ? listOnly(k) : modeTag(k))).join('')}</ul></div>` : ''}
     ${skipped.length ? `<div class="kw-group"><h3>Descartadas</h3>
       <ul class="kws">${skipped.map((k) => `<li class="kw off"><span class="kw-label">${esc(k.label)}</span>
-        <button class="kw-x" type="button" data-action="restore" data-id="${esc(k.id)}" aria-label="Volver a contar: ${esc(k.label)}" title="Volver a contar">↺</button></li>`).join('')}</ul></div>` : ''}`;
+        <button class="kw-x" type="button" data-action="restore" data-id="${esc(k.id)}" aria-label="Volver a contar: ${esc(k.label)}" title="Volver a contar">↺</button></li>`).join('')}</ul></div>` : ''}
+    <p class="feedback">¿Ves algo mal leído en esta oferta? <a href="${esc(feedbackUrl(offer, version))}" target="_blank" rel="noopener">Avisa del error</a>. Se abre GitHub con el aviso ya escrito para que lo revises antes de enviarlo (hace falta una cuenta). El aviso es público y no incluye tu CV.</p>`;
+}
+
+/** Enlace a un aviso de GitHub ya rellenado con lo que se ha leído de la oferta (nunca del CV). */
+function feedbackUrl(offer, version) {
+  const cut = (text, n) => (text.length > n ? text.slice(0, n - 1) + '…' : text);
+  const byId = new Map(version.match.keywords.map((k) => [k.id, k]));
+  const dismissed = offer.ignored.map((id) => byId.get(id)).filter(Boolean);
+  const requirements = version.match.requirements || [];
+  const lines = [
+    '**Qué está mal** (cuéntalo con tus palabras):', '', '', '---',
+    'Lo que sigue lo ha rellenado la página. Revísalo antes de enviar: sale de la oferta, no de tu CV.', '',
+    `Puesto: ${offer.title}`, `Versión del motor: ${version.engine}`, '',
+  ];
+  if (dismissed.length) lines.push('Palabras que he descartado con ×:', ...dismissed.map((k) => `- ${k.label}${k.where ? ` — «${cut(k.where, 140)}»` : ''}`), '');
+  if (requirements.length) {
+    lines.push('Cómo se han leído los requisitos:');
+    for (const r of requirements.slice(0, 12)) {
+      const labels = r.kw.map((id) => byId.get(id)).filter(Boolean).map((k) => k.label);
+      lines.push(`- «${cut(r.text, 140)}» → ${labels.length ? labels.join(', ') : 'nada reconocido'}`);
+    }
+  }
+  const params = new URLSearchParams({ title: `Lectura de la oferta: ${cut(offer.title, 80)}`, body: cut(lines.join('\n'), 5000) });
+  return `https://github.com/palaciomemoriacodigo/ats-cv-checker/issues/new?${params}`;
 }
 
 // --- Tu CV por dentro ---------------------------------------------------------------------
@@ -427,12 +460,12 @@ function refreshCv() {
     ${cmp && cmp.gained.length ? `<h4>Ahora aparecen</h4>${chips(cmp.gained, 'has')}` : ''}
     ${cmp && cmp.lost.length ? `<h4>Han dejado de aparecer</h4>${chips(cmp.lost, 'miss')}` : ''}
     ${missing.length ? `<h4>Faltan por reflejar</h4>${chips(missing.slice(0, 12).map((k) => k.label), 'miss')}` : '<h4>No falta ningún requisito</h4>'}
-    ${notes.weak.length ? `<h4>Frases mejorables</h4>
+    ${notes.weak.length ? `<div class="live-weak-wrap"><h4>Frases mejorables</h4>
       <ul class="live-weak">${notes.weak.slice(0, 6).map((w) => `
         <li><button type="button" data-action="cv-jump" data-from="${w.lines[0]}" data-to="${w.lines[w.lines.length - 1]}">
           <span class="weak-text">${esc(w.text.length > 60 ? w.text.slice(0, 58) + '…' : w.text)}</span>
           <span class="weak-why">${esc(w.reasons.join(', '))}</span></button></li>`).join('')}</ul>
-      ${notes.weak.length > 6 ? `<p class="hint">Y ${notes.weak.length - 6} más, marcadas en naranja en el texto.</p>` : ''}` : ''}
+      ${notes.weak.length > 6 ? `<p class="hint">Y ${notes.weak.length - 6} más, marcadas en naranja en el texto.</p>` : ''}</div>` : ''}
     <div class="live-actions">
       <button class="btn small" type="button" data-action="cv-copy">Copiar texto</button>
       <button class="btn small" type="button" data-action="cv-reset" ${edited && draft.original ? '' : 'disabled'}>Deshacer cambios</button>
@@ -478,6 +511,15 @@ function getPrompts(offer, version) {
   return { ...built, hasText };
 }
 
+function promptHtml(p, i) {
+  return `
+      <details class="prompt"${i === 0 ? ' open' : ''}>
+        <summary><span class="prompt-title">${esc(p.title)}</span><span class="prompt-why">${esc(p.why)}</span>
+          <button class="btn small" type="button" data-action="copy" data-index="${i}">Copiar</button></summary>
+        <pre>${esc(p.text)}</pre>
+      </details>`;
+}
+
 function promptsPanel({ prompts, manual, hasText }) {
   currentPrompts = prompts;
   return `
@@ -485,12 +527,7 @@ function promptsPanel({ prompts, manual, hasText }) {
     <label class="toggle"><input type="checkbox" id="include-text" ${includeText ? 'checked' : ''}>
       <span>Incluir el texto de la oferta y de mi CV dentro del prompt</span></label>
     ${includeText && !hasText ? '<p class="hint">El texto de tu CV no se guarda, así que en esta versión los prompts llevan un hueco para que lo pegues tú.</p>' : ''}
-    ${prompts.map((p, i) => `
-      <details class="prompt"${i === 0 ? ' open' : ''}>
-        <summary><span class="prompt-title">${esc(p.title)}</span><span class="prompt-why">${esc(p.why)}</span>
-          <button class="btn small" type="button" data-action="copy" data-index="${i}">Copiar</button></summary>
-        <pre>${esc(p.text)}</pre>
-      </details>`).join('')}
+    ${prompts.map((p, i) => (p.group === 'after' ? '' : promptHtml(p, i))).join('')}
     <div class="ai-back">
       <h3>¿Ya tienes la respuesta de tu IA?</h3>
       <p>Pega aquí el CV completo que te ha devuelto y verás al momento qué nota tendría y qué le sigue faltando. No hace falta limpiarlo: se quitan los asteriscos y demás formato, y si viene entre las marcas «=== CV ===» se usa solo esa parte.</p>
@@ -498,6 +535,11 @@ function promptsPanel({ prompts, manual, hasText }) {
       <textarea id="ai-text" rows="6" placeholder="Pega aquí el CV que te ha devuelto tu IA">${esc(aiPaste)}</textarea>
       <p class="error" id="ai-msg" role="alert" hidden></p>
       <button class="btn" type="button" data-action="ai-check">Ver la nota de este CV</button>
+    </div>
+    <div class="after-cv">
+      <h3>Cuando ya tengas el CV</h3>
+      <p class="hint">Dos prompts más para el resto de la candidatura.</p>
+      ${prompts.map((p, i) => (p.group === 'after' ? promptHtml(p, i) : '')).join('')}
     </div>
     ${manual.length ? `<div class="manual"><h3>Lo que tienes que arreglar tú en el archivo</h3>
       <p class="hint">Son problemas de formato: una IA de chat no puede corregirlos por ti.</p>

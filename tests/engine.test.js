@@ -178,7 +178,7 @@ test('comparación entre versiones', () => {
 test('prompts: incluyen lo detectado y respetan las palabras descartadas', () => {
   const report = run('cv-flojo.txt');
   const { prompts, manual } = buildPrompts(report, [], { title, jdText, cvText: 'TEXTO DEL CV' });
-  assert.deepEqual(prompts.map((p) => p.id), ['full', 'missing', 'numbers', 'style', 'summary']);
+  assert.deepEqual(prompts.map((p) => p.id), ['full', 'missing', 'numbers', 'style', 'summary', 'cover', 'interview']);
   assert.ok(prompts[0].text.includes('Power BI (requisito)'));
   assert.ok(prompts[0].text.includes('No inventes'));
   assert.ok(prompts[0].text.includes('TEXTO DEL CV') && prompts[0].text.includes('TransNova'));
@@ -468,4 +468,23 @@ test('documento Word: es un ZIP válido con el texto dentro', () => {
   assert.ok(raw.includes('<w:pStyle w:val="Heading1"/>'));
   assert.ok(raw.includes('• Reduje un 8 % el coste con R&amp;D &lt;rápido&gt;.'));
   assert.equal(buildCvDocx(['']).fileName, 'CV adaptado.docx');
+});
+
+test('cada palabra clave recuerda la frase de la oferta que la pide', () => {
+  const report = healthReport(cvData);
+  const by = Object.fromEntries(report.match.keywords.map((k) => [k.label, k]));
+  assert.equal(by['NoSQL'].where, 'Conocimientos de SQL y NoSQL.');
+  assert.match(by['Bases de datos'].where, /mantener bases de datos/);
+  assert.ok(report.match.keywords.filter((k) => k.where).length >= report.match.keywords.length - 1);
+});
+
+test('carta y entrevista: parten de lo que se cumple y de lo que falta', () => {
+  const { prompts } = buildPrompts(healthReport(cvData), [], { title: 'Data analyst' });
+  const cover = prompts.find((p) => p.id === 'cover');
+  const interview = prompts.find((p) => p.id === 'interview');
+  assert.equal(cover.group, 'after');
+  assert.match(cover.text, /sí cumplo:[\s\S]*Python[\s\S]*no refleja:[\s\S]*MATLAB \(requisito\)[\s\S]*Inglés C1/);
+  assert.match(cover.text, /entre 200 y 280 palabras/);
+  assert.match(interview.text, /método STAR/);
+  assert.match(interview.text, /simulacro/);
 });

@@ -12,7 +12,7 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 2. Sube tu CV en PDF o DOCX.
 3. Revisa la nota, las palabras clave que faltan y las comprobaciones.
 4. En «Tu CV por dentro» verás el texto tal como lo lee la máquina, con las palabras clave subrayadas. Puedes escribir encima para probar cambios: la nota se recalcula al momento.
-5. Copia los prompts en ChatGPT, Claude, Gemini o la IA que uses, y corrige tú los problemas de formato.
+5. Copia los prompts en ChatGPT, Claude, Gemini o la IA que uses, y corrige tú los problemas de formato. Hay también prompts para la carta de presentación y para preparar la entrevista.
 6. Pega el CV que te devuelva la IA para ver qué nota tendría y qué le sigue faltando.
 7. Descárgalo en un Word de una columna, sin tablas ni imágenes, o lleva los cambios a tu propio documento.
 8. Vuelve a subir el CV con la misma oferta seleccionada para confirmar la nota y ver la evolución.
@@ -32,6 +32,8 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 - Los requisitos pesan más que lo «valorable». Cada palabra clave cuenta una sola vez: repetirla no sube la nota.
 - La nota es determinista: el mismo CV y la misma oferta dan siempre el mismo resultado.
 - «Por dónde empezar» ordena las acciones por los puntos que subiría la nota con cada una, y separa lo que no depende de la redacción (por ejemplo, un nivel de idioma que no se tiene).
+
+Si algo de una oferta se lee mal, el enlace «Avisa del error» de la pestaña de requisitos abre un aviso de GitHub ya rellenado con lo que se ha leído de la oferta (nunca del CV).
 
 Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fórmula, así que esta nota no es la de un sistema concreto.
 
