@@ -59,6 +59,7 @@ test('lectura de la oferta: requisitos, valorables y secciones que no cuentan', 
   assert.ok(!('Inteligencia artificial' in by), 'los beneficios de la empresa no son palabras clave');
   assert.ok(!keywords.some((k) => /transnova|madrid/i.test(k.label)), 'ni la descripción de la empresa');
   assert.ok(by['Amplitude'], 'detecta herramientas que no están en el diccionario');
+  assert.ok(!('Matemáticas' in by), 'una lista de titulaciones alternativas no son requisitos');
 });
 
 test('estructura del CV: secciones, contacto y frases', () => {
