@@ -5,15 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ATS CV Checker · Mide tu CV frente a una oferta</title>
   <meta name="description" content="Comprueba cómo leería un ATS tu CV para una oferta concreta, mejóralo con tu propia IA y mide si has avanzado. Gratis y sin subir tu CV a ningún servidor.">
-  <meta name="theme-color" content="#ffe84a">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffe84a'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h9' stroke='%2316181d' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="preload" href="fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#0b1230">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffe45c'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h9' stroke='%230b1230' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="hero">
     <div class="wrap">
-      <p class="brand">ATS CV Checker</p>
+      <div class="topbar">
+        <p class="brand">ATS CV Checker</p>
+        <nav aria-label="Secciones de la página">
+          <ul class="topnav">
+            <li><a href="#how-title">Cómo se calcula la nota</a></li>
+            <li><a href="#datos">Tu historial</a></li>
+            <li><a href="https://github.com/palaciomemoriacodigo/ats-cv-checker">Código abierto</a></li>
+          </ul>
+        </nav>
+      </div>
       <div class="hero-grid">
         <div class="hero-copy">
           <h1>¿Pasaría tu CV el filtro de esta oferta?</h1>
@@ -22,15 +31,14 @@
             <a class="btn hero-cta" href="#form-title">Analizar mi CV</a>
             <button class="btn hero-alt" id="try-example-hero" type="button">Ver un ejemplo</button>
           </div>
-          <p class="privacy">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg>
-            Tu CV no sale de tu navegador. Es gratis y no hay registro.
-          </p>
+          <ul class="trust">
+            <li>Gratis y sin registro</li>
+            <li>Tu CV no sale de tu navegador</li>
+          </ul>
         </div>
         <div class="sheet-demo" aria-hidden="true">
           <div class="sheet">
             <span class="scan"></span>
-            <p class="sheet-grade"><span class="grade-num">74</span><span class="grade-of">de 100</span><svg class="pen-circle" viewBox="0 0 130 74" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M20 14C46 2 98 3 116 20c14 14 6 38-22 46-30 9-74 6-86-16C-2 30 22 8 62 6c22-1 40 3 50 9"/></svg></p>
             <p class="sheet-name">Ludwing Driz</p>
             <p class="sheet-role">Responsable de marketing digital</p>
             <p class="sheet-h">Experiencia profesional</p>
@@ -39,7 +47,21 @@
               <li>Aumenté un 35 % las altas con <mark>SEO</mark> y <mark>email marketing</mark>.</li>
               <li>Coordiné la base de 8.000 clientes en <mark>HubSpot</mark>.</li>
             </ul>
-            <p class="sheet-tally"><strong>5 de 7</strong> palabras clave de la oferta. Faltan <span class="gap">Google Analytics</span> y <span class="gap">inglés B2</span>.</p>
+            <p class="sheet-h">Formación</p>
+            <p class="sheet-lines"><i></i><i></i><i></i></p>
+          </div>
+          <div class="float-gap">
+            <p>Falta en tu CV</p>
+            <span class="gap">Google Analytics</span>
+            <span class="gap">Inglés B2</span>
+          </div>
+          <div class="float-score">
+            <div class="float-ring"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" style="--v:82"/></svg><strong>82</strong></div>
+            <div class="float-bars">
+              <div><span>Legibilidad</span><b>100</b><i style="--v:100%;--c:var(--ok-mid)"></i></div>
+              <div><span>Encaje con la oferta</span><b>72</b><i style="--v:72%;--c:var(--warn-mid)"></i></div>
+              <div><span>Contenido</span><b>80</b><i style="--v:80%;--c:var(--ok-mid)"></i></div>
+            </div>
           </div>
         </div>
       </div>
@@ -84,7 +106,7 @@
             <legend><span class="step-n">2</span> Tu CV</legend>
             <div class="drop" id="drop">
               <input id="file" type="file" accept=".pdf,.docx,.txt,application/pdf" aria-label="Archivo de tu CV">
-              <svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><path d="M3 3h22l12 12v30H3z" fill="#fff" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M25 3v12h12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 24h20M10 31h20M10 38h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><path d="M3 3h22l12 12v30H3z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M25 3v12h12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 24h20M10 31h20M10 38h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
               <p class="drop-text" id="drop-text"><strong>Elige tu CV</strong> o arrástralo aquí</p>
               <p class="hint">PDF o Word, tal como lo enviarías</p>
             </div>
@@ -109,10 +131,11 @@
   <section class="how" aria-labelledby="how-title">
     <div class="wrap">
       <h2 id="how-title">Cómo se calcula la nota</h2>
+      <p class="how-lead">Tres partes, cada una con su peso. La que más cuenta es si tu CV dice lo que la oferta pide.</p>
       <div class="how-grid">
-        <div class="how-part" style="--w:30"><p class="how-num">30<span>%</span></p><h3>Legibilidad</h3><p>Si una máquina puede extraer el texto, tus datos de contacto, las secciones y las fechas.</p></div>
-        <div class="how-part" style="--w:50"><p class="how-num">50<span>%</span></p><h3>Encaje con la oferta</h3><p>Cuántas palabras clave de la oferta aparecen en tu CV, según su importancia.</p></div>
-        <div class="how-part" style="--w:20"><p class="how-num">20<span>%</span></p><h3>Contenido</h3><p>Logros con cifras, frases que empiezan por la acción y nada de relleno.</p></div>
+        <div class="how-part" style="--w:30;--c:#93a3f5"><p class="how-num">30<span>%</span></p><h3>Legibilidad</h3><p>Si una máquina puede extraer el texto, tus datos de contacto, las secciones y las fechas.</p></div>
+        <div class="how-part" style="--w:50;--c:var(--pen)"><p class="how-num">50<span>%</span></p><h3>Encaje con la oferta</h3><p>Cuántas palabras clave de la oferta aparecen en tu CV, según su importancia.</p></div>
+        <div class="how-part" style="--w:20;--c:#c5cffb"><p class="how-num">20<span>%</span></p><h3>Contenido</h3><p>Logros con cifras, frases que empiezan por la acción y nada de relleno.</p></div>
       </div>
       <p class="note">Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fórmula, así que esta nota no es la que te daría un sistema concreto: mide lo que todos tienen en común. Repetir una palabra clave no suma puntos.</p>
     </div>
