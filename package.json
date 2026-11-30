@@ -1,0 +1,10 @@
+{
+  "name": "ats-cv-checker",
+  "private": true,
+  "type": "module",
+  "description": "Mide un CV frente a una oferta como lo haría un ATS, en el navegador y sin servidor.",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 8000 --directory site"
+  }
+}

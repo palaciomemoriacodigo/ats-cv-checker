@@ -1,1 +1,75 @@
-# ats-cv-checker
+# ATS CV Checker
+
+Página web gratuita que mide cómo leería un sistema de selección (ATS) tu CV para una oferta concreta, te dice qué pedirle a tu propia IA para mejorarlo y compara cada nueva versión con las anteriores.
+
+Todo se calcula en el navegador: el CV no se envía a ningún servidor.
+
+## Cómo se usa
+
+1. Escribe el puesto y pega el texto completo de la oferta.
+2. Sube tu CV en PDF o DOCX.
+3. Revisa la nota, las palabras clave que faltan y las comprobaciones.
+4. Copia los prompts en ChatGPT, Claude, Gemini o la IA que uses, y corrige tú los problemas de formato.
+5. Vuelve a subir el CV con la misma oferta seleccionada para ver si has mejorado.
+
+## Cómo se calcula la nota
+
+| Parte | Peso | Qué mide |
+|---|---|---|
+| Legibilidad | 30 % | Texto extraíble, una sola columna, email y teléfono, secciones estándar, fechas, iconos e imágenes, extensión |
+| Encaje con la oferta | 50 % | Palabras clave de la oferta presentes en el CV (ponderadas), título del puesto y uso de las habilidades dentro de frases |
+| Contenido | 20 % | Logros con cifras, frases que empiezan por la acción, longitud y adjetivos genéricos |
+
+- Las palabras clave salen de un diccionario de habilidades en español e inglés (`site/data/skills.json`) y de los nombres propios y términos repetidos de la propia oferta.
+- Los requisitos pesan más que lo «valorable», y las secciones de beneficios o descripción de la empresa no cuentan.
+- Cada palabra clave cuenta una sola vez: repetirla no sube la nota y, si se abusa, la baja.
+- La nota es determinista: el mismo CV y la misma oferta dan siempre el mismo resultado.
+
+Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fórmula, así que esta nota no es la de un sistema concreto.
+
+## Privacidad
+
+- El archivo se lee en el navegador con [pdf.js](https://mozilla.github.io/pdf.js/) y [mammoth](https://github.com/mwilliamson/mammoth.js), incluidos en `site/vendor/`.
+- El historial se guarda en `localStorage` y no incluye el texto del CV, solo el resultado del análisis.
+- El historial se puede exportar, importar y borrar desde el pie de la página.
+
+## Desarrollo
+
+No hay paso de compilación: `site/` es la web tal cual se publica.
+
+```bash
+python3 -m http.server 8000 --directory site
+```
+
+```bash
+npm test
+```
+
+Las pruebas usan el ejecutor integrado de Node 22 y no necesitan instalar nada.
+
+| Ruta | Contenido |
+|---|---|
+| `site/js/textutils.js` | Normalización de texto, palabras vacías, raíces e idioma |
+| `site/js/layout.js` | Reconstrucción de líneas del PDF y detección de columnas |
+| `site/js/extract.js` | Lectura de PDF, DOCX y TXT en el navegador |
+| `site/js/cvparse.js` | Secciones, contacto, fechas y frases del CV |
+| `site/js/keywords.js` | Palabras clave de la oferta y su búsqueda en el CV |
+| `site/js/scoring.js` | Comprobaciones y puntuaciones |
+| `site/js/compare.js` | Comparación entre versiones |
+| `site/js/prompts.js` | Generación de prompts |
+| `site/js/storage.js` | Historial en el navegador |
+| `site/js/app.js` | Interfaz |
+| `tests/` | Pruebas del motor y CV de ejemplo |
+
+Si cambia la forma de puntuar hay que subir `ENGINE_VERSION` en `scoring.js`, para que la página avise de que dos versiones no son comparables.
+
+## Despliegue
+
+`.github/workflows/pages.yml` ejecuta las pruebas y publica `site/` en GitHub Pages en cada cambio de `main`. La primera vez hay que elegir **GitHub Actions** como origen en *Settings → Pages*.
+
+## Limitaciones conocidas
+
+- Los PDF escaneados no se leen (no hay OCR): se informa de ello y la nota queda casi a cero, que es lo que haría un ATS.
+- El diccionario de habilidades está hecho a mano; los términos de la oferta que no reconoce se extraen por heurística y pueden incluir ruido, que se descarta con un clic.
+- No hay similitud semántica: «generé leads» no cuenta como «generación de leads».
+- La interfaz está solo en español; el análisis funciona con CV y ofertas en español e inglés.
