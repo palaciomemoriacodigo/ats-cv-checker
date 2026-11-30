@@ -1,0 +1,26 @@
+Lucía Ferrer Gómez
+Analista de Datos
+lucia.ferrer@example.com · +34 612 345 678 · linkedin.com/in/luciaferrer · Valencia
+
+Perfil profesional
+Analista de datos con 4 años de experiencia en logística y transporte. Especializada en Power BI, SQL y Python para reducir costes operativos.
+
+Experiencia profesional
+Analista de Datos · Rutas del Sur S.L. · 03/2021 – actualidad
+• Desarrollé 12 cuadros de mando en Power BI con DAX que usan a diario 40 responsables de tráfico.
+• Automaticé con Python (pandas) y SQL los informes semanales de costes por ruta, ahorrando 6 horas a la semana.
+• Reduje un 8 % el coste por kilómetro tras analizar 2 años de datos de operaciones de transporte.
+• Definí 15 KPIs de servicio junto al equipo de operaciones.
+
+Técnica de reporting · Almacenes Levante · 06/2019 – 02/2021
+• Elaboré informes de inventario en Excel con tablas dinámicas para 3 almacenes.
+• Migré 20 informes manuales a consultas SQL sobre AWS Athena.
+
+Formación
+Grado en Estadística · Universitat de València · 2015 – 2019
+
+Habilidades
+Python, pandas, SQL, Power BI, DAX, Excel, AWS, Athena, S3, Git
+
+Idiomas
+Inglés B2, Valenciano nativo
