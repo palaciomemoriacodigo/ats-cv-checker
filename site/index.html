@@ -40,6 +40,7 @@
   <main class="wrap">
     <section class="panel" aria-labelledby="form-title">
       <h2 id="form-title">Analiza tu CV</h2>
+      <p class="form-intro">Solo hacen falta dos cosas: el texto de la oferta y tu CV. ¿Prefieres mirar antes cómo funciona? <button class="btn link" id="try-example" type="button">Ver un ejemplo</button></p>
       <form id="form" novalidate>
         <div class="steps">
           <fieldset class="step">
@@ -50,12 +51,24 @@
               <p class="hint" id="offer-hint"></p>
             </div>
             <div class="field">
-              <label for="title">Puesto al que te presentas</label>
-              <input id="title" type="text" autocomplete="off" placeholder="Analista de datos" maxlength="120">
+              <div class="label-row">
+                <label for="jd">Texto de la oferta</label>
+                <button class="btn small" id="paste-jd" type="button">Pegar lo copiado</button>
+              </div>
+              <textarea id="jd" rows="7" placeholder="Copia la oferta de la web donde la viste y pégala aquí entera."></textarea>
+              <details class="help">
+                <summary>¿Cómo copio la oferta?</summary>
+                <ol>
+                  <li>Abre la oferta donde la viste: LinkedIn, InfoJobs, Indeed, la web de la empresa…</li>
+                  <li>Selecciona todo el texto de la descripción. En el ordenador, arrastra con el ratón de principio a fin. En el móvil, deja el dedo sobre una palabra y arrastra los tiradores.</li>
+                  <li>Elige «Copiar», vuelve aquí y pulsa «Pegar lo copiado».</li>
+                </ol>
+                <p>No hace falta limpiar nada: lo que sobre, como los beneficios o la presentación de la empresa, se ignora solo.</p>
+              </details>
             </div>
             <div class="field">
-              <label for="jd">Texto de la oferta</label>
-              <textarea id="jd" rows="7" placeholder="Pega aquí la oferta completa: funciones, requisitos y lo que se valora."></textarea>
+              <label for="title">Nombre del puesto</label>
+              <input id="title" type="text" autocomplete="off" placeholder="Se rellena solo al pegar la oferta" maxlength="120">
             </div>
           </fieldset>
           <fieldset class="step">
@@ -64,8 +77,15 @@
               <input id="file" type="file" accept=".pdf,.docx,.txt,application/pdf" aria-label="Archivo de tu CV">
               <svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><path d="M3 3h22l12 12v30H3z" fill="#fff" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M25 3v12h12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 24h20M10 31h20M10 38h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
               <p class="drop-text" id="drop-text"><strong>Elige tu CV</strong> o arrástralo aquí</p>
-              <p class="hint">PDF o DOCX, como lo enviarías</p>
+              <p class="hint">PDF o Word, tal como lo enviarías</p>
             </div>
+            <details class="help" id="cv-paste-box">
+              <summary>No tengo mi CV en PDF ni en Word</summary>
+              <p>Pega aquí el texto de tu CV y se analizará igual, salvo el formato del archivo.</p>
+              <label class="sr-only" for="cv-paste">Texto de tu CV</label>
+              <textarea id="cv-paste" rows="5" placeholder="Pega aquí el texto de tu CV"></textarea>
+              <p class="hint">Para conseguir el archivo: en Word o Google Docs, «Archivo → Descargar → PDF». En Canva, «Compartir → Descargar → PDF estándar».</p>
+            </details>
             <p class="error" id="form-error" role="alert" hidden></p>
             <button class="btn primary" id="analyze" type="submit">Analizar CV</button>
           </fieldset>

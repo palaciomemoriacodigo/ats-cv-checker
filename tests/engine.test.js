@@ -12,6 +12,8 @@ import * as store from '../site/js/storage.js';
 import { SKILL_FILES, parseSkills } from '../site/js/dictionary.js';
 import { cleanAiText } from '../site/js/aitext.js';
 import { buildCvDocx, cvBlocks } from '../site/js/docx.js';
+import { guessTitle } from '../site/js/title.js';
+import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from '../site/js/sample.js';
 import { stem, detectLang, normalize } from '../site/js/textutils.js';
 
 const read = (name) => fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8');
@@ -487,4 +489,39 @@ test('carta y entrevista: parten de lo que se cumple y de lo que falta', () => {
   assert.match(cover.text, /entre 200 y 280 palabras/);
   assert.match(interview.text, /método STAR/);
   assert.match(interview.text, /simulacro/);
+});
+
+// --- Uso sin fricción ------------------------------------------------------------------------
+
+test('el nombre del puesto se deduce de la oferta', () => {
+  assert.equal(guessTitle(health), 'Data analyst', 'salta «Acerca del empleo» y los eslóganes, y baja las mayúsculas');
+  assert.equal(guessTitle(jdText), 'Analista de Datos (Logística)');
+  assert.equal(guessTitle('**Senior Marketing Manager**\n\nAbout Us\nBrightleaf is…'), 'Senior Marketing Manager');
+  assert.equal(guessTitle('Descripción del puesto:\nMozo/a de almacén con carretilla - turno de tarde\nSe requiere…'), 'Mozo/a de almacén con carretilla - turno de tarde');
+  assert.equal(guessTitle('Buscamos a una persona con muchas ganas de trabajar en nuestro equipo de ventas de la zona norte.'), '');
+  assert.equal(guessTitle(''), '');
+});
+
+test('el ejemplo enseña de todo: requisitos cubiertos, que faltan y frases mejorables', () => {
+  assert.equal(guessTitle(SAMPLE_OFFER), SAMPLE_TITLE);
+  const lines = SAMPLE_CV.split('\n');
+  const report = analyze({ lines, meta: { ...meta, fileName: 'CV de ejemplo.pdf' }, jdText: SAMPLE_OFFER, title: SAMPLE_TITLE, dict, now });
+  const scores = computeScores(report);
+  assert.ok(scores.total >= 55 && scores.total <= 85, `nota del ejemplo: ${scores.total}`);
+  const by = Object.fromEntries(report.match.keywords.map((k) => [k.label, k]));
+  assert.equal(by['Google Ads'].found, true);
+  assert.equal(by['Google Analytics'].found, false);
+  assert.equal(by['Inglés B2'].found, false);
+  assert.match(by['Inglés B2'].note, /pide B2 y tu CV indica B1/);
+  assert.ok(!report.match.keywords.some((k) => /brisa|valencia|teletrabajo/i.test(k.label)));
+  const notes = annotateCv({ lines, keywords: report.match.keywords, dict, now });
+  assert.ok(notes.weak.length >= 2);
+  assert.ok(notes.lines.some((l) => l.spans.some((s) => s.kind === 'cliche')));
+  assert.deepEqual(report.notices, []);
+});
+
+test('CV pegado como texto: se avisa de que el formato no se ha podido comprobar', () => {
+  const report = analyze({ lines: cvData, meta: { kind: 'txt', pages: null, pasted: true, fileName: 'Texto pegado' }, jdText: health, title: 'Data analyst', dict, now });
+  assert.ok(report.notices.some((n) => /no se ha podido comprobar el formato/.test(n)));
+  assert.ok(computeScores(report).total > 50);
 });

@@ -8,14 +8,13 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 
 ## Cómo se usa
 
-1. Escribe el puesto y pega el texto completo de la oferta.
-2. Sube tu CV en PDF o DOCX.
-3. Revisa la nota, las palabras clave que faltan y las comprobaciones.
-4. En «Tu CV por dentro» verás el texto tal como lo lee la máquina, con las palabras clave subrayadas. Puedes escribir encima para probar cambios: la nota se recalcula al momento.
-5. Copia los prompts en ChatGPT, Claude, Gemini o la IA que uses, y corrige tú los problemas de formato. Hay también prompts para la carta de presentación y para preparar la entrevista.
-6. Pega el CV que te devuelva la IA para ver qué nota tendría y qué le sigue faltando.
-7. Descárgalo en un Word de una columna, sin tablas ni imágenes, o lleva los cambios a tu propio documento.
-8. Vuelve a subir el CV con la misma oferta seleccionada para confirmar la nota y ver la evolución.
+1. Pega el texto de la oferta. El nombre del puesto se rellena solo.
+2. Sube tu CV en PDF o Word. Si no tienes el archivo, puedes pegar su texto.
+3. Mira la nota y sigue la guía «Mejóralo en cuatro pasos»: copiar el mensaje ya escrito para tu IA (ChatGPT, Claude, Gemini…), pegar el CV que te devuelva para ver su nota, descargarlo en Word y subirlo para confirmar la mejora.
+
+Quien quiera más detalle lo tiene en las pestañas: los requisitos de la oferta uno a uno, el texto del CV tal como lo lee la máquina (editable, con la nota recalculada al momento), la revisión de formato y contenido, más mensajes para la IA (carta de presentación, entrevista) y el historial de versiones.
+
+El botón «Ver un ejemplo» enseña todo el recorrido con una oferta y un CV inventados, sin subir ni guardar nada.
 
 ## Cómo se calcula la nota
 
@@ -89,6 +88,8 @@ Las pruebas usan el ejecutor integrado de Node 22 y no necesitan instalar nada.
 | `site/js/scoring.js` | Comprobaciones y puntuaciones |
 | `site/js/compare.js` | Comparación entre versiones |
 | `site/js/prompts.js` | Generación de prompts |
+| `site/js/title.js` | Deduce el nombre del puesto a partir de la oferta |
+| `site/js/sample.js` | Oferta y CV inventados del ejemplo |
 | `site/js/aitext.js` | Limpieza de lo que devuelve una IA de chat (formato Markdown, texto fuera del CV) |
 | `site/js/docx.js` | Generación del documento Word, sin librerías |
 | `site/js/storage.js` | Historial en el navegador |

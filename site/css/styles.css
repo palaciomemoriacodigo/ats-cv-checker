@@ -101,6 +101,17 @@ main > .panel:first-child { margin-top: -64px; position: relative; box-shadow: 0
 
 /* --- Formulario --------------------------------------------------------- */
 
+.form-intro { margin: -10px 0 22px; max-width: 70ch; }
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.label-row label { margin: 0; }
+.help { margin-top: 10px; font-size: 0.95rem; }
+.help summary { cursor: pointer; color: var(--pen); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+.help ol { margin: 10px 0 8px; padding-left: 20px; }
+.help li { margin-bottom: 6px; }
+.help p { margin: 8px 0; color: var(--ink-soft); }
+.help textarea { margin-top: 4px; }
+.step > .help { margin-top: 12px; }
+
 .steps { display: grid; gap: 28px; }
 .step { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; }
 .step legend { padding: 0; margin-bottom: 14px; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
@@ -190,6 +201,32 @@ input:focus, textarea:focus, select:focus { border-color: var(--pen); }
 .next-title { font-weight: 700; }
 .next-detail { color: var(--ink-soft); font-size: 0.96rem; max-width: 66ch; }
 .next-facts { margin-top: 16px; padding: 12px 14px; border-left: 4px solid var(--hl-pink); background: #fff4f7; font-size: 0.98rem; }
+
+/* --- Guía paso a paso --------------------------------------------------- */
+
+.example-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: -8px 0 22px; padding: 12px 14px; background: var(--yellow); font-weight: 600; }
+.guide { border: 2px solid var(--ink); }
+.guide-steps { list-style: none; counter-reset: paso; margin: 0; padding: 0; }
+.guide-step { counter-increment: paso; position: relative; padding: 0 0 26px 52px; }
+.guide-step:last-child { padding-bottom: 0; }
+.guide-step::before { content: counter(paso); position: absolute; left: 0; top: -2px; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 800; }
+.guide-step.is-done::before { content: "✓"; background: var(--hl-green); color: var(--ok); }
+.guide-step:not(:last-child)::after { content: ""; position: absolute; left: 16px; top: 38px; bottom: 6px; width: 2px; background: var(--rule); }
+.guide-step h3 { font-size: 1.2rem; margin-bottom: 4px; }
+.guide-step > p { max-width: 66ch; }
+.guide-step textarea { margin-top: 10px; max-width: 66ch; }
+.guide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; }
+.btn.solid { background: var(--ink); color: var(--paper); padding: 11px 20px; font-weight: 700; }
+.btn.solid:hover { background: var(--pen); border-color: var(--pen); }
+.btn.solid:disabled:hover { background: var(--ink); border-color: var(--ink); }
+.guide-open { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.guide-open a { font-weight: 600; }
+.guide-result { margin-top: 16px; padding: 16px 18px; background: var(--desk); border-left: 4px solid var(--ink); max-width: 66ch; }
+.guide-score { display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 1.05rem; }
+.guide-score .score-num { font-size: 3rem; flex: none; }
+.guide-result h4 { margin: 14px 0 6px; }
+.guide-result .kws { margin-top: 0; gap: 6px 10px; }
+.detail-title { margin: 30px 0 12px; font-size: 1.3rem; }
 
 /* --- Pestañas ----------------------------------------------------------- */
 

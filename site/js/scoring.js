@@ -329,6 +329,9 @@ export function analyze({ lines, meta, jdText, title, dict, now = new Date() }) 
     const name = { es: 'español', en: 'inglés' };
     notices.push(`Tu CV está en ${name[cvLang]} y la oferta en ${name[jd.lang]}. Los ATS buscan las palabras tal como aparecen en la oferta: conviene presentar el CV en el mismo idioma.`);
   }
+  if (meta.pasted) {
+    notices.push('Has pegado el texto de tu CV, así que no se ha podido comprobar el formato del archivo (columnas, tablas, imágenes). Cuando lo tengas en PDF o Word, súbelo para revisarlo también.');
+  }
   if (wordCount(jdText) < 60) {
     notices.push('La oferta que has pegado es muy corta. Pega el texto completo (funciones y requisitos) para que el encaje sea fiable.');
   } else if (keywords.length < 5) {
