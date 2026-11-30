@@ -5,7 +5,7 @@ import { parseCv, DATE_RANGE_RE, isListLike } from './cvparse.js';
 import { extractJobKeywords, matchKeywords, titleMatch } from './keywords.js';
 
 /** Cambia cuando cambia la forma de puntuar: dos versiones con motor distinto no son comparables. */
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
 
 export const WEIGHTS = { leg: 0.3, match: 0.5, qual: 0.2 };
 
@@ -252,9 +252,10 @@ function quality(cv, keywords) {
  * @param {string} input.jdText texto de la oferta
  * @param {string} input.title título del puesto
  * @param {object[]} input.dict diccionario compilado con compileDict
+ * @param {Date} [input.now] fecha que se toma como «actualidad» al sumar la experiencia
  */
-export function analyze({ lines, meta, jdText, title, dict }) {
-  const cv = parseCv(lines);
+export function analyze({ lines, meta, jdText, title, dict, now = new Date() }) {
+  const cv = parseCv(lines, now);
   const leg = legibility(cv, meta);
   const jd = extractJobKeywords(jdText, title, dict);
   const keywords = matchKeywords(jd.keywords, cv);
@@ -285,7 +286,7 @@ export function analyze({ lines, meta, jdText, title, dict }) {
     notices,
     leg: { checks: leg.checks, score: leg.score },
     qual: { checks: qual.checks, score: qual.score, examples: qual.examples },
-    match: { keywords, title: title ? titleMatch(title, cv) : null },
+    match: { keywords, requirements: jd.requirements, title: title ? titleMatch(title, cv) : null },
   };
 }
 
@@ -295,7 +296,7 @@ export function analyze({ lines, meta, jdText, title, dict }) {
  */
 export function needsContext(keyword) {
   if (['tool', 'hard', 'cert'].includes(keyword.type)) return true;
-  return ['name', 'term'].includes(keyword.type) && keyword.label.length > 3;
+  return keyword.type === 'name' && keyword.label.length > 3;
 }
 
 /**
@@ -304,7 +305,7 @@ export function needsContext(keyword) {
  */
 export function computeScores(report, ignored = []) {
   const skip = new Set(ignored);
-  const active = report.match.keywords.filter((k) => !skip.has(k.id));
+  const active = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral);
   const totalWeight = active.reduce((acc, k) => acc + k.weight, 0);
   const foundWeight = active.filter((k) => k.found).reduce((acc, k) => acc + k.weight, 0);
   const coverage = totalWeight ? foundWeight / totalWeight : 0;
@@ -332,6 +333,51 @@ export function computeScores(report, ignored = []) {
     found: active.filter((k) => k.found).length,
     keywords: active.length,
   };
+}
+
+/** Requisito que es un hecho (idioma, años, titulación) y no se resuelve redactando mejor. */
+export function isFactGap(keyword) {
+  return keyword.type === 'exp' || keyword.type === 'edu' || (keyword.type === 'lang' && /pide|nivel/.test(keyword.note || ''));
+}
+
+/**
+ * Las acciones que más puntos darían, de mayor a menor ganancia.
+ * @returns {{steps: {id: string, tab: string, title: string, detail: string, gain: number}[], facts: object[]}}
+ */
+export function nextSteps(report, ignored = []) {
+  const base = computeScores(report, ignored);
+  const skip = new Set(ignored);
+  const steps = [];
+  if (!report.readable) {
+    const text = report.leg.checks.find((c) => c.id === 'text');
+    return { steps: [{ id: 'text', tab: 'review', title: text.title, detail: text.detail, gain: 0 }], facts: [] };
+  }
+
+  const gaps = report.match.keywords.filter((k) => !skip.has(k.id) && !k.neutral && !k.found);
+  const skills = gaps.filter((k) => !isFactGap(k)).sort((a, b) => b.weight - a.weight);
+  if (skills.length) {
+    const ids = new Set(skills.map((k) => k.id));
+    const solved = { ...report, match: { ...report.match, keywords: report.match.keywords.map((k) => (ids.has(k.id) ? { ...k, found: true, inContext: true } : k)) } };
+    const names = skills.slice(0, 5).map((k) => k.label).join(', ') + (skills.length > 5 ? '…' : '');
+    steps.push({
+      id: 'skills', tab: 'kw', gain: computeScores(solved, ignored).total - base.total,
+      title: skills.length === 1 ? 'Refleja en tu CV el requisito que falta' : `Refleja en tu CV los ${skills.length} requisitos que faltan`,
+      detail: `${names}. Añade solo los que tengas de verdad, con el término de la oferta y dentro de una frase.`,
+    });
+  }
+
+  const fromChecks = (checks, weight, tab) => {
+    for (const c of checks) {
+      if (c.status === 'ok') continue;
+      const lost = c.max ? c.max - c.points : -c.points;
+      steps.push({ id: c.id, tab, title: c.title, detail: c.detail, gain: Math.round(weight * lost) });
+    }
+  };
+  fromChecks(report.leg.checks, WEIGHTS.leg, 'review');
+  fromChecks(report.qual.checks, WEIGHTS.qual, 'review');
+
+  steps.sort((a, b) => b.gain - a.gain);
+  return { steps: steps.filter((s) => s.gain >= 1).slice(0, 3), facts: gaps.filter(isFactGap) };
 }
 
 /** Prioridad de una palabra clave para mostrarla y ordenar los prompts. */

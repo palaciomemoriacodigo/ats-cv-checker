@@ -20,10 +20,13 @@ Todo se calcula en el navegador: el CV no se envía a ningún servidor.
 | Encaje con la oferta | 50 % | Palabras clave de la oferta presentes en el CV (ponderadas), título del puesto y uso de las habilidades dentro de frases |
 | Contenido | 20 % | Logros con cifras, frases que empiezan por la acción, longitud y adjetivos genéricos |
 
-- Las palabras clave salen de un diccionario de habilidades en español e inglés (`site/data/skills.json`) y de los nombres propios y términos repetidos de la propia oferta.
-- Los requisitos pesan más que lo «valorable», y las secciones de beneficios o descripción de la empresa no cuentan.
-- Cada palabra clave cuenta una sola vez: repetirla no sube la nota y, si se abusa, la baja.
+- La oferta se lee por bloques: se separan las funciones, los requisitos, lo valorable, los beneficios y el texto en el que la empresa habla de sí misma. Solo cuentan los tres primeros.
+- Cada requisito se evalúa por separado: titulación (un máster cubre un grado), años de experiencia (sumando las fechas del CV), idiomas con su nivel (escala A1–C2) y habilidades o herramientas.
+- Las habilidades se reconocen con un diccionario en español e inglés (`site/data/skills.json`); en las frases de requisitos también se recogen nombres de herramientas que no están en él.
+- «A3 o Sage» son alternativas: basta con una. «Visualización y limpieza de datos» son dos requisitos.
+- Los requisitos pesan más que lo «valorable». Cada palabra clave cuenta una sola vez: repetirla no sube la nota.
 - La nota es determinista: el mismo CV y la misma oferta dan siempre el mismo resultado.
+- «Por dónde empezar» ordena las acciones por los puntos que subiría la nota con cada una, y separa lo que no depende de la redacción (por ejemplo, un nivel de idioma que no se tiene).
 
 Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fórmula, así que esta nota no es la de un sistema concreto.
 
@@ -71,6 +74,7 @@ Si cambia la forma de puntuar hay que subir `ENGINE_VERSION` en `scoring.js`, pa
 ## Limitaciones conocidas
 
 - Los PDF escaneados no se leen (no hay OCR): se informa de ello y la nota queda casi a cero, que es lo que haría un ATS.
-- El diccionario de habilidades está hecho a mano; los términos de la oferta que no reconoce se extraen por heurística y pueden incluir ruido, que se descarta con un clic.
+- El diccionario de habilidades está hecho a mano (unas 440 entradas). Un requisito sin ninguna habilidad reconocida se muestra como «Compruébalo tú» y se pasa a la IA en el prompt, en lugar de inventar palabras clave.
+- La experiencia se suma con las fechas del CV; no distingue si fue en puestos parecidos al de la oferta.
 - No hay similitud semántica: «generé leads» no cuenta como «generación de leads».
 - La interfaz está solo en español; el análisis funciona con CV y ofertas en español e inglés.

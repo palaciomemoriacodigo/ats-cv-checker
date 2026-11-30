@@ -59,6 +59,58 @@ const DATE_END = `(?:${DATE_POINT}|actualidad|actual|presente|hoy|present|curren
 /** Rango de fechas del tipo "mar 2019 – actualidad", "2018 - 2021" o "03/2019 a 05/2021". */
 export const DATE_RANGE_RE = new RegExp(`${DATE_POINT}\\s*(?:[-–—/]|a|al|hasta|to|until)\\s*${DATE_END}`, 'gi');
 
+const DATE_RANGE_PARTS_RE = new RegExp(`(${DATE_POINT})\\s*(?:[-–—/]|a|al|hasta|to|until)\\s*(${DATE_END})`, 'gi');
+const MONTH_NUMBER = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
+
+/** Convierte "03/2021", "mar 2021", "2021" o "actualidad" en un número de mes absoluto. */
+function monthIndex(text, isEnd, now) {
+  const t = normalize(text);
+  if (/actual|present|hoy|current|now|today|ongoing/.test(t)) return now.getFullYear() * 12 + now.getMonth();
+  let m = t.match(/(\d{1,2})[/.]((?:19|20)\d{2})/);
+  if (m) return Number(m[2]) * 12 + Math.min(Math.max(Number(m[1]), 1), 12) - 1;
+  m = t.match(/([a-z]{3})[a-z]*\.?\s*(?:de\s+)?((?:19|20)\d{2})/);
+  if (m && MONTH_NUMBER[m[1]]) return Number(m[2]) * 12 + MONTH_NUMBER[m[1]] - 1;
+  m = t.match(/(?:19|20)\d{2}/);
+  return m ? Number(m[0]) * 12 + (isEnd ? 11 : 0) : null;
+}
+
+/**
+ * Meses de experiencia según las fechas del CV, sin contar dos veces los periodos
+ * que se solapan. Devuelve null si no hay fechas que sumar.
+ */
+function experienceMonths(lines, sectionOfLine, hasExperience, now) {
+  const months = new Set();
+  lines.forEach((line, i) => {
+    const section = sectionOfLine[i];
+    if (hasExperience ? section !== 'experience' : ['education', 'certifications', 'languages', 'skills'].includes(section)) return;
+    for (const m of line.matchAll(DATE_RANGE_PARTS_RE)) {
+      const start = monthIndex(m[1], false, now);
+      const end = monthIndex(m[2], true, now);
+      if (start === null || end === null || end < start || end - start > 600) continue;
+      for (let k = start; k <= end; k++) months.add(k);
+    }
+  });
+  return months.size || null;
+}
+
+const CEFR = { a1: 1, a2: 2, b1: 3, b2: 4, c1: 5, c2: 6 };
+export const LEVEL_NAME = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+/**
+ * Nivel de idioma que expresa un fragmento ya normalizado, de 1 (A1) a 6 (C2).
+ * Entiende el Marco Común Europeo y las fórmulas habituales ("nativo", "fluido"…).
+ */
+export function languageLevel(fragment) {
+  const cefr = fragment.match(/(?<![a-z0-9])([abc][12])(?![a-z0-9])/);
+  if (cefr) return CEFR[cefr[1]];
+  if (/nativ|bilingu|lengua materna|mother tongue|proficiency/.test(fragment)) return 6;
+  if (/intermedio alto|medio alto|upper intermediate|first certificate/.test(fragment)) return 4;
+  if (/fluid|fluent|avanzad|advanced|alto|profesional|professional|experto|full working/.test(fragment)) return 5;
+  if (/intermedi|medio|conversacion/.test(fragment)) return 3;
+  if (/basic|elemental|inicial|beginner|principiante/.test(fragment)) return 2;
+  return null;
+}
+
 /** Si la línea es un encabezado de sección conocido devuelve su clave; si no, null. */
 export function headingKey(line) {
   const clean = normalize(line.replace(BULLET_RE, '')).replace(/[:.|]+$/g, '').replace(/[^a-z0-9 &/]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -136,8 +188,9 @@ function buildItems(lines, sectionOfLine) {
 
 /**
  * @param {string[]} lines líneas del CV en orden de lectura
+ * @param {Date} [now] fecha que se toma como «actualidad» al sumar la experiencia
  */
-export function parseCv(lines) {
+export function parseCv(lines, now = new Date()) {
   const text = lines.join('\n');
   const sectionOfLine = [];
   const sections = {};
@@ -166,5 +219,6 @@ export function parseCv(lines) {
     sectionOfLine,
     items,
     dateRanges,
+    experienceMonths: experienceMonths(lines, sectionOfLine, 'experience' in sections, now),
   };
 }
