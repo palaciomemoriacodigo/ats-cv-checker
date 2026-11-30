@@ -6,6 +6,8 @@ import { analyze, annotateCv, computeScores, isFactGap, needsContext, nextSteps,
 import { compareReports } from './compare.js';
 import { buildPrompts } from './prompts.js';
 import { extractFile } from './extract.js';
+import { cleanAiText } from './aitext.js';
+import { buildCvDocx, DOCX_MIME } from './docx.js';
 import * as store from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +25,9 @@ let dictLoaded = null;
 /** Texto que se está probando en «Tu CV por dentro», por versión. Solo vive en memoria. */
 const drafts = new Map();
 let draftTimer = null;
+/** Lo que el usuario ha pegado de su IA en la pestaña de prompts, y el aviso al cargarlo en el editor. */
+let aiPaste = '';
+let cvNotice = '';
 let selectedFile = null;
 let view = { offerId: null, versionId: null };
 /** Texto del último CV analizado. Solo vive en memoria mientras la pestaña está abierta. */
@@ -314,8 +319,11 @@ function draftFor(version) {
 function cvPanel(version) {
   const draft = draftFor(version);
   const meta = version.meta || {};
+  const notice = cvNotice;
+  cvNotice = '';
   return `
     <p class="panel-intro">Este es el texto que un sistema de selección saca de tu archivo, en el orden en que lo lee. <strong>Puedes escribir encima</strong> para probar cambios: la nota se recalcula al momento, sin volver a subir nada.</p>
+    ${notice ? `<p class="notice notice-ok">${esc(notice)}</p>` : ''}
     ${meta.columns ? '<p class="notice">Tu PDF tiene columnas. Aquí ves el orden en que se lee: primero toda la columna izquierda y luego la derecha. Muchos sistemas lo mezclan línea a línea.</p>' : ''}
     <div class="cv-strip" id="cv-strip"></div>
     <div class="cv-layout" aria-live="off">
@@ -328,7 +336,15 @@ function cvPanel(version) {
             placeholder="El texto de tu CV no se guarda. Pégalo aquí para verlo por dentro y probar cambios, o vuelve a subir el archivo.">${esc(draft.text)}</textarea>
         </div>
       </div>
-      <aside class="cv-live" id="cv-live"></aside>
+      <aside class="cv-side">
+        <div class="cv-live" id="cv-live"></div>
+        <div class="cv-doc">
+          <h4>Llévatelo en un documento</h4>
+          <p class="hint">Descarga este texto en un Word de una sola columna, sin tablas ni imágenes, listo para un ATS. <span id="cv-clean"></span></p>
+          <button class="btn" type="button" id="cv-docx" data-action="cv-docx">Descargar en Word (.docx)</button>
+          <p class="data-message" id="cv-doc-msg" role="status" hidden></p>
+        </div>
+      </aside>
     </div>`;
 }
 
@@ -360,7 +376,9 @@ function refreshCv() {
   const strip = $('cv-strip');
   const structure = $('cv-structure');
 
+  $('cv-docx').disabled = !draft.text.trim();
   if (!draft.text.trim()) {
+    $('cv-clean').textContent = '';
     backdrop.innerHTML = '';
     structure.innerHTML = '';
     strip.innerHTML = '';
@@ -372,6 +390,9 @@ function refreshCv() {
   const meta = { kind: version.kind || 'txt', pages: null, columns: false, images: 0, tables: 0, oddChars: 0, ...(version.meta || {}), fileName: version.fileName };
   const report = analyze({ lines, meta, jdText: offer.jdText, title: offer.title, dict: dictLoaded });
   const scores = computeScores(report, offer.ignored);
+  // Lo que valdría este mismo texto en un documento sin los problemas de formato del archivo.
+  const clean = computeScores(analyze({ lines, meta: { kind: 'docx', pages: null, columns: false, images: 0, tables: 0, oddChars: 0 }, jdText: offer.jdText, title: offer.title, dict: dictLoaded }), offer.ignored);
+  $('cv-clean').textContent = clean.total > scores.total ? `Tu archivo pierde puntos por su formato: en este documento limpio el texto tendría un ${clean.total}.` : '';
   const notes = annotateCv({ lines, keywords: report.match.keywords, dict: dictLoaded, ignored: offer.ignored });
   backdrop.innerHTML = notes.lines.map(cvLineHtml).join('');
 
@@ -415,6 +436,7 @@ function refreshCv() {
     <div class="live-actions">
       <button class="btn small" type="button" data-action="cv-copy">Copiar texto</button>
       <button class="btn small" type="button" data-action="cv-reset" ${edited && draft.original ? '' : 'disabled'}>Deshacer cambios</button>
+      <button class="btn small" type="button" data-action="cv-clear">Vaciar para pegar otro</button>
     </div>
     <p class="hint">Esto es un banco de pruebas: tu archivo no cambia y lo que escribas aquí no se guarda. Cuando te convenza, lleva los cambios a tu documento y súbelo como nueva versión.</p>`;
 }
@@ -469,6 +491,14 @@ function promptsPanel({ prompts, manual, hasText }) {
           <button class="btn small" type="button" data-action="copy" data-index="${i}">Copiar</button></summary>
         <pre>${esc(p.text)}</pre>
       </details>`).join('')}
+    <div class="ai-back">
+      <h3>¿Ya tienes la respuesta de tu IA?</h3>
+      <p>Pega aquí el CV completo que te ha devuelto y verás al momento qué nota tendría y qué le sigue faltando. No hace falta limpiarlo: se quitan los asteriscos y demás formato, y si viene entre las marcas «=== CV ===» se usa solo esa parte.</p>
+      <label class="sr-only" for="ai-text">CV que te ha devuelto tu IA</label>
+      <textarea id="ai-text" rows="6" placeholder="Pega aquí el CV que te ha devuelto tu IA">${esc(aiPaste)}</textarea>
+      <p class="error" id="ai-msg" role="alert" hidden></p>
+      <button class="btn" type="button" data-action="ai-check">Ver la nota de este CV</button>
+    </div>
     ${manual.length ? `<div class="manual"><h3>Lo que tienes que arreglar tú en el archivo</h3>
       <p class="hint">Son problemas de formato: una IA de chat no puede corregirlos por ti.</p>
       <ul>${manual.map((m) => `<li><strong>${esc(m.title)}.</strong> ${esc(m.detail)}</li>`).join('')}</ul></div>` : ''}`;
@@ -607,6 +637,43 @@ async function onResultsClick(event) {
     setTimeout(() => { target.textContent = 'Copiar texto'; }, 1800);
     return;
   }
+  if (action === 'cv-clear') {
+    const area = $('cv-text');
+    area.value = '';
+    refreshCv();
+    area.focus();
+    return;
+  }
+  if (action === 'cv-docx') {
+    const { bytes, fileName } = buildCvDocx($('cv-text').value.split('\n'));
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([bytes], { type: DOCX_MIME }));
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    const msg = $('cv-doc-msg');
+    msg.hidden = false;
+    msg.textContent = `Descargado como «${fileName}». Ábrelo con Word o Google Docs para revisar cómo queda y, cuando esté a tu gusto, súbelo aquí como nueva versión para confirmar la nota.`;
+    return;
+  }
+  if (action === 'ai-check') {
+    const version = offer.versions.find((v) => v.id === view.versionId);
+    const { text, usedMarkers } = cleanAiText(aiPaste);
+    const msg = $('ai-msg');
+    if (text.length < 80) {
+      msg.hidden = false;
+      msg.textContent = 'Pega el CV completo que te ha devuelto tu IA: aquí hay muy poco texto para analizar.';
+      return;
+    }
+    draftFor(version).text = text;
+    cvNotice = usedMarkers
+      ? 'Este es el CV que te ha devuelto tu IA. Revisa que no haya inventado nada antes de darlo por bueno.'
+      : 'He cargado todo el texto que has pegado. Si incluye explicaciones o tablas de la IA además del CV, bórralas para que no cuenten en la nota. Revisa también que no haya inventado nada.';
+    activeTab = 'cv';
+    renderResults();
+    $('tab-cv').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   if (action === 'cv-reset') {
     const draft = drafts.get(view.versionId);
     if (draft) $('cv-text').value = draft.original;
@@ -711,6 +778,7 @@ function wipeData() {
   view = { offerId: null, versionId: null };
   session = { versionId: null, cvText: null };
   drafts.clear();
+  aiPaste = '';
   persist();
   els.title.value = '';
   els.jd.value = '';
@@ -744,7 +812,19 @@ els.offerSelect.addEventListener('change', () => {
   renderResults();
 });
 els.results.addEventListener('click', onResultsClick);
+els.results.addEventListener('paste', (event) => {
+  // Al pegar en el editor vacío se limpia el formato de chat, igual que en la pestaña de prompts.
+  const area = event.target;
+  if (area.id !== 'cv-text' || area.value.trim() || !event.clipboardData) return;
+  event.preventDefault();
+  area.value = cleanAiText(event.clipboardData.getData('text/plain')).text;
+  refreshCv();
+});
 els.results.addEventListener('input', (event) => {
+  if (event.target.id === 'ai-text') {
+    aiPaste = event.target.value;
+    $('ai-msg').hidden = true;
+  }
   if (event.target.id !== 'cv-text') return;
   clearTimeout(draftTimer);
   draftTimer = setTimeout(refreshCv, 180);

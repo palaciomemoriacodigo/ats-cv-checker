@@ -164,6 +164,15 @@ function buildItems(lines, sectionOfLine) {
     if (current) items.push(current);
     current = null;
   };
+  // Una línea que llega al ancho de la página y no acaba en punto sigue en la siguiente,
+  // aunque esta empiece por mayúscula ("…y Power BI" / "Report Builder (…)").
+  const lengths = lines.map((l) => l.trim().length).filter(Boolean).sort((a, b) => a - b);
+  const pageWidth = lengths.length >= 8 ? lengths[Math.floor(lengths.length * 0.9)] : 0;
+  const fillsLine = (text) => pageWidth >= 60 && text.trim().length >= 0.8 * pageWidth;
+  const dateRe = new RegExp(DATE_RANGE_RE.source, 'i');
+  // Empezar en minúscula indica continuación, salvo que la línea anterior sea muy corta (un título suelto).
+  const startsMidSentence = (line, previous) => /^[\p{Ll}\p{N}(]/u.test(line) && (!pageWidth || previous.trim().length >= 0.5 * pageWidth);
+
   lines.forEach((raw, i) => {
     const line = raw.trim();
     if (!line) return push();
@@ -174,7 +183,7 @@ function buildItems(lines, sectionOfLine) {
       !startsBullet &&
       current.section === sectionOfLine[i] &&
       !/[.!?:;]$/.test(current.text) &&
-      /^[\p{Ll}\p{N}(]/u.test(line);
+      (startsMidSentence(line, lines[current.lines[current.lines.length - 1]]) || /,$/.test(current.text) || (fillsLine(lines[current.lines[current.lines.length - 1]]) && !dateRe.test(line)));
     if (continues) {
       current.text += ' ' + line;
       current.lines.push(i);
