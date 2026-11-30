@@ -212,7 +212,7 @@ function quality(cv, keywords) {
   if (w < 300) {
     lengthPoints = 15 * clamp((w - 100) / 200, 0, 1);
     lengthStatus = w < 200 ? 'fail' : 'warn';
-    lengthDetail = `El CV tiene solo ${w} palabras. Con tan poco texto es difícil que aparezcan las palabras clave de la oferta; desarrolla más tu experiencia.`;
+    lengthDetail = `El CV tiene solo ${w} palabras. Con tan poco texto es difícil que aparezcan las palabras clave que se buscan; desarrolla más tu experiencia.`;
   } else if (w > 1000) {
     lengthPoints = 15 * clamp(1 - (w - 1000) / 1200, 0.3, 1);
     lengthStatus = w > 1400 ? 'fail' : 'warn';
@@ -319,8 +319,9 @@ export function annotateCv({ lines, keywords, dict, ignored = [], now = new Date
  * @param {string} input.title título del puesto
  * @param {object[]} input.dict diccionario compilado con compileDict
  * @param {Date} [input.now] fecha que se toma como «actualidad» al sumar la experiencia
+ * @param {boolean} [input.generic] true si `jdText` no es una oferta sino la lista de lo que suele pedirse para el puesto
  */
-export function analyze({ lines, meta, jdText, title, dict, now = new Date() }) {
+export function analyze({ lines, meta, jdText, title, dict, now = new Date(), generic = false }) {
   const cv = parseCv(lines, now);
   const leg = legibility(cv, meta);
   const jd = readOffer(jdText, title, dict);
@@ -332,14 +333,16 @@ export function analyze({ lines, meta, jdText, title, dict, now = new Date() }) 
   if (!leg.readable) {
     notices.push('No he podido leer texto suficiente en tu archivo, así que el encaje y el contenido no se pueden valorar todavía.');
   }
-  if (cvLang && jd.lang && cvLang !== jd.lang) {
+  if (!generic && cvLang && jd.lang && cvLang !== jd.lang) {
     const name = { es: 'español', en: 'inglés' };
     notices.push(`Tu CV está en ${name[cvLang]} y la oferta en ${name[jd.lang]}. Los ATS buscan las palabras tal como aparecen en la oferta: conviene presentar el CV en el mismo idioma.`);
   }
   if (meta.pasted) {
     notices.push('Has pegado el texto de tu CV, así que no se ha podido comprobar el formato del archivo (columnas, tablas, imágenes). Cuando lo tengas en PDF o Word, súbelo para revisarlo también.');
   }
-  if (wordCount(jdText) < 60) {
+  if (generic) {
+    if (!keywords.length) notices.push('No he reconocido nada concreto en la lista del puesto, así que el encaje no se puede medir. Escribe lo que suele pedirse, una cosa por línea.');
+  } else if (wordCount(jdText) < 60) {
     notices.push('La oferta que has pegado es muy corta. Pega el texto completo (funciones y requisitos) para que el encaje sea fiable.');
   } else if (keywords.length < 5) {
     notices.push('He encontrado muy pocas palabras clave en la oferta, así que el encaje es poco fiable.');
@@ -347,6 +350,7 @@ export function analyze({ lines, meta, jdText, title, dict, now = new Date() }) 
 
   return {
     engine: ENGINE_VERSION,
+    ...(generic ? { generic: true } : {}),
     date: new Date().toISOString(),
     fileName: meta.fileName || '',
     kind: meta.kind,
@@ -465,7 +469,7 @@ export function nextSteps(report, ignored = [], answers = {}) {
   if (plan.pending.length) {
     steps.push({
       id: 'answers', tab: 'guide', upTo: true, gain: plan.reflectMax - plan.reflect,
-      title: plan.pending.length === 1 ? 'Dinos si tienes de verdad 1 cosa que pide la oferta' : `Dinos si tienes de verdad ${plan.pending.length} cosas que pide la oferta`,
+      title: `Dinos si tienes de verdad ${plan.pending.length === 1 ? '1 cosa' : `${plan.pending.length} cosas`} que ${report.generic ? (plan.pending.length === 1 ? 'suele pedirse' : 'suelen pedirse') : 'pide la oferta'}`,
       detail: `${names(plan.pending)}. Tu CV no las menciona. Solo cuentan como mejora las que tengas.`,
     });
   }
@@ -474,7 +478,7 @@ export function nextSteps(report, ignored = [], answers = {}) {
     steps.push({
       id: 'skills', tab: 'guide', gain: plan.reflect - plan.current,
       title: own.length === 1 ? 'Refleja en tu CV lo que tienes y no dice' : `Refleja en tu CV las ${own.length} cosas que tienes y no dice`,
-      detail: `${names(own)}. Con el término de la oferta y, si puedes, dentro de una frase que cuente dónde lo usaste.`,
+      detail: `${names(own)}. Con el término ${report.generic ? 'habitual en las ofertas' : 'de la oferta'} y, si puedes, dentro de una frase que cuente dónde lo usaste.`,
     });
   }
 

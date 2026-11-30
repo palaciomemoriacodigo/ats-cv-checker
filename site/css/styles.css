@@ -215,6 +215,17 @@ main > .panel:first-child { margin-top: -112px; position: relative; box-shadow: 
 .help textarea { margin-top: 4px; }
 .step > .help { margin-top: 12px; }
 
+/* Las dos formas de usar la página: para una oferta concreta o para un puesto en general. */
+.mode { display: grid; gap: 10px; margin-bottom: 32px; }
+.mode-opt { display: flex; align-items: flex-start; gap: 12px; margin: 0; padding: 15px 18px; border: 1px solid var(--rule-strong); border-radius: var(--r-box); background: var(--paper); font-weight: 400; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s; }
+.mode-opt:hover { border-color: #8f9ab3; }
+.mode-opt input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--pen); }
+.mode-opt span { display: grid; gap: 2px; }
+.mode-opt b { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; }
+.mode-opt small { color: var(--ink-soft); font-size: 0.9rem; }
+.mode-opt:has(input:checked) { border-color: var(--pen); background: var(--pen-tint); box-shadow: 0 0 0 1px var(--pen); }
+.mode-opt:has(input:focus-visible) { outline: 3px solid var(--pen); outline-offset: 2px; }
+
 .steps { display: grid; gap: 30px; }
 .step { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; }
 .step legend { padding: 0; margin-bottom: 16px; font-size: 1.18rem; font-weight: 700; letter-spacing: -0.015em; display: flex; align-items: center; gap: 11px; }
@@ -665,6 +676,7 @@ tr.current td:first-child { font-weight: 700; box-shadow: inset 3px 0 0 var(--pe
 @media (min-width: 720px) {
   .ask { grid-template-columns: 1fr auto; }
   .steps { grid-template-columns: 1.25fr 1fr; gap: 44px; }
+  .mode { grid-template-columns: 1fr 1fr; gap: 12px; }
   .score { grid-template-columns: auto 1fr; gap: 64px; }
   .score-main { padding: 0 12px; }
   .tabs { display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid var(--rule); }

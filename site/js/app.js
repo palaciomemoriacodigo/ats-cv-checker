@@ -11,6 +11,7 @@ import { guessTitle } from './title.js';
 import { indexCv, findNovelties } from './novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from './sample.js';
 import { buildCvDocx, DOCX_MIME } from './docx.js';
+import { parseRoles, findRole, profileText } from './roles.js';
 import * as store from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -21,6 +22,7 @@ const els = {
   exportBtn: $('export'), importBtn: $('import'), importFile: $('import-file'), wipe: $('wipe'),
   dataStatus: $('data-status'), dataMessage: $('data-message'),
   pasteJd: $('paste-jd'), tryExample: $('try-example'), cvPaste: $('cv-paste'),
+  role: $('role'), profile: $('profile'), roleHint: $('role-hint'),
 };
 
 let state = store.loadState();
@@ -53,6 +55,71 @@ let currentAnswers = {};
 let activeTab = 'kw';
 /** Las barras solo se animan al llegar un análisis nuevo, no en cada repintado. */
 let fresh = false;
+/** 'offer': se prepara el CV para una oferta concreta; 'role': para un puesto en general, sin oferta. */
+let mode = 'offer';
+let rolesPromise = null;
+let roleTimer = null;
+/** La lista del puesto la ha puesto la página (y puede cambiarla) o la ha tocado el usuario. */
+let profileIsAuto = true;
+/** Lo que hay en pantalla es de un puesto en general: los textos hablan de «lo que suele pedirse», no de «la oferta». */
+let generic = false;
+const og = (forOffer, forRole) => (generic ? forRole : forOffer);
+/** Las notas de los requisitos se escriben pensando en una oferta. */
+const noteText = (note) => (generic
+  ? note.replace('La oferta la pide en', 'Suele pedirse en').replace('que pide la oferta', 'que suelen pedirse').replace('la oferta pide', 'suele pedirse').replace('La oferta pide', 'Suele pedirse').replace('La oferta lo pide', 'Suele pedirse')
+  : note);
+
+const ROLE_HINT = 'Escríbelo como lo buscarías en un portal de empleo.';
+
+function loadRoles() {
+  if (!rolesPromise) {
+    rolesPromise = fetch('data/roles.txt')
+      .then((res) => {
+        if (!res.ok) throw new Error('No se ha podido cargar la lista de puestos.');
+        return res.text();
+      })
+      .then((text) => {
+        const roles = parseRoles(text);
+        $('role-list').innerHTML = roles.map((r) => `<option value="${esc(r.name)}"></option>`).join('');
+        return roles;
+      });
+    rolesPromise.catch(() => { rolesPromise = null; });
+  }
+  return rolesPromise;
+}
+
+/** Enseña los campos de la oferta o los del puesto en general. */
+function setMode(next) {
+  mode = next === 'role' ? 'role' : 'offer';
+  document.querySelectorAll('input[name="mode"]').forEach((input) => { input.checked = input.value === mode; });
+  $('role-fields').hidden = mode !== 'role';
+  $('offer-fields').hidden = mode !== 'offer';
+  $('step1-name').textContent = mode === 'role' ? 'El puesto' : 'La oferta';
+  if (mode === 'role') loadRoles().catch(() => {});
+}
+
+/** Rellena lo que suele pedirse para el puesto escrito, mientras el usuario no haya tocado la lista. */
+async function fillProfile() {
+  if (currentOffer()) return;
+  const name = els.role.value.trim();
+  let roles = [];
+  try {
+    roles = await loadRoles();
+  } catch {
+    roles = [];
+  }
+  if (name !== els.role.value.trim()) return;
+  const role = name ? findRole(roles, name) : null;
+  if (role && (profileIsAuto || !els.profile.value.trim())) {
+    els.profile.value = profileText(role);
+    profileIsAuto = true;
+  } else if (!role && profileIsAuto) {
+    els.profile.value = '';
+  }
+  els.roleHint.textContent = !name ? ROLE_HINT
+    : role ? `Abajo tienes lo que suele pedirse para «${role.name}». Repásalo antes de analizar.`
+      : 'No tengo una lista para ese puesto. Escribe abajo lo que suelen pedir sus ofertas, una cosa por línea, o pega una o dos ofertas de ejemplo.';
+}
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const tone = (score) => (score >= 75 ? 'ok' : score >= 50 ? 'warn' : 'fail');
@@ -93,8 +160,8 @@ function currentOffer() {
 
 function renderOfferSelect() {
   els.offerField.hidden = state.offers.length === 0;
-  const options = ['<option value="">Nueva oferta</option>'].concat(
-    state.offers.map((o) => `<option value="${esc(o.id)}">${o.example ? 'Ejemplo: ' : ''}${esc(o.title)} (${o.versions.length} ${o.versions.length === 1 ? 'versión' : 'versiones'})</option>`)
+  const options = ['<option value="">Nuevo análisis</option>'].concat(
+    state.offers.map((o) => `<option value="${esc(o.id)}">${o.example ? 'Ejemplo: ' : ''}${o.generic ? 'Puesto: ' : ''}${esc(o.title)} (${o.versions.length} ${o.versions.length === 1 ? 'versión' : 'versiones'})</option>`)
   );
   els.offerSelect.innerHTML = options.join('');
   els.offerSelect.value = view.offerId || '';
@@ -105,15 +172,35 @@ function syncOfferFields() {
   const offer = currentOffer();
   els.title.readOnly = Boolean(offer);
   els.jd.readOnly = Boolean(offer);
+  els.role.readOnly = Boolean(offer);
+  els.profile.readOnly = Boolean(offer);
   if (offer) {
-    els.title.value = offer.title;
-    els.jd.value = offer.jdText;
-    els.offerHint.textContent = 'Sube otra versión de tu CV para compararla con las anteriores. Para una oferta distinta elige «Nueva oferta».';
+    setMode(offer.generic ? 'role' : 'offer');
+    if (offer.generic) {
+      els.role.value = offer.title;
+      els.profile.value = offer.jdText;
+      els.roleHint.textContent = ROLE_HINT;
+    } else {
+      els.title.value = offer.title;
+      els.jd.value = offer.jdText;
+    }
+    els.offerHint.textContent = 'Sube otra versión de tu CV para compararla con las anteriores. Para empezar otra cosa elige «Nuevo análisis».';
     els.pasteJd.hidden = true;
   } else {
-    els.offerHint.textContent = 'Elige una oferta guardada para añadirle una nueva versión de tu CV.';
+    els.offerHint.textContent = 'Elige algo guardado para añadirle una nueva versión de tu CV.';
     els.pasteJd.hidden = !(navigator.clipboard && navigator.clipboard.readText);
   }
+}
+
+/** Deja el formulario vacío para empezar un análisis nuevo. */
+function clearOfferFields() {
+  els.title.value = '';
+  els.jd.value = '';
+  els.role.value = '';
+  els.profile.value = '';
+  els.roleHint.textContent = ROLE_HINT;
+  titleIsAuto = false;
+  profileIsAuto = true;
 }
 
 function setFile(file) {
@@ -172,11 +259,23 @@ function showAnalysis(offer, report, lines) {
 async function onSubmit(event) {
   event.preventDefault();
   showError('');
-  const jdText = els.jd.value.trim();
-  if (jdText.length < 80) return showError('Pega el texto completo de la oferta: sin ella no se puede medir el encaje.');
-  if (!els.title.value.trim()) autoTitle();
-  const title = els.title.value.trim();
-  if (!title) return showError('Escribe el nombre del puesto: no he podido sacarlo de la oferta.');
+  const forRole = mode === 'role';
+  let jdText;
+  let title;
+  if (forRole) {
+    title = els.role.value.trim();
+    if (!title) return showError('Escribe el puesto que buscas.');
+    clearTimeout(roleTimer);
+    await fillProfile();
+    jdText = els.profile.value.trim();
+    if (jdText.length < 3) return showError('Escribe lo que suelen pedir las ofertas de ese puesto, una cosa por línea. Si no lo sabes, pega una o dos ofertas de ejemplo.');
+  } else {
+    jdText = els.jd.value.trim();
+    if (jdText.length < 80) return showError('Pega el texto completo de la oferta: sin ella no se puede medir el encaje.');
+    if (!els.title.value.trim()) autoTitle();
+    title = els.title.value.trim();
+    if (!title) return showError('Escribe el nombre del puesto: no he podido sacarlo de la oferta.');
+  }
   const pasted = els.cvPaste.value.trim();
   if (!selectedFile && pasted.length < 150) {
     return showError(pasted ? 'El texto del CV que has pegado es muy corto. Pégalo entero.' : 'Elige el archivo de tu CV, o pega su texto en «No tengo mi CV en PDF ni en Word».');
@@ -190,8 +289,10 @@ async function onSubmit(event) {
       meta: { kind: 'txt', pages: null, columns: false, images: 0, tables: 0, oddChars: 0, pasted: true, fileName: 'Texto pegado' },
     });
     const [dict, extracted] = await Promise.all([loadDict(), selectedFile ? extractFile(selectedFile) : fromText()]);
-    const report = analyze({ lines: extracted.lines, meta: extracted.meta, jdText, title, dict });
-    const offer = currentOffer() || store.findOffer(state, title, jdText) || store.createOffer(state, { title, jdText });
+    const existing = currentOffer() || store.findOffer(state, title, jdText);
+    const isGeneric = existing ? Boolean(existing.generic) : forRole;
+    const report = analyze({ lines: extracted.lines, meta: extracted.meta, jdText, title, dict, generic: isGeneric });
+    const offer = existing || store.createOffer(state, { title, jdText, generic: isGeneric });
     showAnalysis(offer, report, extracted.lines);
   } catch (err) {
     console.error(err);
@@ -222,9 +323,8 @@ function leaveExample() {
   state.offers = state.offers.filter((o) => !o.example);
   view = { offerId: null, versionId: null };
   session = { versionId: null, cvText: null };
-  els.title.value = '';
-  els.jd.value = '';
-  titleIsAuto = false;
+  clearOfferFields();
+  setMode('offer');
   renderOfferSelect();
   renderResults();
   $('form-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -266,7 +366,7 @@ function changesBlock(cmp, index) {
 
 function nextStepsBlock(version, ignored, answers) {
   const { steps, lack } = nextSteps(version, ignored, answers);
-  if (!steps.length && !lack.length) return '<div class="next"><h3>Por dónde empezar</h3><p class="meta">No queda nada importante por corregir para esta oferta.</p></div>';
+  if (!steps.length && !lack.length) return `<div class="next"><h3>Por dónde empezar</h3><p class="meta">No queda nada importante por corregir para ${og('esta oferta', 'este puesto')}.</p></div>`;
   return `
     <div class="next">
       <h3>Por dónde empezar</h3>
@@ -275,7 +375,7 @@ function nextStepsBlock(version, ignored, answers) {
           <div><p class="next-title">${esc(s.title)}</p><p class="next-detail">${esc(s.detail)}</p></div>
           ${s.tab === 'guide' ? `<button class="btn small" type="button" data-action="goto-ask">${s.upTo ? 'Responder' : 'Ver'}</button>` : `<button class="btn small" type="button" data-action="tab" data-tab="${s.tab}">Ver</button>`}</li>`).join('')}</ol>
         <p class="hint">Los puntos son lo máximo que subiría la nota total con cada acción. Solo cuenta lo que tienes de verdad.</p>` : ''}
-      ${lack.length ? `<p class="next-facts"><strong>La oferta lo pide y no lo tienes:</strong> ${lack.map((k) => esc(k.label)).join(', ')}. No lo añadas a tu CV. Si es importante para el puesto, valóralo antes de inscribirte.</p>` : ''}
+      ${lack.length ? `<p class="next-facts"><strong>${og('La oferta lo pide', 'Suele pedirse')} y no lo tienes:</strong> ${lack.map((k) => esc(k.label)).join(', ')}. No lo añadas a tu CV. Si es importante para el puesto, valóralo antes de inscribirte.</p>` : ''}
     </div>`;
 }
 
@@ -311,7 +411,7 @@ function scoreBlock(version, index, scores, cmp, ignored, isExample, answers) {
       </div>
       <div class="subs">
         ${sub('leg', 'Legibilidad', WEIGHTS.leg)}
-        ${sub('match', 'Encaje con la oferta', WEIGHTS.match)}
+        ${sub('match', og('Encaje con la oferta', 'Encaje con el puesto'), WEIGHTS.match)}
         ${sub('qual', 'Contenido', WEIGHTS.qual)}
       </div>
     </div>
@@ -334,7 +434,9 @@ function askItem(k, answer, detail) {
   const options = fact
     ? [['yes', 'Sí', ', lo cumplo'], ['no', 'No', '']]
     : [['yes', 'Sí', ', lo he usado'], ['some', 'Algo', ': nivel básico'], ['no', 'No', ' lo tengo']];
-  const context = k.note && fact ? k.note.split('. ')[0] + '.' : k.where ? `La oferta dice: «${k.where}»` : '';
+  const context = k.note && fact ? noteText(k.note).split('. ')[0] + '.'
+    : generic ? (k.mode === 'must' ? 'Lo piden casi todas las ofertas de este puesto.' : k.mode === 'nice' ? 'Lo valoran muchas ofertas de este puesto.' : '')
+      : k.where ? `La oferta dice: «${k.where}»` : '';
   return `
     <li class="ask${answer ? ' is-answered' : ''}">
       <div class="ask-what">
@@ -403,12 +505,12 @@ function wordStep(version, g, answers, invented = []) {
   const news = noveltyBlock(g.ai.novelty, answers).count;
   const pending = blanks.length || invented.length;
   return `
-        <h4>${pending ? 'Casi listo' : 'Tu CV para esta oferta está listo'}</h4>
+        <h4>${pending ? 'Casi listo' : og('Tu CV para esta oferta está listo', 'Tu CV para este puesto está listo')}</h4>
         ${invented.length ? `<p class="blank-warn"><strong>Incluye algo que marcaste que no tienes:</strong> ${esc(invented.join(', '))}. Quítalo antes de enviarlo, o corrige tu respuesta en el paso 1.</p>` : ''}
         ${blanks.length ? `<p class="blank-warn"><strong>${blanks.length === 1 ? 'La IA ha dejado 1 texto entre corchetes sin completar' : `La IA ha dejado ${blanks.length} textos entre corchetes sin completar`}</strong> (${esc(blanks.slice(0, 3).map((b) => b.text).join(' · '))}${blanks.length > 3 ? '…' : ''}). Escribe el dato real o borra esa parte: no envíes el CV así.</p>` : ''}
         ${pending ? `<div class="guide-actions"><button class="btn solid" type="button" data-action="guide-edit">Corregirlo ahora</button>
           <button class="btn" type="button" data-action="guide-docx">Descargar igualmente</button></div>`
-    : `<p>En Word, con una sola columna y sin tablas, que es lo que mejor leen los sistemas de selección. Es el archivo que puedes enviar a la oferta.</p>
+    : `<p>En Word, con una sola columna y sin tablas, que es lo que mejor leen los sistemas de selección. Es el archivo que puedes enviar a ${og('la oferta', 'las ofertas de este puesto')}.</p>
         <div class="guide-actions"><button class="btn solid big" type="button" data-action="guide-docx" ${text.trim() ? '' : 'disabled'}>Descargar mi CV en Word</button></div>`}
         ${news && !g.downloaded ? `<p class="hint"><strong>Antes de enviarlo,</strong> repasa ${news === 1 ? 'el dato nuevo' : `los ${news} datos nuevos`} de arriba: todo lo que diga tu CV te lo pueden preguntar.</p>` : ''}
         ${g.downloaded ? `<p class="hint">Descargado como «${esc(g.downloaded)}». Lo tienes en tu carpeta de Descargas: ábrelo con Word o Google Docs si quieres darle tu toque.</p>` : ''}
@@ -427,12 +529,12 @@ function guidePanel(offer, version, built) {
 
   const own = plan.have.length + plan.partial.length;
   const verdict = !asked.length
-    ? '<p class="ask-summary">Tu CV ya menciona todo lo concreto que pide la oferta. No hay nada que responder.</p>'
+    ? `<p class="ask-summary">Tu CV ya menciona todo lo concreto que ${og('pide la oferta', 'suele pedirse para este puesto')}. No hay nada que responder.</p>`
     : plan.pending.length
       ? `<p class="ask-summary">Te ${plan.pending.length === 1 ? 'queda 1 respuesta' : `quedan ${plan.pending.length} respuestas`}. Responde con sinceridad: nadie más lo ve y es lo que evita que acabes con un CV que no puedas defender.</p>`
       : `<div class="ask-summary">
-          ${own ? `<p><strong>Tienes ${own === 1 ? '1 cosa' : `${own} cosas`} que tu CV no dice.</strong> Al reflejarlas pasaría de ${plan.current} a ${plan.reflect}, y con el formato y la redacción bien cuidados puede llegar a ${plan.ceiling}.</p>` : `<p><strong>Tu CV ya dice todo lo que tienes de esta oferta.</strong> Lo que queda por mejorar es la redacción y el formato: puede llegar a ${plan.ceiling}.</p>`}
-          ${plan.lack.length ? `<p>La oferta pide y no tienes: <strong>${esc(names(plan.lack))}</strong>. No se va a añadir a tu CV. Si es importante para el puesto, valóralo antes de inscribirte.</p>` : ''}
+          ${own ? `<p><strong>Tienes ${own === 1 ? '1 cosa' : `${own} cosas`} que tu CV no dice.</strong> Al reflejarlas pasaría de ${plan.current} a ${plan.reflect}, y con el formato y la redacción bien cuidados puede llegar a ${plan.ceiling}.</p>` : `<p><strong>Tu CV ya dice todo lo que tienes de ${og('esta oferta', 'lo que suele pedirse')}.</strong> Lo que queda por mejorar es la redacción y el formato: puede llegar a ${plan.ceiling}.</p>`}
+          ${plan.lack.length ? `<p>${og('La oferta pide', 'Suele pedirse')} y no tienes: <strong>${esc(names(plan.lack))}</strong>. No se va a añadir a tu CV. Si es importante para el puesto, valóralo antes de inscribirte.</p>` : ''}
         </div>`;
 
   // Lo que devolvió la IA, cruzado con lo que la persona dijo tener.
@@ -457,7 +559,7 @@ function guidePanel(offer, version, built) {
         ${invented.length ? `<p class="lie-alert"><strong>Ojo: aparece algo que marcaste que no tienes.</strong> ${esc(names(invented))}. Quítalo del CV, o corrige tu respuesta en el paso 1 si en realidad sí lo tienes. Sin eso, la nota sería un ${honest}.</p>` : ''}
         ${gained.length ? `<h4>Ahora aparecen</h4>${chips(gained, 'has')}` : ''}
         ${still.length ? `<h4>Tienes y siguen sin aparecer</h4>${chips(still.map((k) => k.label), 'miss')}<p class="hint">Díselo a tu IA para que los añada.</p>` : ''}
-        ${unanswered ? `<p class="hint">La oferta pide ${unanswered === 1 ? '1 cosa más' : `${unanswered} cosas más`} que no has respondido en el paso 1, así que no ${unanswered === 1 ? 'se ha añadido' : 'se han añadido'}. Si tienes alguna, márcala y vuelve a pedirle el CV a la IA.</p>` : ''}
+        ${unanswered ? `<p class="hint">${og('La oferta pide', unanswered === 1 ? 'Suele pedirse' : 'Suelen pedirse')} ${unanswered === 1 ? '1 cosa más' : `${unanswered} cosas más`} que no has respondido en el paso 1, así que no ${unanswered === 1 ? 'se ha añadido' : 'se han añadido'}. Si tienes alguna, márcala y vuelve a pedirle el CV a la IA.</p>` : ''}
         ${noveltyBlock(g.ai.novelty, answers).html}
         ${g.ai.usedMarkers ? '' : '<p class="hint">He usado todo el texto que has pegado. Si incluía explicaciones de la IA además del CV, puede que la nota salga algo más alta de la cuenta.</p>'}
         <div class="guide-download" id="guide-word">${wordStep(version, g, answers, invented.map((k) => k.label))}</div>
@@ -467,18 +569,18 @@ function guidePanel(offer, version, built) {
   return `
   <section class="panel guide" aria-labelledby="guide-title">
     <h2 id="guide-title">Mejóralo en cuatro pasos</h2>
-    <p class="panel-intro">No hace falta saber de informática. Sigue el orden y en unos minutos tendrás un CV adaptado a esta oferta, listo para descargar y enviar, sin añadir nada que no sea verdad.</p>
+    <p class="panel-intro">No hace falta saber de informática. Sigue el orden y en unos minutos tendrás un CV ${og('adaptado a esta oferta', 'preparado para las ofertas de este puesto')}, listo para descargar y enviar, sin añadir nada que no sea verdad.</p>
     <ol class="guide-steps">
       <li class="guide-step${asked.length && plan.pending.length ? '' : ' is-done'}" id="guide-ask">
         <h3>Marca lo que tienes de verdad</h3>
-        ${asked.length ? `<p>Esto pide la oferta y tu CV no lo menciona. Dinos si lo tienes: solo se añadirá lo que marques, y con el nivel que digas. «Algo» significa nivel básico o solo formación.</p>
+        ${asked.length ? `<p>${og('Esto pide la oferta y tu CV no lo menciona', 'Esto es lo que suelen pedir las ofertas de este puesto y tu CV no menciona')}. Dinos si lo tienes: solo se añadirá lo que marques, y con el nivel que digas. «Algo» significa nivel básico o solo formación.</p>
         <ul class="asks">${asked.map((k) => askItem(k, answers[k.id], details[k.id])).join('')}</ul>
         ${own ? '<p class="hint">Cuanto más concretes dónde lo has usado, mejor lo colocará la IA en tu CV. Lo que escribas se guarda solo en este navegador.</p>' : ''}` : ''}
         ${verdict}
       </li>
       <li class="guide-step${g.copied ? ' is-done' : ''}">
         <h3>Pide ayuda a una IA</h3>
-        <p>Hemos escrito por ti el mensaje que hay que enviarle${built.hasText ? ': lleva tu CV, la oferta y lo que has marcado en el paso anterior' : ''}. Cópialo, abre una IA de chat, pégalo y envíalo. ${askFirst ? 'Te hará unas preguntas: respóndelas con la verdad.' : '<strong>Te devolverá el CV terminado, sin hacerte preguntas y sin nada que rellenar.</strong>'}</p>
+        <p>Hemos escrito por ti el mensaje que hay que enviarle${built.hasText ? `: lleva tu CV, ${og('la oferta', 'lo que suele pedirse')} y lo que has marcado en el paso anterior` : ''}. Cópialo, abre una IA de chat, pégalo y envíalo. ${askFirst ? 'Te hará unas preguntas: respóndelas con la verdad.' : '<strong>Te devolverá el CV terminado, sin hacerte preguntas y sin nada que rellenar.</strong>'}</p>
         ${built.hasText ? '' : '<p class="hint">El texto de tu CV no se guarda, así que en esta versión el mensaje lleva un hueco al final para que lo pegues tú.</p>'}
         ${plan.pending.length ? `<p class="hint">Te ${plan.pending.length === 1 ? 'queda 1 cosa' : `quedan ${plan.pending.length} cosas`} sin responder en el paso 1: ${askFirst ? `la IA te preguntará por ${plan.pending.length === 1 ? 'ella' : 'ellas'} antes de añadir nada` : `la IA no ${plan.pending.length === 1 ? 'la' : 'las'} añadirá. Si tienes alguna, márcala antes de copiar`}.</p>` : ''}
         <div class="guide-actions">
@@ -500,7 +602,7 @@ function guidePanel(offer, version, built) {
       </li>
       <li class="guide-step">
         <h3>Guárdalo en tu historial <span class="step-opt">opcional</span></h3>
-        <p>Sube el Word que has descargado con esta misma oferta y quedará registrado cuánto has mejorado respecto a hoy.</p>
+        <p>Sube el Word que has descargado con ${og('esta misma oferta', 'este mismo puesto')} y quedará registrado cuánto has mejorado respecto a hoy.</p>
         <div class="guide-actions"><button class="btn" type="button" data-action="guide-upload">Subir el CV nuevo</button></div>
       </li>
     </ol>
@@ -548,12 +650,12 @@ function keywordsPanel(offer, version, scores) {
   const modeTag = (k) => (k.mode === 'must' ? '<span class="kw-tag must">requisito</span>' : k.mode === 'nice' ? '<span class="kw-tag">valorable</span>' : '');
   const listOnly = (k) => (!k.inContext && needsContext(k) ? '<span class="kw-tag">solo en lista</span>' : '');
   if (all.length === 0 && requirements.length === 0) {
-    return '<p class="meta">No he encontrado requisitos ni palabras clave en la oferta. Comprueba que has pegado el texto completo.</p>';
+    return `<p class="meta">${og('No he encontrado requisitos ni palabras clave en la oferta. Comprueba que has pegado el texto completo.', 'No he reconocido nada concreto en la lista del puesto. Escribe lo que suele pedirse, una cosa por línea.')}</p>`;
   }
 
   const requirementItem = (text, mode, items, isRequirement, hadKeywords = false) => {
     const status = requirementStatus(items);
-    const notes = items.filter((k) => k.note).map((k) => `<p class="req-note">${esc(k.note)}</p>`).join('');
+    const notes = items.filter((k) => k.note).map((k) => `<p class="req-note">${esc(noteText(k.note))}</p>`).join('');
     return `
       <li class="req req-${status}">
         <p class="req-head"><span class="req-flag">${REQ_LABEL[status]}</span>${mode === 'nice' ? '<span class="kw-tag">valorable</span>' : ''}</p>
@@ -579,20 +681,20 @@ function keywordsPanel(offer, version, scores) {
 
   return `
     <p class="panel-intro">${requirements.length
-      ? `La oferta tiene <strong>${requirements.length} ${requirements.length === 1 ? 'requisito' : 'requisitos'}</strong>: cubres ${counts.ok} del todo, ${counts.part} en parte y ${counts.gap} no${counts.manual ? `; ${counts.manual} ${counts.manual === 1 ? 'lo tienes' : 'los tienes'} que comprobar tú` : ''}. `
+      ? `${og('La oferta tiene', 'La lista del puesto tiene')} <strong>${requirements.length} ${requirements.length === 1 ? 'requisito' : 'requisitos'}</strong>: cubres ${counts.ok} del todo, ${counts.part} en parte y ${counts.gap} no${counts.manual ? `; ${counts.manual} ${counts.manual === 1 ? 'lo tienes' : 'los tienes'} que comprobar tú` : ''}. `
       : ''}En total, tu CV contiene ${scores.found} de las ${scores.keywords} cosas concretas que pide (cobertura ponderada del ${scores.coverage} %).</p>
-    ${requirements.length ? `<div class="kw-group"><h3>Requisitos de la oferta</h3>
+    ${requirements.length ? `<div class="kw-group"><h3>${og('Requisitos de la oferta', 'Lo que suele pedirse')}</h3>
       <p class="hint">Si algo marcado no es un requisito real, pulsa × y dejará de contar.</p>
       <ul class="reqs">${reqItems.join('')}</ul></div>` : ''}
-    ${sentenceItems.length ? `<div class="kw-group"><h3>${requirements.length ? 'En la descripción del puesto' : 'Lo que pide la oferta'}</h3>
-      <p class="hint">Frases de la oferta que mencionan algo concreto, fuera de la lista de requisitos.</p>
+    ${sentenceItems.length ? `<div class="kw-group"><h3>${requirements.length ? 'En la descripción del puesto' : og('Lo que pide la oferta', 'Lo que suele pedirse')}</h3>
+      <p class="hint">${og('Frases de la oferta que mencionan algo concreto, fuera de la lista de requisitos.', 'Frases de la lista que mencionan algo concreto.')}</p>
       <ul class="reqs">${sentenceItems.join('')}</ul></div>` : ''}
-    ${loose.length ? `<div class="kw-group"><h3>${sentenceItems.length || requirements.length ? 'Otras palabras clave' : 'Palabras clave de la oferta'}</h3>
+    ${loose.length ? `<div class="kw-group"><h3>${sentenceItems.length || requirements.length ? 'Otras palabras clave' : og('Palabras clave de la oferta', 'Palabras clave del puesto')}</h3>
       <ul class="kws">${loose.map((k) => keywordChip(k, k.found ? listOnly(k) : modeTag(k))).join('')}</ul></div>` : ''}
     ${skipped.length ? `<div class="kw-group"><h3>Descartadas</h3>
       <ul class="kws">${skipped.map((k) => `<li class="kw off"><span class="kw-label">${esc(k.label)}</span>
         <button class="kw-x" type="button" data-action="restore" data-id="${esc(k.id)}" aria-label="Volver a contar: ${esc(k.label)}" title="Volver a contar">↺</button></li>`).join('')}</ul></div>` : ''}
-    <p class="feedback">¿Ves algo mal leído en esta oferta? <a href="${esc(feedbackUrl(offer, version))}" target="_blank" rel="noopener">Avisa del error</a>. Se abre GitHub con el aviso ya escrito para que lo revises antes de enviarlo (hace falta una cuenta). El aviso es público y no incluye tu CV.</p>`;
+    <p class="feedback">¿Ves algo mal leído en ${og('esta oferta', 'esta lista')}? <a href="${esc(feedbackUrl(offer, version))}" target="_blank" rel="noopener">Avisa del error</a>. Se abre GitHub con el aviso ya escrito para que lo revises antes de enviarlo (hace falta una cuenta). El aviso es público y no incluye tu CV.</p>`;
 }
 
 /** Enlace a un aviso de GitHub ya rellenado con lo que se ha leído de la oferta (nunca del CV). */
@@ -603,7 +705,7 @@ function feedbackUrl(offer, version) {
   const requirements = version.match.requirements || [];
   const lines = [
     '**Qué está mal** (cuéntalo con tus palabras):', '', '', '---',
-    'Lo que sigue lo ha rellenado la página. Revísalo antes de enviar: sale de la oferta, no de tu CV.', '',
+    `Lo que sigue lo ha rellenado la página. Revísalo antes de enviar: sale de ${offer.generic ? 'la lista del puesto' : 'la oferta'}, no de tu CV.`, '',
     `Puesto: ${offer.title}`, `Versión del motor: ${version.engine}`, '',
   ];
   if (dismissed.length) lines.push('Palabras que he descartado con ×:', ...dismissed.map((k) => `- ${k.label}${k.where ? ` — «${cut(k.where, 140)}»` : ''}`), '');
@@ -614,7 +716,7 @@ function feedbackUrl(offer, version) {
       lines.push(`- «${cut(r.text, 140)}» → ${labels.length ? labels.join(', ') : 'nada reconocido'}`);
     }
   }
-  const params = new URLSearchParams({ title: `Lectura de la oferta: ${cut(offer.title, 80)}`, body: cut(lines.join('\n'), 5000) });
+  const params = new URLSearchParams({ title: `${offer.generic ? 'Lista del puesto' : 'Lectura de la oferta'}: ${cut(offer.title, 80)}`, body: cut(lines.join('\n'), 5000) });
   return `https://github.com/palaciomemoriacodigo/ats-cv-checker/issues/new?${params}`;
 }
 
@@ -646,7 +748,7 @@ function cvPanel(version) {
     <div class="cv-layout" aria-live="off">
       <div class="cv-main">
         <p class="cv-structure" id="cv-structure"></p>
-        <p class="cv-legend"><span class="lg lg-k">palabra clave de la oferta</span><span class="lg lg-c">adjetivo genérico</span><span class="lg lg-b">texto sin completar</span><span class="lg lg-w">frase mejorable</span><span class="lg lg-h">sección reconocida</span></p>
+        <p class="cv-legend"><span class="lg lg-k">${og('palabra clave de la oferta', 'palabra clave del puesto')}</span><span class="lg lg-c">adjetivo genérico</span><span class="lg lg-b">texto sin completar</span><span class="lg lg-w">frase mejorable</span><span class="lg lg-h">sección reconocida</span></p>
         <div class="cv-editor">
           <div class="cv-backdrop" id="cv-backdrop" aria-hidden="true"></div>
           <textarea class="cv-text" id="cv-text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Texto de tu CV. Puedes editarlo para probar cambios."
@@ -705,10 +807,10 @@ function refreshCv() {
 
   const lines = draft.text.split('\n');
   const meta = { kind: version.kind || 'txt', pages: null, columns: false, images: 0, tables: 0, oddChars: 0, ...(version.meta || {}), fileName: version.fileName };
-  const report = analyze({ lines, meta, jdText: offer.jdText, title: offer.title, dict: dictLoaded });
+  const report = analyze({ lines, meta, jdText: offer.jdText, title: offer.title, dict: dictLoaded, generic: Boolean(offer.generic) });
   const scores = computeScores(report, offer.ignored);
   // Lo que valdría este mismo texto en un documento sin los problemas de formato del archivo.
-  const clean = computeScores(analyze({ lines, meta: { kind: 'docx', pages: null, columns: false, images: 0, tables: 0, oddChars: 0 }, jdText: offer.jdText, title: offer.title, dict: dictLoaded }), offer.ignored);
+  const clean = computeScores(analyze({ lines, meta: { kind: 'docx', pages: null, columns: false, images: 0, tables: 0, oddChars: 0 }, jdText: offer.jdText, title: offer.title, dict: dictLoaded, generic: Boolean(offer.generic) }), offer.ignored);
   $('cv-clean').textContent = clean.total > scores.total ? `Tu archivo pierde puntos por su formato: en este documento limpio el texto tendría un ${clean.total}.` : '';
   const notes = annotateCv({ lines, keywords: report.match.keywords, dict: dictLoaded, ignored: offer.ignored });
   backdrop.innerHTML = notes.lines.map(cvLineHtml).join('');
@@ -804,6 +906,7 @@ function getPrompts(offer, version) {
     answers: offer.answers || {},
     details: offer.details || {},
     direct: !askFirst,
+    generic: Boolean(offer.generic),
   });
   return { ...built, hasText };
 }
@@ -823,7 +926,7 @@ function promptsPanel({ prompts, manual, hasText }) {
     <p class="panel-intro">Mensajes ya escritos (lo que se suele llamar «prompts») para pegar en ChatGPT, Claude, Gemini o la IA que uses. Parten de lo que se ha detectado en tu CV y ${askFirst ? 'le piden que te pregunte antes de inventar nada' : 'le piden que responda sin hacerte preguntas y que, si le falta un dato, escriba sin él en lugar de inventarlo o dejar un hueco'}. El primero es el mismo de la guía de arriba.</p>
     ${askFirstToggle()}
     <label class="toggle"><input type="checkbox" id="include-text" ${includeText ? 'checked' : ''}>
-      <span>Incluir el texto de la oferta y de mi CV dentro del prompt</span></label>
+      <span>Incluir ${og('el texto de la oferta', 'la lista del puesto')} y mi CV dentro del prompt</span></label>
     ${includeText && !hasText ? '<p class="hint">El texto de tu CV no se guarda, así que en esta versión los prompts llevan un hueco para que lo pegues tú.</p>' : ''}
     ${prompts.map((p, i) => (p.group === 'after' ? '' : promptHtml(p, i))).join('')}
     <p class="hint">Cuando tu IA te devuelva el CV, pégalo en el paso 3 de la guía de arriba para ver su nota.</p>
@@ -865,18 +968,19 @@ function historyPanel(offer, version) {
         <button class="btn small quiet" type="button" data-action="delete-version" data-id="${esc(v.id)}" aria-label="Eliminar versión ${i + 1}" title="Eliminar versión ${i + 1}">×</button></td></tr>`;
   });
   return `
-    <p class="panel-intro">Versiones de tu CV analizadas contra la oferta «${esc(offer.title)}».</p>
-    ${offer.versions.length > 1 ? chart(scores.map((s) => s.total)) : '<p class="hint">Cuando mejores tu CV, vuelve a subirlo con esta misma oferta seleccionada y verás aquí la evolución.</p>'}
+    <p class="panel-intro">Versiones de tu CV analizadas ${og('contra la oferta', 'para el puesto')} «${esc(offer.title)}».</p>
+    ${offer.versions.length > 1 ? chart(scores.map((s) => s.total)) : `<p class="hint">Cuando mejores tu CV, vuelve a subirlo con ${og('esta misma oferta seleccionada', 'este mismo puesto seleccionado')} y verás aquí la evolución.</p>`}
     <div class="table-scroll"><table>
       <thead><tr><th>Versión</th><th>Archivo</th><th class="num">Total</th><th class="num opt">Legibilidad</th><th class="num opt">Encaje</th><th class="num opt">Contenido</th><th></th></tr></thead>
       <tbody>${rows.reverse().join('')}</tbody>
     </table></div>
     <p class="hint">Este historial vive solo en este navegador. Para conservarlo o verlo en otro dispositivo, <a href="#datos">guarda una copia</a>.</p>
-    <p class="panel-foot"><button class="btn link danger" type="button" data-action="delete-offer">Eliminar esta oferta y su historial</button></p>`;
+    <p class="panel-foot"><button class="btn link danger" type="button" data-action="delete-offer">${og('Eliminar esta oferta y su historial', 'Eliminar este puesto y su historial')}</button></p>`;
 }
 
 function renderResults() {
   const offer = currentOffer();
+  generic = Boolean(offer && offer.generic);
   if (!offer || offer.versions.length === 0) {
     els.results.innerHTML = '';
     return;
@@ -1043,7 +1147,7 @@ async function onResultsClick(event) {
     const dict = await loadDict();
     // Se valora como irá en el Word del paso siguiente: una columna, sin tablas ni imágenes.
     const meta = { kind: 'docx', pages: null, columns: false, images: 0, tables: 0, oddChars: 0 };
-    const report = analyze({ lines: text.split('\n'), meta, jdText: offer.jdText, title: offer.title, dict });
+    const report = analyze({ lines: text.split('\n'), meta, jdText: offer.jdText, title: offer.title, dict, generic: Boolean(offer.generic) });
     const cmp = version.engine === ENGINE_VERSION ? compareReports(version, report, offer.ignored) : null;
     const draft = draftFor(version);
     draft.text = text;
@@ -1113,7 +1217,7 @@ async function onResultsClick(event) {
     if (offer.versions.length === 0) store.removeOffer(state, offer.id);
     if (view.versionId === id) view.versionId = null;
   } else if (action === 'delete-offer') {
-    if (!confirm(`¿Eliminar la oferta «${offer.title}» y todas sus versiones?`)) return;
+    if (!confirm(`¿Eliminar ${offer.generic ? 'el puesto' : 'la oferta'} «${offer.title}» y todas sus versiones?`)) return;
     store.removeOffer(state, offer.id);
   } else return;
 
@@ -1178,7 +1282,7 @@ async function importData() {
     showDataMessage(
       `Copia recuperada: ${count} ${count === 1 ? 'oferta' : 'ofertas'}` +
         (replaced ? ` (${replaced} ya ${replaced === 1 ? 'estaba' : 'estaban'} aquí y se ${replaced === 1 ? 'ha' : 'han'} actualizado)` : '') +
-        `. ${count === 1 ? 'La tienes' : 'Las tienes'} en «Oferta guardada», al principio de la página.` +
+        `. ${count === 1 ? 'La tienes' : 'Las tienes'} en «Guardado en este navegador», al principio de la página.` +
         (saved ? '' : ' Aviso: este navegador no permite guardar, así que se perderán al cerrar la pestaña.')
     );
   } catch {
@@ -1215,6 +1319,24 @@ els.file.addEventListener('change', () => {
 });
 els.jd.addEventListener('input', autoTitle);
 els.title.addEventListener('input', () => { titleIsAuto = false; });
+document.querySelectorAll('input[name="mode"]').forEach((input) => input.addEventListener('change', () => {
+  // Si había algo guardado en pantalla, cambiar de modo es empezar un análisis nuevo.
+  if (currentOffer()) {
+    view = { offerId: null, versionId: null };
+    els.offerSelect.value = '';
+    clearOfferFields();
+    syncOfferFields();
+    renderResults();
+  }
+  showError('');
+  setMode(input.value);
+}));
+els.role.addEventListener('input', () => {
+  clearTimeout(roleTimer);
+  roleTimer = setTimeout(fillProfile, 250);
+});
+els.role.addEventListener('change', fillProfile);
+els.profile.addEventListener('input', () => { profileIsAuto = false; });
 els.pasteJd.addEventListener('click', pasteOffer);
 els.tryExample.addEventListener('click', runExample);
 $('try-example-hero').addEventListener('click', runExample);
@@ -1227,11 +1349,7 @@ els.drop.addEventListener('drop', (e) => {
 els.offerSelect.addEventListener('change', () => {
   const offer = state.offers.find((o) => o.id === els.offerSelect.value);
   view = { offerId: offer ? offer.id : null, versionId: null };
-  if (!offer) {
-    els.title.value = '';
-    els.jd.value = '';
-    titleIsAuto = false;
-  }
+  if (!offer) clearOfferFields();
   showError('');
   syncOfferFields();
   renderResults();

@@ -16,6 +16,14 @@ Quien quiera más detalle lo tiene en las pestañas: los requisitos de la oferta
 
 El botón «Ver un ejemplo» enseña todo el recorrido con una oferta y un CV inventados, sin subir ni guardar nada.
 
+### Sin oferta: un CV para un puesto en general
+
+Quien no quiera ir oferta por oferta puede elegir «Para un puesto en general» en el formulario. Escribe el puesto que busca (por ejemplo, «Analista de datos») y la página rellena lo que suelen pedir sus ofertas. El resto funciona igual: nota, guía, mensaje para la IA y descarga en Word, pero pensado para que el CV sirva en la mayoría de ofertas de ese puesto.
+
+- Las listas están en `site/data/roles.txt`: 80 puestos habituales, con lo que piden casi todas las ofertas y lo que valoran muchas.
+- Son orientativas y están hechas a mano, no salen de una estadística de ofertas reales. La persona puede editar la lista antes de analizar: quitar lo que en su sector no se pide y añadir lo que falte.
+- Si el puesto no está en la lista, se puede escribir lo que suele pedirse, una cosa por línea, o pegar una o dos ofertas de ejemplo.
+
 ## Sin mentir
 
 La herramienta no pretende que el CV diga lo que la oferta quiere oír, sino que cuente bien lo que la persona tiene.
@@ -102,6 +110,7 @@ Las pruebas usan el ejecutor integrado de Node 22 y no necesitan instalar nada.
 | `site/js/compare.js` | Comparación entre versiones |
 | `site/js/prompts.js` | Generación de prompts |
 | `site/js/title.js` | Deduce el nombre del puesto a partir de la oferta |
+| `site/js/roles.js` | Puestos habituales y lo que suelen pedir, para preparar un CV sin una oferta concreta |
 | `site/js/sample.js` | Oferta y CV inventados del ejemplo |
 | `site/js/novelty.js` | Compara dos textos del CV y señala los datos nuevos |
 | `site/js/aitext.js` | Limpieza de lo que devuelve una IA de chat (formato Markdown, texto fuera del CV) y detección de textos entre corchetes sin completar |

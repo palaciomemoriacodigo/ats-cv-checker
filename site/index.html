@@ -72,16 +72,36 @@
   <main class="wrap">
     <section class="panel" aria-labelledby="form-title">
       <h2 id="form-title">Analiza tu CV</h2>
-      <p class="form-intro">Solo hacen falta dos cosas: el texto de la oferta y tu CV. ¿Prefieres mirar antes cómo funciona? <button class="btn link" id="try-example" type="button">Ver un ejemplo</button></p>
+      <p class="form-intro">Solo hacen falta dos cosas: saber a qué quieres optar y tu CV. ¿Prefieres mirar antes cómo funciona? <button class="btn link" id="try-example" type="button">Ver un ejemplo</button></p>
       <form id="form" novalidate>
+        <div class="mode" role="radiogroup" aria-label="Para qué quieres preparar tu CV">
+          <label class="mode-opt"><input type="radio" name="mode" value="offer" checked>
+            <span><b>Para una oferta concreta</b><small>Pegas la oferta y adaptas tu CV a ella.</small></span></label>
+          <label class="mode-opt"><input type="radio" name="mode" value="role">
+            <span><b>Para un puesto en general</b><small>Un CV que funcione en la mayoría de ofertas de ese puesto.</small></span></label>
+        </div>
         <div class="steps">
           <fieldset class="step">
-            <legend><span class="step-n">1</span> La oferta</legend>
+            <legend><span class="step-n">1</span> <span id="step1-name">La oferta</span></legend>
             <div class="field" id="offer-field" hidden>
-              <label for="offer-select">Oferta guardada</label>
+              <label for="offer-select">Guardado en este navegador</label>
               <select id="offer-select"></select>
               <p class="hint" id="offer-hint"></p>
             </div>
+            <div id="role-fields" hidden>
+              <div class="field">
+                <label for="role">¿Qué puesto buscas?</label>
+                <input id="role" type="text" list="role-list" autocomplete="off" placeholder="Ej.: Analista de datos, Administrativo, Mozo de almacén" maxlength="120">
+                <datalist id="role-list"></datalist>
+                <p class="hint" id="role-hint">Escríbelo como lo buscarías en un portal de empleo.</p>
+              </div>
+              <div class="field">
+                <label for="profile">Lo que suelen pedir las ofertas de ese puesto</label>
+                <textarea id="profile" rows="9" placeholder="Se rellena al escribir el puesto. También puedes escribirlo tú, una cosa por línea."></textarea>
+                <p class="hint">Es una lista orientativa hecha a mano, no una estadística. Quita lo que en tu sector no se pida y añade lo que falte, una cosa por línea.</p>
+              </div>
+            </div>
+            <div id="offer-fields">
             <div class="field">
               <div class="label-row">
                 <label for="jd">Texto de la oferta</label>
@@ -101,6 +121,7 @@
             <div class="field">
               <label for="title">Nombre del puesto</label>
               <input id="title" type="text" autocomplete="off" placeholder="Se rellena solo al pegar la oferta" maxlength="120">
+            </div>
             </div>
           </fieldset>
           <fieldset class="step">
@@ -132,7 +153,7 @@
   <section class="flow" aria-labelledby="flow-title">
     <div class="wrap">
       <h2 id="flow-title">Así funciona</h2>
-      <p class="flow-lead">De la oferta a un CV adaptado en tres pasos. Tú decides qué es verdad; la página y tu IA hacen el resto.</p>
+      <p class="flow-lead">De la oferta a un CV adaptado en tres pasos. Tú decides qué es verdad; la página y tu IA hacen el resto. ¿No tienes una oferta concreta? También puedes prepararlo para un puesto en general.</p>
       <ol class="flow-grid">
         <li class="flow-card">
           <div class="flow-art art-measure" aria-hidden="true">
@@ -202,7 +223,7 @@
         <p><strong>Guarda ese archivo o llévalo al otro dispositivo.</strong> Puedes enviártelo por correo, copiarlo en un USB o subirlo a tu nube. No hace falta abrirlo.</p>
       </li>
       <li>
-        <p><strong>Cuando quieras recuperarlo, abre esta misma página y elige el archivo.</strong> Tu historial volverá a aparecer en «Oferta guardada», al principio de la página.</p>
+        <p><strong>Cuando quieras recuperarlo, abre esta misma página y elige el archivo.</strong> Tu historial volverá a aparecer en «Guardado en este navegador», al principio de la página.</p>
         <button class="btn" id="import" type="button">Recuperar copia</button>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
       </li>

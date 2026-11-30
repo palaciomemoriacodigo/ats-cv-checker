@@ -1,0 +1,350 @@
+# Puestos habituales y lo que suelen pedir sus ofertas.
+#
+# Es una lista orientativa hecha a mano, no una estadística: sirve de punto de partida cuando
+# se quiere preparar un CV para un puesto en general, sin una oferta concreta delante. La
+# persona puede editarla antes de analizar.
+#
+# Formato, tres líneas por puesto:
+#   puesto: Nombre = otros nombres con los que se busca | separados por barras
+#   pide: lo que piden casi todas las ofertas; separado por punto y coma
+#   valora: lo que valoran muchas
+#
+# Cada cosa debe estar escrita como en el diccionario de habilidades (site/data/skills).
+
+# --- Datos e informática ---
+
+puesto: Analista de datos = data analyst | analista de datos junior | analista de datos senior
+pide: SQL; Excel; Power BI; Análisis de datos; Visualización de datos; Python; Reporting; KPIs
+valora: Tableau; ETL; Estadística; Limpieza de datos; Modelado de datos; Business intelligence; Inglés
+
+puesto: Analista de business intelligence = analista bi | bi developer | consultor bi | desarrollador bi | bi analyst
+pide: Business intelligence; Power BI; SQL; Modelado de datos; ETL; Data warehouse; Visualización de datos; Reporting
+valora: Tableau; Qlik; Modelado dimensional; Python; KPIs; Azure; Inglés
+
+puesto: Científico de datos = data scientist | cientifica de datos
+pide: Python; Machine learning; Estadística; SQL; Ciencia de datos; pandas; scikit-learn; Análisis exploratorio
+valora: Deep learning; NLP; MLOps; Apache Spark; Series temporales; Cloud; Git; Inglés
+
+puesto: Ingeniero de datos = data engineer | ingeniera de datos
+pide: Ingeniería de datos; SQL; Python; ETL; Apache Spark; Data warehouse; Modelado de datos; Cloud
+valora: Kafka; BigQuery; AWS; Azure Data Factory; Docker; CI/CD; Git; Inglés
+
+puesto: Analista de negocio = business analyst | analista funcional | consultor de negocio
+pide: Análisis de negocio; Gestión de procesos; Gestión de stakeholders; Excel; SQL; Documentación técnica
+valora: Power BI; Metodologías ágiles; Jira; Consultoría; Inglés
+
+puesto: Analista de pricing = pricing analyst | tecnico de pricing | revenue analyst
+pide: Pricing; Excel; Análisis de datos; SQL; KPIs; Reporting
+valora: Power BI; Python; Previsión de ventas; Investigación de mercado; Inglés
+
+puesto: Desarrollador backend = backend developer | programador backend | desarrollador java | programador java | desarrollador python | desarrollador .net | programador
+pide: Backend; API REST; SQL; Git; Bases de datos; Testing; Programación orientada a objetos
+valora: Java; Python; Node.js; Spring; Docker; Microservicios; CI/CD; Cloud; Metodologías ágiles; Inglés
+
+puesto: Desarrollador frontend = frontend developer | programador frontend | desarrollador web | programador web | maquetador
+pide: Frontend; JavaScript; HTML; CSS; React; Git; Diseño responsive
+valora: TypeScript; Angular; Vue; API REST; Testing; Accesibilidad web; Figma; Metodologías ágiles; Inglés
+
+puesto: Desarrollador full stack = full stack developer | programador full stack | desarrollador de software | ingeniero de software | software engineer | desarrollador
+pide: Full stack; JavaScript; HTML; CSS; API REST; SQL; Git; Bases de datos
+valora: React; Node.js; TypeScript; Docker; Testing; CI/CD; Cloud; Metodologías ágiles; Inglés
+
+puesto: Desarrollador de apps móviles = desarrollador movil | android developer | ios developer | desarrollador android | desarrollador ios | programador movil
+pide: Desarrollo móvil; Kotlin; Swift; API REST; Git; Testing
+valora: Dart; React; CI/CD; Metodologías ágiles; UX/UI; Inglés
+
+puesto: Ingeniero DevOps = devops | devops engineer | sre | ingeniero cloud | cloud engineer
+pide: DevOps; CI/CD; Docker; Kubernetes; Linux; Cloud; Git; Bash
+valora: Terraform; AWS; Azure; Monitorización de sistemas; Python; Prometheus; Inglés
+
+puesto: Administrador de sistemas = sysadmin | tecnico de sistemas | administrador de redes | administrador de sistemas y redes
+pide: Administración de sistemas; Linux; Windows; Redes informáticas; Virtualización; Copias de seguridad; Soporte técnico
+valora: Cloud; PowerShell; Bash; Ciberseguridad; Monitorización de sistemas; Microsoft Exchange; Inglés
+
+puesto: Técnico de soporte informático = helpdesk | tecnico helpdesk | soporte it | tecnico informatico | tecnico de microinformatica | soporte tecnico
+pide: Soporte técnico; Windows; Microsoft Office; Redes informáticas; Atención al cliente; Soporte de aplicaciones
+valora: Administración de sistemas; ServiceNow; Linux; Telefonía IP; Inglés
+
+puesto: Tester de software = qa | qa tester | qa engineer | tester | analista de pruebas | ingeniero de calidad de software
+pide: Testing; Automatización de pruebas; Jira; Metodologías ágiles; SQL; API REST
+valora: Python; Java; CI/CD; Git; Documentación técnica; Inglés
+
+puesto: Analista de ciberseguridad = tecnico de ciberseguridad | security analyst | analista soc | consultor de ciberseguridad
+pide: Ciberseguridad; Respuesta a incidentes; Redes informáticas; Linux; Gestión de riesgos; ISO 27001
+valora: Hacking ético; Seguridad en la nube; ENS; Gestión de identidades; CISSP; Python; Inglés
+
+puesto: Jefe de proyecto = project manager | gestor de proyectos | jefa de proyecto | responsable de proyectos | director de proyectos
+pide: Gestión de proyectos; Gestión de stakeholders; Gestión de riesgos; Metodologías ágiles; Control de proyectos; Presupuestos
+valora: PMP; Jira; MS Project; Scrum Master; Gestión del cambio; Inglés
+
+puesto: Product manager = product owner | gestor de producto | responsable de producto | jefe de producto
+pide: Gestión de producto; Metodologías ágiles; Gestión de stakeholders; Analítica de producto; KPIs; Análisis de negocio
+valora: Jira; A/B testing; UX/UI; SQL; Investigación de mercado; Inglés
+
+puesto: Diseñador UX/UI = ux designer | ui designer | disenador de producto | product designer | disenador ux | disenador ui
+pide: UX/UI; Figma; Prototipado; Test de usabilidad; Diseño de interacción; Sistemas de diseño
+valora: Design thinking; Diseño responsive; Accesibilidad web; HTML; CSS; Investigación cualitativa; Inglés
+
+puesto: Consultor SAP = consultor erp | consultor funcional sap | consultor funcional
+pide: SAP; ERP; Análisis de negocio; Gestión de procesos; Consultoría; Integración de sistemas
+valora: SAP FICO; SAP BW; Gestión de proyectos; Documentación técnica; Inglés
+
+# --- Marketing, ventas y atención al cliente ---
+
+puesto: Responsable de marketing digital = tecnico de marketing digital | especialista en marketing digital | digital marketing manager | marketing digital
+pide: Marketing digital; SEO; SEM; Google Ads; Google Analytics; Email marketing; Redes sociales; Gestión de campañas
+valora: Meta Ads; CRM; Marketing de contenidos; Automatización de marketing; E-commerce; KPIs; Inglés
+
+puesto: Especialista SEO = seo | consultor seo | seo manager | tecnico seo
+pide: SEO; SEO técnico; Google Search Console; Google Analytics; Marketing de contenidos; Semrush
+valora: HTML; WordPress; SEM; Google Tag Manager; Analítica de marketing; Inglés
+
+puesto: Especialista en publicidad digital = sem | paid media | especialista sem | ppc | trafficker | paid media specialist | performance marketing
+pide: SEM; Google Ads; Meta Ads; Publicidad en redes sociales; Google Analytics; Gestión de campañas
+valora: Google Tag Manager; Publicidad programática; CRO; Landing pages; A/B testing; Excel; Inglés
+
+puesto: Community manager = social media manager | gestor de redes sociales | social media
+pide: Redes sociales; Marketing de contenidos; Redacción; Instagram; Gestión de campañas; Publicidad en redes sociales
+valora: Diseño gráfico; Edición de vídeo; Hootsuite; Marketing de influencers; Analítica de marketing; Meta Ads
+
+puesto: Redactor de contenidos = copywriter | content writer | redactor | content manager | redactor seo
+pide: Redacción; Marketing de contenidos; SEO; Corrección de textos; WordPress; Gestión de contenidos
+valora: Redes sociales; Email marketing; Periodismo; Google Analytics; Inglés
+
+puesto: Técnico de marketing = marketing | responsable de marketing | marketing manager | brand manager | product marketing manager
+pide: Marketing; Plan de marketing; Gestión de campañas; Investigación de mercado; Marketing digital; Branding
+valora: Marketing de producto; Trade marketing; CRM; Organización de eventos; Presupuestos; KPIs; Inglés
+
+puesto: Responsable de ecommerce = ecommerce manager | e-commerce manager | gestor de tienda online | responsable de tienda online
+pide: E-commerce; Marketing digital; Google Analytics; SEO; Gestión de campañas; CRO
+valora: Amazon Seller Central; WooCommerce; Email marketing; Google Merchant Center; Pricing; Excel; Inglés
+
+puesto: Comercial = ejecutivo de ventas | asesor comercial | agente comercial | vendedor | comercial b2b | sales executive | representante de ventas | tecnico comercial
+pide: Ventas; Prospección; Negociación; Cierre de ventas; CRM; Objetivos de venta; Carnet de conducir
+valora: B2B; Gestión de cuentas; Puerta fría; Fidelización; Vehículo propio; Inglés
+
+puesto: Key account manager = kam | gestor de cuentas | account manager | responsable de cuentas | gestor de grandes cuentas
+pide: Gestión de cuentas; Negociación; B2B; Ventas; CRM; Fidelización; Previsión de ventas
+valora: Desarrollo de negocio; Venta cruzada; Trade marketing; Excel; Inglés
+
+puesto: Agente de atención al cliente = atencion al cliente | customer service | teleoperador | teleoperadora | agente de call center | gestor telefonico | operador telefonico
+pide: Atención al cliente; Call center; Gestión de reclamaciones; CRM
+valora: Televenta; Atención omnicanal; Zendesk; Mecanografía; Inglés
+
+puesto: Customer success manager = customer success
+pide: Customer success; Gestión de cuentas; Fidelización; CRM; Onboarding; SaaS
+valora: Venta cruzada; Satisfacción del cliente; KPIs; Inglés
+
+# --- Finanzas y derecho ---
+
+puesto: Contable = administrativo contable | tecnico contable | contable senior | accountant | auxiliar contable
+pide: Contabilidad; Facturación; Conciliación bancaria; Cierre contable; Excel; ERP
+valora: SAP; Sage; A3ERP; Modelos tributarios; Fiscalidad; Tesorería; Gestión de cobros
+
+puesto: Controller financiero = controller | controller de gestion | business controller | financial controller
+pide: Control de gestión; Presupuestos; Reporting financiero; Contabilidad analítica; Cierre contable; Excel; KPIs
+valora: SAP; Power BI; Modelización financiera; Consolidación contable; NIIF; Inglés
+
+puesto: Analista financiero = financial analyst | analista de finanzas | fp&a
+pide: Finanzas; Modelización financiera; Excel; Estados financieros; Reporting financiero; Presupuestos
+valora: Power BI; SQL; Análisis de inversiones; Bloomberg; CFA; VBA; Inglés
+
+puesto: Auditor = auditor junior | auditor externo | auditor interno | auditor de cuentas
+pide: Auditoría; Contabilidad; Estados financieros; Control interno; Excel; NIIF
+valora: Auditoría externa; Gestión de riesgos; SAP; Cumplimiento normativo; Inglés
+
+puesto: Asesor fiscal = tecnico fiscal | fiscalista | asesor fiscal contable | gestor fiscal
+pide: Fiscalidad; Modelos tributarios; Contabilidad; Asesoría; Derecho fiscal
+valora: A3ERP; Sage; Fiscalidad internacional; Precios de transferencia; Excel
+
+puesto: Abogado = letrado | abogada | abogado mercantil | abogado junior | lawyer
+pide: Asesoría jurídica; Redacción de contratos; Derecho mercantil; Derecho procesal; Colegiación
+valora: Derecho civil; Protección de datos; Cumplimiento normativo; Derecho digital; Inglés
+
+puesto: Gestor comercial de banca = gestor de banca | asesor financiero | gestor de clientes de banca | gestor comercial banca
+pide: Banca; Ventas; Atención al cliente; MiFID II; Seguros; Hipotecas
+valora: LCCI; Gestión de cuentas; Prevención de blanqueo de capitales; Fidelización
+
+# --- Recursos humanos y administración ---
+
+puesto: Técnico de recursos humanos = tecnico de rrhh | hr generalist | generalista de rrhh | tecnico rrhh | responsable de rrhh | responsable de recursos humanos
+pide: Recursos humanos; Selección de personal; Administración de personal; Formación y desarrollo; Relaciones laborales; Excel
+valora: Nóminas; Onboarding; Evaluación del desempeño; Clima laboral; Formación bonificada; People analytics
+
+puesto: Técnico de selección = recruiter | tecnico de seleccion de personal | talent acquisition | it recruiter | consultor de seleccion
+pide: Selección de personal; Entrevistas por competencias; LinkedIn Recruiter; ATS; Employer branding; Descripción de puestos
+valora: Onboarding; Indeed; Gestión del talento; People analytics; Inglés
+
+puesto: Técnico de nóminas = tecnico laboral | payroll | administrativo de nominas | tecnico de relaciones laborales | graduado social
+pide: Nóminas; Administración de personal; Relaciones laborales; Excel
+valora: ADP; Workday; SAP; Negociación colectiva; Compensación y beneficios
+
+puesto: Administrativo = auxiliar administrativo | administrativa | administrativo de oficina | back office | auxiliar de oficina
+pide: Administración; Microsoft Office; Excel; Gestión documental; Facturación; Atención al cliente
+valora: Contabilidad; ERP; SAP; Grabación de datos; Gestión de pedidos; Gestión de correspondencia; Inglés
+
+puesto: Recepcionista = recepcionista de oficina | recepcionista administrativa | auxiliar de recepcion
+pide: Recepción; Atención al público; Gestión de correspondencia; Microsoft Office; Atención al cliente
+valora: Gestión de viajes; Gestión documental; Mecanografía; Inglés
+
+puesto: Asistente de dirección = secretaria de direccion | secretario de direccion | executive assistant | personal assistant | secretaria
+pide: Secretariado; Gestión de viajes; Microsoft Office; Gestión documental; Organización de eventos; Redacción de actas
+valora: Excel; Gestión de oficina; Gestión de correspondencia; Inglés
+
+# --- Logística, industria y oficios ---
+
+puesto: Mozo de almacén = operario de almacen | mozo almacen | preparador de pedidos | operario logistico | auxiliar de almacen | moza de almacen
+pide: Picking; Carga y descarga; Gestión de almacén; Radiofrecuencia; Recepción de mercancías
+valora: Carretilla elevadora; Paletizado; SGA; Expediciones; Embalaje; Carnet de conducir
+
+puesto: Carretillero = conductor de carretilla | carretillero retractil | operador de carretilla
+pide: Carretilla elevadora; Carga y descarga; Gestión de almacén; Radiofrecuencia
+valora: Carretilla retráctil; Picking; SGA; Paletizado; Prevención de riesgos laborales
+
+puesto: Técnico de logística = tecnico logistico | administrativo de logistica | coordinador de logistica | responsable de logistica | logistics coordinator
+pide: Logística; Gestión de inventario; Transporte; Gestión de proveedores; Excel; ERP
+valora: SAP; SGA; Cadena de suministro; Planificación de rutas; Comercio internacional; KPIs; Inglés
+
+puesto: Jefe de almacén = responsable de almacen | encargado de almacen | jefa de almacen
+pide: Gestión de almacén; Gestión de inventario; SGA; Logística; Expediciones; Recepción de mercancías
+valora: Carretilla elevadora; Excel; ERP; KPIs; Prevención de riesgos laborales; Mejora continua
+
+puesto: Técnico de compras = comprador | buyer | responsable de compras | purchasing | aprovisionador | tecnico de aprovisionamiento
+pide: Compras; Gestión de proveedores; Negociación; Excel; ERP; Gestión de pedidos
+valora: SAP; Planificación de la demanda; Cadena de suministro; Comercio internacional; Inglés
+
+puesto: Conductor repartidor = repartidor | conductor | chofer | conductor de reparto | transportista | conductor de camion | camionero
+pide: Carnet de conducir; Reparto; Carga y descarga; Transporte
+valora: Carnet C; CAP; Última milla; Conducción de camiones; Planificación de rutas
+
+puesto: Operario de producción = operario de fabrica | operario industrial | peon de produccion | operario de linea | operaria de produccion
+pide: Operario de producción; Producción; Control de calidad; Montaje; Prevención de riesgos laborales
+valora: Carretilla elevadora; Envasado; Mejora continua; Industria alimentaria; Manipulador de alimentos; Formación profesional
+
+puesto: Técnico de mantenimiento = tecnico de mantenimiento industrial | electromecanico | oficial de mantenimiento | mecanico industrial
+pide: Mantenimiento industrial; Electromecánica; Electricidad; Mecánica; Hidráulica y neumática; Formación profesional
+valora: PLC; Automatización industrial; Soldadura; Interpretación de planos; Climatización; Prevención de riesgos laborales
+
+puesto: Electricista = oficial electricista | instalador electricista | electricista industrial
+pide: Electricidad; Interpretación de planos; Prevención de riesgos laborales; Formación profesional
+valora: Carnet de instalador; Automatización industrial; Climatización; Trabajos en altura; Carnet de conducir
+
+puesto: Ingeniero de procesos = ingeniero de produccion | ingeniero industrial | ingeniero de mejora continua | process engineer | ingeniero de fabricacion
+pide: Ingeniería de procesos; Mejora continua; Lean; Producción; Control de calidad; Excel
+valora: Six Sigma; AutoCAD; AMFE; OEE; Métodos y tiempos; SAP; Gestión de proyectos; Inglés
+
+puesto: Técnico de calidad = responsable de calidad | quality engineer | ingeniero de calidad | inspector de calidad | tecnico de calidad industrial
+pide: Control de calidad; Gestión de calidad; ISO 9001; Auditorías de calidad; Análisis de causa raíz; Mejora continua
+valora: AMFE; Metrología; CAPA; Calidad de proveedores; ISO 14001; IATF 16949; Inglés
+
+puesto: Técnico de prevención de riesgos laborales = tecnico prl | tecnico de prevencion | tecnico superior prl | coordinador de seguridad y salud
+pide: Técnico de PRL; Prevención de riesgos laborales; ISO 45001; Seguridad industrial
+valora: Medio ambiente; ISO 14001; Gestión de subcontratas; Carnet de conducir
+
+puesto: Delineante = proyectista | delineante proyectista | tecnico cad
+pide: Delineación; AutoCAD; Interpretación de planos; Diseño mecánico
+valora: Mediciones y presupuestos; Modelado 3D; Formación profesional
+
+# --- Ciencia y salud ---
+
+puesto: Técnico de laboratorio = analista de laboratorio | tecnico de laboratorio quimico | laborante | tecnico de control de calidad
+pide: Técnicas de laboratorio; Preparación de muestras; Análisis instrumental; Control de calidad; Formación profesional
+valora: HPLC; Cromatografía de gases; GLP; GMP; ISO 17025; LIMS; Validación de métodos
+
+puesto: Químico = tecnico de i+d | quimico de i+d | investigador | tecnico de investigacion | quimico analitico | cientifico
+pide: I+D; Química analítica; Técnicas de laboratorio; Análisis instrumental; Grado universitario
+valora: HPLC; Espectroscopía; Validación de métodos; Formulación; Diseño de experimentos; Publicaciones científicas; Inglés
+
+puesto: Enfermero = enfermera | enfermero/a | due | enfermeria
+pide: Enfermería; Atención al paciente; Grado universitario; Colegiación
+valora: Urgencias; Quirófano; Geriatría; Pediatría; Atención primaria; Historia clínica
+
+puesto: Auxiliar de enfermería = tcae | auxiliar de clinica | tecnico en cuidados auxiliares de enfermeria | gerocultor | gerocultora | auxiliar de geriatria
+pide: Auxiliar de enfermería; Atención al paciente; Formación profesional
+valora: Geriatría; Atención a la dependencia; Ayuda a domicilio; Primeros auxilios
+
+puesto: Fisioterapeuta = fisio
+pide: Fisioterapia; Atención al paciente; Grado universitario; Colegiación
+valora: Geriatría; Pediatría; Entrenamiento personal
+
+puesto: Farmacéutico = farmaceutica | auxiliar de farmacia | tecnico de farmacia
+pide: Farmacia; Atención al cliente; Venta asistida
+valora: Formulación; Cosmética; Gestión de inventario; Nutrición
+
+puesto: Psicólogo = psicologa | psicologo clinico | psicologo sanitario
+pide: Psicología; Grado universitario; Colegiación
+valora: Salud mental; Atención al paciente; Máster
+
+# --- Comercio, hostelería y servicios ---
+
+puesto: Dependiente = dependienta | vendedor de tienda | asesor de ventas en tienda | sales assistant | dependiente de tienda
+pide: Venta asistida; Atención al cliente; Caja y cobro; Reposición; Retail
+valora: Merchandising; Escaparatismo; Gestión de inventario; Fidelización; Inglés
+
+puesto: Cajero reponedor = cajero | reponedor | cajera | personal de supermercado | reponedora
+pide: Caja y cobro; Reposición; Atención al cliente; Retail
+valora: Gestión de inventario; Manipulador de alimentos; Recepción de mercancías
+
+puesto: Encargado de tienda = store manager | responsable de tienda | gerente de tienda | jefe de tienda | encargada de tienda
+pide: Gestión de tienda; Retail; Ventas; Objetivos de venta; Gestión de inventario; Atención al cliente
+valora: Merchandising; Prevención de pérdidas; KPIs; Selección de personal; Escaparatismo
+
+puesto: Camarero = camarera | camarero de sala | ayudante de camarero | barista
+pide: Camarero; Servicio de sala; Atención al cliente; Hostelería
+valora: Coctelería; Caja y cobro; Manipulador de alimentos; Alérgenos; Inglés
+
+puesto: Cocinero = cocinera | ayudante de cocina | jefe de partida | chef
+pide: Cocina; Manipulador de alimentos; APPCC; Alérgenos; Hostelería
+valora: Escandallos; Cocina de colectividades; Jefe de cocina; Gestión de inventario
+
+puesto: Recepcionista de hotel = recepcionista hotel | front desk
+pide: Recepción de hotel; Atención al cliente; Turismo; Inglés
+valora: Opera PMS; Canales de distribución hotelera; Caja y cobro; Francés; Alemán
+
+puesto: Personal de limpieza = limpiador | limpiadora | operario de limpieza | camarera de pisos
+pide: Tareas de limpieza
+valora: Camarera de pisos; Lavandería; Carnet de conducir
+
+puesto: Vigilante de seguridad = vigilante | guarda de seguridad
+pide: Seguridad privada; TIP de vigilante
+valora: Primeros auxilios; Atención al público; Carnet de conducir
+
+# --- Educación y ámbito social ---
+
+puesto: Profesor = docente | profesora | maestro | maestra | profesor de secundaria | profesor de primaria
+pide: Docencia; Programación didáctica; Tutoría; Grado universitario
+valora: Máster de profesorado; Educación secundaria; Educación primaria; Metodologías activas; E-learning; Inglés
+
+puesto: Formador = formadora | formador de formadores | docente de formacion para el empleo | trainer | tecnico de formacion
+pide: Docencia; Formación para el empleo; Formador de formadores; Programación didáctica
+valora: E-learning; Hablar en público; Formación bonificada
+
+puesto: Educador social = educadora social | integrador social | integradora social | tecnico de integracion social
+pide: Educación social; Integración social; Mediación; Tercer sector
+valora: Orientación laboral; Igualdad de género; Gestión de voluntariado; Carnet de conducir
+
+puesto: Trabajador social = trabajadora social
+pide: Trabajo social; Atención a la dependencia; Tercer sector; Grado universitario; Colegiación
+valora: Mediación; Subvenciones; Orientación laboral; Carnet de conducir
+
+puesto: Monitor de tiempo libre = monitor | monitora | monitor de ocio y tiempo libre | monitor de comedor | monitor de extraescolares
+pide: Monitor de tiempo libre; Actividades extraescolares
+valora: Primeros auxilios; Certificado de delitos sexuales; Manipulador de alimentos; Socorrista
+
+# --- Diseño y contenido ---
+
+puesto: Diseñador gráfico = disenadora grafica | graphic designer | disenador
+pide: Diseño gráfico; Identidad corporativa; Diseño editorial; Artes gráficas
+valora: Ilustración; Motion graphics; Diseño web; Figma; Edición de vídeo; Diseño de packaging; Fotografía
+
+puesto: Editor de vídeo = video editor | montador de video | realizador | operador de camara | editora de video
+pide: Edición de vídeo; Producción audiovisual; Motion graphics
+valora: Sonido; Fotografía; Guion; Redes sociales
+
+puesto: Periodista = redactor periodista | redactor jefe | reportero | reportera
+pide: Periodismo; Redacción; Corrección de textos; Gestión de contenidos
+valora: SEO; Redes sociales; Gabinete de prensa; Edición de vídeo; Fotografía; Inglés
+
+puesto: Traductor = traductora | interprete | traductor e interprete
+pide: Traducción; Corrección de textos; Inglés
+valora: Interpretación simultánea; Redacción; Francés; Alemán
