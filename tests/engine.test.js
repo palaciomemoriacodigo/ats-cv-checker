@@ -16,7 +16,7 @@ import { guessTitle } from '../site/js/title.js';
 import { indexCv, findNovelties } from '../site/js/novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from '../site/js/sample.js';
 import { stem, detectLang, normalize } from '../site/js/textutils.js';
-import { parseRoles, findRole, suggestRoles, rolesBySector, roleWords, profileText } from '../site/js/roles.js';
+import { parseRoles, findRole, suggestRoles, rolesBySector, sortedRoles, roleWords, profileText } from '../site/js/roles.js';
 
 const read = (name) => fs.readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8');
 const rawDict = SKILL_FILES.flatMap((name) => parseSkills(fs.readFileSync(new URL(`../site/data/skills/${name}.txt`, import.meta.url), 'utf8'), name));
@@ -845,4 +845,17 @@ test('puesto en general: se guarda marcado como tal', () => {
   const copy = store.emptyState();
   store.importState(copy, store.exportState(state));
   assert.equal(copy.offers.find((o) => o.title === 'Analista de datos').generic, true);
+});
+
+test('puestos: se enseñan en orden alfabético, también dentro de cada sector', () => {
+  const inOrder = (names) => names.every((n, i) => i === 0 || names[i - 1].localeCompare(n, 'es', { sensitivity: 'base' }) <= 0);
+  const all = sortedRoles(roles).map((r) => r.name);
+  assert.equal(all.length, roles.length);
+  assert.ok(inOrder(all));
+  assert.equal(all[0], 'Abogado');
+  assert.ok(all.indexOf('Óptico optometrista') > all.indexOf('Odontólogo') && all.indexOf('Óptico optometrista') < all.indexOf('Organizador de eventos'), 'las tildes no mandan al final');
+  const sectors = rolesBySector(roles);
+  assert.ok(inOrder(sectors.map((g) => g.sector)));
+  for (const group of sectors) assert.ok(inOrder(group.roles.map((r) => r.name)), group.sector);
+  assert.notEqual(roles[0].name, 'Abogado', 'el archivo no hace falta tenerlo ordenado');
 });

@@ -106,14 +106,21 @@ export function suggestRoles(roles, input, limit = 5) {
   return scored.sort((a, b) => b.score - a.score || a.role.name.localeCompare(b.role.name, 'es')).slice(0, limit).map((s) => s.role);
 }
 
-/** Los puestos agrupados por sector, en el orden del archivo. */
+const byName = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' });
+
+/** Los puestos en orden alfabético, sin distinguir mayúsculas ni tildes. */
+export function sortedRoles(roles) {
+  return [...roles].sort((a, b) => byName(a.name, b.name));
+}
+
+/** Los puestos agrupados por sector, con los sectores y sus puestos en orden alfabético. */
 export function rolesBySector(roles) {
   const groups = new Map();
-  for (const role of roles) {
+  for (const role of sortedRoles(roles)) {
     if (!groups.has(role.sector)) groups.set(role.sector, []);
     groups.get(role.sector).push(role);
   }
-  return [...groups].map(([sector, list]) => ({ sector, roles: list }));
+  return [...groups].map(([sector, list]) => ({ sector, roles: list })).sort((a, b) => byName(a.sector, b.sector));
 }
 
 /** La lista del puesto con la forma de una oferta, que es lo que entiende el analizador. */

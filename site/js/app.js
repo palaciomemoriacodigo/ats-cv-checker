@@ -11,7 +11,7 @@ import { guessTitle } from './title.js';
 import { indexCv, findNovelties } from './novelty.js';
 import { SAMPLE_TITLE, SAMPLE_OFFER, SAMPLE_CV } from './sample.js';
 import { buildCvDocx, DOCX_MIME } from './docx.js';
-import { parseRoles, findRole, suggestRoles, rolesBySector, profileText } from './roles.js';
+import { parseRoles, findRole, suggestRoles, rolesBySector, sortedRoles, profileText } from './roles.js';
 import * as store from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -80,7 +80,7 @@ function loadRoles() {
       })
       .then((text) => {
         const roles = parseRoles(text);
-        $('role-list').innerHTML = roles.map((r) => `<option value="${esc(r.name)}"></option>`).join('');
+        $('role-list').innerHTML = sortedRoles(roles).map((r) => `<option value="${esc(r.name)}"></option>`).join('');
         $('role-browse').querySelector('summary').textContent = `Ver los ${roles.length} puestos por sector`;
         $('role-sectors').innerHTML = rolesBySector(roles).map((group) => `
           <details class="role-sector"><summary>${esc(group.sector)} <span>${group.roles.length}</span></summary>
