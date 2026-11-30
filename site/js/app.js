@@ -14,6 +14,7 @@ const els = {
   title: $('title'), jd: $('jd'), drop: $('drop'), file: $('file'), dropText: $('drop-text'),
   error: $('form-error'), analyze: $('analyze'), results: $('results'),
   exportBtn: $('export'), importBtn: $('import'), importFile: $('import-file'), wipe: $('wipe'),
+  dataStatus: $('data-status'), dataMessage: $('data-message'),
 };
 
 let state = store.loadState();
@@ -49,6 +50,7 @@ function loadDict() {
 
 function persist() {
   saved = store.saveState(state);
+  renderDataStatus();
 }
 
 function currentOffer() {
@@ -376,6 +378,7 @@ function historyPanel(offer, version) {
       <thead><tr><th>Versión</th><th>Archivo</th><th class="num">Total</th><th class="num opt">Legibilidad</th><th class="num opt">Encaje</th><th class="num opt">Contenido</th><th></th></tr></thead>
       <tbody>${rows.reverse().join('')}</tbody>
     </table></div>
+    <p class="hint">Este historial vive solo en este navegador. Para conservarlo o verlo en otro dispositivo, <a href="#datos">guarda una copia</a>.</p>
     <p class="panel-foot"><button class="btn link danger" type="button" data-action="delete-offer">Eliminar esta oferta y su historial</button></p>`;
 }
 
@@ -491,13 +494,31 @@ async function onResultsClick(event) {
 // Datos: exportar, importar y borrar
 // ---------------------------------------------------------------------------
 
+/** Dice en lenguaje llano cuánto hay guardado y activa o no la descarga. */
+function renderDataStatus() {
+  const offers = state.offers.length;
+  const versions = state.offers.reduce((acc, o) => acc + o.versions.length, 0);
+  els.dataStatus.textContent = offers
+    ? `Ahora mismo tienes ${offers === 1 ? 'guardada 1 oferta' : `guardadas ${offers} ofertas`} y ${versions} ${versions === 1 ? 'versión' : 'versiones'} de tu CV en este navegador.`
+    : 'Ahora mismo no tienes nada guardado en este navegador. Cuando analices tu primer CV, aparecerá aquí.';
+  els.exportBtn.disabled = offers === 0;
+}
+
+function showDataMessage(text, isError = false) {
+  els.dataMessage.hidden = !text;
+  els.dataMessage.textContent = text || '';
+  els.dataMessage.classList.toggle('is-error', isError);
+}
+
 function exportData() {
+  const fileName = `ats-cv-checker-copia-${new Date().toISOString().slice(0, 10)}.json`;
   const blob = new Blob([store.exportState(state)], { type: 'application/json' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = 'ats-cv-checker-historial.json';
+  link.download = fileName;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  showDataMessage(`Copia descargada. Búscala en tu carpeta de Descargas con el nombre «${fileName}» y guárdala en un sitio seguro.`);
 }
 
 async function importData() {
@@ -505,18 +526,26 @@ async function importData() {
   els.importFile.value = '';
   if (!file) return;
   try {
+    const before = new Set(state.offers.map((o) => o.id));
     const count = store.importState(state, await file.text());
+    const replaced = state.offers.slice(0, count).filter((o) => before.has(o.id)).length;
     persist();
     renderOfferSelect();
     renderResults();
-    alert(`Se han importado ${count} oferta(s).`);
-  } catch (err) {
-    alert(err.message);
+    renderDataStatus();
+    showDataMessage(
+      `Copia recuperada: ${count} ${count === 1 ? 'oferta' : 'ofertas'}` +
+        (replaced ? ` (${replaced} ya ${replaced === 1 ? 'estaba' : 'estaban'} aquí y se ${replaced === 1 ? 'ha' : 'han'} actualizado)` : '') +
+        `. ${count === 1 ? 'La tienes' : 'Las tienes'} en «Oferta guardada», al principio de la página.` +
+        (saved ? '' : ' Aviso: este navegador no permite guardar, así que se perderán al cerrar la pestaña.')
+    );
+  } catch {
+    showDataMessage('Ese archivo no es una copia de tu historial. Elige el que descargaste aquí con «Descargar copia»: su nombre empieza por «ats-cv-checker-copia» y termina en «.json».', true);
   }
 }
 
 function wipeData() {
-  if (!confirm('¿Borrar todas las ofertas y versiones guardadas en este navegador? No se puede deshacer.')) return;
+  if (!confirm('Vas a borrar todas las ofertas y resultados guardados en este navegador. No se puede deshacer. Si quieres conservarlos, descarga antes una copia.\n\n¿Borrar todo?')) return;
   state = store.emptyState();
   view = { offerId: null, versionId: null };
   session = { versionId: null, cvText: null };
@@ -525,6 +554,8 @@ function wipeData() {
   els.jd.value = '';
   renderOfferSelect();
   renderResults();
+  renderDataStatus();
+  showDataMessage('Historial borrado de este navegador.');
 }
 
 // ---------------------------------------------------------------------------
@@ -563,3 +594,4 @@ els.importFile.addEventListener('change', importData);
 els.wipe.addEventListener('click', wipeData);
 
 renderOfferSelect();
+renderDataStatus();

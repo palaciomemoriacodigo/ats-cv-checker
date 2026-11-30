@@ -1,5 +1,7 @@
 # ATS CV Checker
 
+**Úsalo aquí: https://palaciomemoriacodigo.github.io/ats-cv-checker/**
+
 Página web gratuita que mide cómo leería un sistema de selección (ATS) tu CV para una oferta concreta, te dice qué pedirle a tu propia IA para mejorarlo y compara cada nueva versión con las anteriores.
 
 Todo se calcula en el navegador: el CV no se envía a ningún servidor.
@@ -34,7 +36,7 @@ Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fó
 
 - El archivo se lee en el navegador con [pdf.js](https://mozilla.github.io/pdf.js/) y [mammoth](https://github.com/mwilliamson/mammoth.js), incluidos en `site/vendor/`.
 - El historial se guarda en `localStorage` y no incluye el texto del CV, solo el resultado del análisis.
-- El historial se puede exportar, importar y borrar desde el pie de la página.
+- En el apartado «Tu historial» de la página se puede descargar una copia, recuperarla en otro dispositivo o borrarlo todo.
 - Las tipografías ([Bricolage Grotesque](https://github.com/ateliertriay/bricolage) y [Source Serif 4](https://github.com/adobe-fonts/source-serif)) están en `site/fonts/`, así que la página no hace peticiones a terceros.
 
 ## Diccionario de habilidades

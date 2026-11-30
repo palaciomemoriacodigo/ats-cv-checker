@@ -24,14 +24,14 @@
       </div>
       <div class="sheet-demo" aria-hidden="true">
         <div class="sheet">
-          <p class="sheet-name">Lucía Ferrer</p>
-          <p class="sheet-role">Analista de datos</p>
+          <p class="sheet-name">Ludwing Driz</p>
+          <p class="sheet-role">Responsable de marketing digital</p>
           <ul>
-            <li>Desarrollé 12 <mark>cuadros de mando</mark> en <mark>Power BI</mark> para el equipo de tráfico.</li>
-            <li>Automaticé con <mark>Python</mark> y <mark>SQL</mark> los informes de costes por ruta.</li>
-            <li>Reduje un 8 % el coste por kilómetro en <mark>logística</mark>.</li>
+            <li>Lancé 14 campañas en <mark>Google Ads</mark> y <mark>Meta Ads</mark> con 60.000 € de presupuesto.</li>
+            <li>Aumenté un 35 % las altas con <mark>SEO</mark> y <mark>email marketing</mark>.</li>
+            <li>Coordiné la base de 8.000 clientes en <mark>HubSpot</mark>.</li>
           </ul>
-          <p class="sheet-tally"><strong>5 de 7</strong> palabras clave de la oferta. Faltan <span class="gap">pricing</span> y <span class="gap">AWS</span>.</p>
+          <p class="sheet-tally"><strong>5 de 7</strong> palabras clave de la oferta. Faltan <span class="gap">Google Analytics</span> y <span class="gap">inglés B2</span>.</p>
         </div>
       </div>
     </div>
@@ -89,15 +89,33 @@
     </section>
   </main>
 
+  <section class="wrap data" id="datos" aria-labelledby="data-title">
+    <h2 id="data-title">Tu historial</h2>
+    <p class="data-lead">Las ofertas y los resultados que ves aquí se guardan solo en este navegador y en este dispositivo. No hay cuenta ni contraseña, y nada se sube a internet. Por eso, si usas otro navegador, cambias de ordenador o de móvil, o borras los datos del navegador, tu historial no aparecerá.</p>
+    <p class="data-status" id="data-status"></p>
+
+    <h3>Cómo guardar una copia o llevarlo a otro dispositivo</h3>
+    <ol class="data-steps">
+      <li>
+        <p><strong>Descarga la copia.</strong> Se guardará un archivo en tu carpeta de Descargas. Su nombre empieza por «ats-cv-checker-copia».</p>
+        <button class="btn" id="export" type="button">Descargar copia</button>
+      </li>
+      <li>
+        <p><strong>Guarda ese archivo o llévalo al otro dispositivo.</strong> Puedes enviártelo por correo, copiarlo en un USB o subirlo a tu nube. No hace falta abrirlo.</p>
+      </li>
+      <li>
+        <p><strong>Cuando quieras recuperarlo, abre esta misma página y elige el archivo.</strong> Tu historial volverá a aparecer en «Oferta guardada», al principio de la página.</p>
+        <button class="btn" id="import" type="button">Recuperar copia</button>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+      </li>
+    </ol>
+    <p class="data-message" id="data-message" role="status" hidden></p>
+    <p class="hint">La copia contiene las ofertas que pegaste y los resultados de cada análisis, pero no el texto de tu CV.</p>
+    <p class="data-wipe"><button class="btn link danger" id="wipe" type="button">Borrar todo mi historial de este navegador</button></p>
+  </section>
+
   <footer class="wrap footer">
-    <p>El historial se guarda solo en este navegador y no incluye el texto de tu CV.</p>
-    <div class="footer-actions">
-      <button class="btn link" id="export" type="button">Exportar historial</button>
-      <button class="btn link" id="import" type="button">Importar historial</button>
-      <input id="import-file" type="file" accept="application/json,.json" hidden>
-      <button class="btn link danger" id="wipe" type="button">Borrar todos mis datos</button>
-      <a href="https://github.com/palaciomemoriacodigo/ats-cv-checker">Código en GitHub</a>
-    </div>
+    <p>ATS CV Checker es gratuito y de código abierto. <a href="https://github.com/palaciomemoriacodigo/ats-cv-checker">Ver el código en GitHub</a></p>
   </footer>
 
   <script type="module" src="js/app.js"></script>

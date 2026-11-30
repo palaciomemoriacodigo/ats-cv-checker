@@ -309,8 +309,23 @@ tr.current td:first-child { font-weight: 800; box-shadow: inset 4px 0 0 var(--ye
 .how-grid p { color: var(--ink-soft); font-size: 0.98rem; }
 .note { margin-top: 20px; max-width: 76ch; color: var(--ink-soft); font-size: 0.94rem; }
 
+.data { padding-top: 36px; padding-bottom: 8px; }
+.data h2 { margin-bottom: 14px; }
+.data h3 { margin: 26px 0 4px; }
+.data-lead { max-width: 72ch; }
+.data-status { margin-top: 14px; padding: 12px 14px; background: var(--paper); border-left: 4px solid var(--yellow); font-weight: 600; max-width: 72ch; }
+.data-steps { list-style: none; counter-reset: paso; margin: 14px 0 0; padding: 0; max-width: 72ch; }
+.data-steps li { counter-increment: paso; position: relative; padding: 0 0 22px 46px; }
+.data-steps li::before { content: counter(paso); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-weight: 700; font-size: 0.95rem; }
+.data-steps li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: 36px; bottom: 6px; width: 2px; background: var(--rule); }
+.data-steps .btn { margin-top: 10px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:disabled:hover { background: var(--paper); }
+.data-message { max-width: 72ch; margin-bottom: 14px; padding: 12px 14px; border-left: 4px solid var(--hl-green); background: #effbf1; font-weight: 500; }
+.data-message.is-error { border-left-color: var(--hl-pink); background: #fff0f4; color: var(--fail); }
+.data-wipe { margin-top: 18px; }
+
 .footer { padding: 28px 24px 56px; color: var(--ink-soft); font-size: 0.92rem; }
-.footer-actions { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; }
 
 /* --- Pantallas anchas --------------------------------------------------- */
 
