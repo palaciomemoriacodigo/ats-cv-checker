@@ -24,6 +24,9 @@ let session = { versionId: null, cvText: null };
 let includeText = true;
 let saved = true;
 let currentPrompts = [];
+let activeTab = 'kw';
+/** Las barras solo se animan al llegar un análisis nuevo, no en cada repintado. */
+let fresh = false;
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const tone = (score) => (score >= 75 ? 'ok' : score >= 50 ? 'warn' : 'fail');
@@ -57,7 +60,7 @@ function currentOffer() {
 function renderOfferSelect() {
   els.offerField.hidden = state.offers.length === 0;
   const options = ['<option value="">Nueva oferta</option>'].concat(
-    state.offers.map((o) => `<option value="${esc(o.id)}">${esc(o.title)} · ${o.versions.length} ${o.versions.length === 1 ? 'versión' : 'versiones'}</option>`)
+    state.offers.map((o) => `<option value="${esc(o.id)}">${esc(o.title)} (${o.versions.length} ${o.versions.length === 1 ? 'versión' : 'versiones'})</option>`)
   );
   els.offerSelect.innerHTML = options.join('');
   els.offerSelect.value = view.offerId || '';
@@ -71,7 +74,7 @@ function syncOfferFields() {
   if (offer) {
     els.title.value = offer.title;
     els.jd.value = offer.jdText;
-    els.offerHint.textContent = 'Sube una nueva versión de tu CV para compararla con las anteriores. La oferta no se puede cambiar: para otra distinta elige «Nueva oferta».';
+    els.offerHint.textContent = 'Sube otra versión de tu CV para compararla con las anteriores. Para una oferta distinta elige «Nueva oferta».';
   } else {
     els.offerHint.textContent = 'Elige una oferta guardada para añadirle una nueva versión de tu CV.';
   }
@@ -81,8 +84,8 @@ function setFile(file) {
   selectedFile = file || null;
   els.drop.classList.toggle('has-file', Boolean(file));
   els.dropText.innerHTML = file
-    ? `<strong>${esc(file.name)}</strong> · ${(file.size / 1024).toFixed(0)} KB · pulsa para cambiarlo`
-    : '<strong>Elige un archivo</strong> o arrástralo aquí · PDF o DOCX';
+    ? `<strong>${esc(file.name)}</strong> (${(file.size / 1024).toFixed(0)} KB). Pulsa para cambiarlo`
+    : '<strong>Elige tu CV</strong> o arrástralo aquí';
 }
 
 function showError(message) {
@@ -110,6 +113,8 @@ async function onSubmit(event) {
     session = { versionId: version.id, cvText: extracted.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(), report: { ...report, id: version.id } };
     persist();
     view = { offerId: offer.id, versionId: version.id };
+    activeTab = report.readable ? 'kw' : 'review';
+    fresh = true;
     setFile(null);
     els.file.value = '';
     renderOfferSelect();
@@ -134,120 +139,139 @@ function deltaChip(value) {
   return '<span class="delta flat">=</span>';
 }
 
-function scoreCard(offer, version, index, scores, cmp) {
-  const circumference = 2 * Math.PI * 64;
-  const bar = (key, name, weight) => `
-    <div class="bar-row">
-      <span class="bar-name">${name} <small>· ${Math.round(weight * 100)} % de la nota</small></span>
-      <span class="bar-val tone-${tone(scores[key])}">${scores[key]}${cmp ? deltaChip(cmp.delta[key]) : ''}</span>
-      <div class="bar"><span class="fill-${tone(scores[key])}" style="width:${scores[key]}%"></span></div>
+const verdictWord = (total) => (total >= 75 ? 'Bien encaminado' : total >= 50 ? 'Mejorable' : 'Necesita trabajo');
+
+function changesBlock(cmp, index) {
+  const verdicts = {
+    better: `Has mejorado ${cmp.delta.total} puntos frente a la versión ${index}`,
+    worse: `Has bajado ${Math.abs(cmp.delta.total)} puntos frente a la versión ${index}`,
+    same: `Sin cambios relevantes frente a la versión ${index}`,
+  };
+  const marks = (items, cls) => `<ul class="kws">${items.map((i) => `<li class="kw ${cls}"><span class="kw-label">${esc(i)}</span></li>`).join('')}</ul>`;
+  const lines = (items) => `<ul class="plain">${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
+  const groups = [
+    cmp.gained.length ? `<div><h4>Palabras clave que ganas</h4>${marks(cmp.gained, 'has')}</div>` : '',
+    cmp.lost.length ? `<div><h4>Palabras clave que pierdes</h4>${marks(cmp.lost, 'miss')}</div>` : '',
+    cmp.fixed.length ? `<div><h4>Resuelto</h4>${lines(cmp.fixed.map((c) => c.title))}</div>` : '',
+    cmp.broken.length ? `<div><h4>Problemas nuevos</h4>${lines(cmp.broken.map((c) => `${c.title}. ${c.detail}`))}</div>` : '',
+  ].join('');
+  return `
+    <div class="changes verdict-${cmp.verdict}">
+      <h3>${verdicts[cmp.verdict]}</h3>
+      ${groups ? `<div class="changes-grid">${groups}</div>` : '<p class="meta">Las palabras clave y las comprobaciones son las mismas que en la versión anterior.</p>'}
+      ${cmp.sameEngine ? '' : '<p class="notice">La versión anterior se analizó con otra versión del motor, así que la comparación es orientativa.</p>'}
+    </div>`;
+}
+
+function scoreBlock(version, index, scores, cmp) {
+  const sub = (key, name, weight) => `
+    <div class="sub">
+      <span class="sub-name">${name}</span>
+      <span class="sub-val">${scores[key]}${cmp ? deltaChip(cmp.delta[key]) : ''}</span>
+      <div class="stroke"><span class="ink-${tone(scores[key])}" style="width:${Math.max(scores[key], 2)}%"></span></div>
+      <span class="sub-weight">${Math.round(weight * 100)} % de la nota</span>
     </div>`;
   const notices = [...version.notices];
   if (!saved) notices.push('No se ha podido guardar el historial en este navegador (modo privado o almacenamiento lleno). El resultado se perderá al cerrar la pestaña.');
   return `
-  <section class="card" aria-labelledby="score-title">
-    <div class="card-head">
-      <h2 id="score-title">Resultado · versión ${index + 1}</h2>
-      <p class="meta">${esc(version.fileName)} · ${esc(fmtDate(version.date))}</p>
-    </div>
+  <section class="panel report${fresh ? ' fresh' : ''}" aria-labelledby="score-title">
+    <header class="report-head">
+      <h2 id="score-title">Versión ${index + 1} de tu CV</h2>
+      <p class="meta">${esc(version.fileName)}, ${esc(fmtDate(version.date))}</p>
+    </header>
     <div class="score">
-      <div class="ring" role="img" aria-label="Puntuación total: ${scores.total} sobre 100">
-        <svg viewBox="0 0 150 150"><circle class="track" cx="75" cy="75" r="64"/><circle class="value stroke-${tone(scores.total)}" cx="75" cy="75" r="64" stroke-dasharray="${circumference.toFixed(1)}" stroke-dashoffset="${(circumference * (1 - scores.total / 100)).toFixed(1)}"/></svg>
-        <div class="ring-label"><span class="ring-num">${scores.total}</span><span class="ring-sub">sobre 100${cmp ? ' ' + deltaChip(cmp.delta.total) : ''}</span></div>
+      <div class="score-main">
+        <p class="score-figure" role="img" aria-label="Puntuación total: ${scores.total} sobre 100"><span class="score-num ink-${tone(scores.total)}">${scores.total}</span><span class="score-of">de 100</span></p>
+        <p class="score-word">${verdictWord(scores.total)}${cmp ? deltaChip(cmp.delta.total) : ''}</p>
       </div>
-      <div class="bars">
-        ${bar('leg', 'Legibilidad', WEIGHTS.leg)}
-        ${bar('match', 'Encaje con la oferta', WEIGHTS.match)}
-        ${bar('qual', 'Contenido', WEIGHTS.qual)}
+      <div class="subs">
+        ${sub('leg', 'Legibilidad', WEIGHTS.leg)}
+        ${sub('match', 'Encaje con la oferta', WEIGHTS.match)}
+        ${sub('qual', 'Contenido', WEIGHTS.qual)}
       </div>
     </div>
     ${notices.map((n) => `<p class="notice">${esc(n)}</p>`).join('')}
+    ${cmp ? changesBlock(cmp, index) : ''}
   </section>`;
 }
 
-function changesCard(cmp, index) {
-  const verdicts = {
-    better: `Has mejorado ${cmp.delta.total} puntos respecto a la versión ${index}.`,
-    worse: `Has bajado ${Math.abs(cmp.delta.total)} puntos respecto a la versión ${index}.`,
-    same: `Sin cambios relevantes respecto a la versión ${index}.`,
-  };
-  const block = (title, items, cls) => (items.length ? `<div><h3 class="${cls}">${title}</h3><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>` : '');
-  const body =
-    block('Palabras clave que has ganado', cmp.gained, 'tone-ok') +
-    block('Palabras clave que has perdido', cmp.lost, 'tone-fail') +
-    block('Problemas resueltos', cmp.fixed.map((c) => c.title), 'tone-ok') +
-    block('Problemas nuevos', cmp.broken.map((c) => `${c.title}. ${c.detail}`), 'tone-fail');
-  const toneClass = cmp.verdict === 'better' ? 'tone-ok' : cmp.verdict === 'worse' ? 'tone-fail' : '';
-  return `
-  <section class="card" aria-labelledby="changes-title">
-    <h2 id="changes-title">Qué ha cambiado</h2>
-    <p class="verdict ${toneClass}">${verdicts[cmp.verdict]}</p>
-    ${body ? `<div class="changes">${body}</div>` : '<p class="meta">Las palabras clave y las comprobaciones son las mismas que en la versión anterior.</p>'}
-    ${cmp.sameEngine ? '' : '<p class="notice">La versión anterior se analizó con una versión distinta del motor, así que la comparación es orientativa.</p>'}
-  </section>`;
-}
-
-function keywordsCard(offer, version, scores) {
+function splitKeywords(offer, version) {
   const ignored = new Set(offer.ignored);
-  const all = version.match.keywords;
   const byWeight = (a, b) => b.weight - a.weight;
-  const missing = all.filter((k) => !k.found && !ignored.has(k.id)).sort(byWeight);
-  const found = all.filter((k) => k.found && !ignored.has(k.id)).sort(byWeight);
-  const skipped = all.filter((k) => ignored.has(k.id));
-  const modeTag = (k) => (k.mode === 'must' ? '<span class="tag alta">requisito</span>' : k.mode === 'nice' ? '<span class="tag">valorable</span>' : '');
-  const chip = (k, cls, extra = '') => `
-    <li class="chip ${cls}"><span>${esc(k.label)}</span>${extra}
-      <button class="chip-x" type="button" data-action="ignore" data-id="${esc(k.id)}" aria-label="No es relevante: ${esc(k.label)}" title="No es relevante para este puesto">×</button></li>`;
-  const listOnly = (k) => (!k.inContext && needsContext(k) ? '<span class="tag">solo en lista</span>' : '');
-  return `
-  <section class="card" aria-labelledby="kw-title">
-    <div class="card-head">
-      <h2 id="kw-title">Palabras clave de la oferta</h2>
-      <p class="meta">${scores.found} de ${scores.keywords} en tu CV · cobertura ponderada ${scores.coverage} %</p>
-    </div>
-    ${all.length === 0 ? '<p class="meta">No he encontrado palabras clave en la oferta.</p>' : ''}
-    ${missing.length ? `<div class="kw-group"><h3>Faltan en tu CV (${missing.length})</h3>
-      <p class="hint">Ordenadas por importancia. Si alguna no es una habilidad real (el nombre de la empresa, una ciudad…), pulsa × y dejará de contar.</p>
-      <ul class="chips">${missing.map((k) => chip(k, 'missing', modeTag(k))).join('')}</ul></div>` : ''}
-    ${found.length ? `<div class="kw-group"><h3>Ya están en tu CV (${found.length})</h3>
-      <p class="hint">«Solo en lista» significa que la mencionas, pero no dentro de una frase que explique dónde la usaste.</p>
-      <ul class="chips">${found.map((k) => chip(k, 'found', listOnly(k))).join('')}</ul></div>` : ''}
-    ${skipped.length ? `<div class="kw-group"><h3>Descartadas (${skipped.length})</h3>
-      <ul class="chips">${skipped.map((k) => `<li class="chip ignored"><span>${esc(k.label)}</span>
-        <button class="chip-x" type="button" data-action="restore" data-id="${esc(k.id)}" aria-label="Volver a contar: ${esc(k.label)}" title="Volver a contar">↺</button></li>`).join('')}</ul></div>` : ''}
-  </section>`;
+  const all = version.match.keywords;
+  return {
+    all,
+    missing: all.filter((k) => !k.found && !ignored.has(k.id)).sort(byWeight),
+    found: all.filter((k) => k.found && !ignored.has(k.id)).sort(byWeight),
+    skipped: all.filter((k) => ignored.has(k.id)),
+  };
 }
 
-function checksCard(id, title, score, checks) {
-  const icon = { ok: '✓', warn: '!', fail: '✕' };
-  const label = { ok: 'Correcto', warn: 'Mejorable', fail: 'Problema' };
+function keywordsPanel(offer, version, scores) {
+  const { all, missing, found, skipped } = splitKeywords(offer, version);
+  const modeTag = (k) => (k.mode === 'must' ? '<span class="kw-tag must">requisito</span>' : k.mode === 'nice' ? '<span class="kw-tag">valorable</span>' : '');
+  const listOnly = (k) => (!k.inContext && needsContext(k) ? '<span class="kw-tag">solo en lista</span>' : '');
+  const item = (k, cls, extra) => `
+    <li class="kw ${cls}"><span class="kw-label">${esc(k.label)}</span>${extra}
+      <button class="kw-x" type="button" data-action="ignore" data-id="${esc(k.id)}" aria-label="No es relevante: ${esc(k.label)}" title="No es relevante para este puesto">×</button></li>`;
+  if (all.length === 0) return '<p class="meta">No he encontrado palabras clave en la oferta.</p>';
   return `
-  <section class="card" aria-labelledby="${id}">
-    <div class="card-head"><h2 id="${id}">${title}</h2><p class="meta tone-${tone(score)}"><strong>${score}</strong> / 100</p></div>
-    <ul class="checks">${checks.map((c) => `
-      <li><span class="check-icon ${c.status}" title="${label[c.status]}" aria-label="${label[c.status]}">${icon[c.status]}</span>
-        <span class="check-title">${esc(c.title)}</span>
-        <span class="check-points">${c.max ? `${c.points} / ${c.max}` : c.points ? c.points : ''}</span>
-        <span class="check-detail">${esc(c.detail)}</span></li>`).join('')}
-    </ul>
-  </section>`;
+    <p class="panel-intro">Tu CV contiene <strong>${scores.found} de ${scores.keywords}</strong> palabras clave de la oferta. Según su importancia, eso es una cobertura del ${scores.coverage} %.</p>
+    ${missing.length ? `<div class="kw-group"><h3>Faltan en tu CV</h3>
+      <p class="hint">De más a menos importante. Si alguna no es una habilidad real, como el nombre de la empresa o una ciudad, pulsa × y dejará de contar.</p>
+      <ul class="kws">${missing.map((k) => item(k, 'miss', modeTag(k))).join('')}</ul></div>` : '<div class="kw-group"><h3>No falta ninguna</h3></div>'}
+    ${found.length ? `<div class="kw-group"><h3>Ya están en tu CV</h3>
+      ${found.some((k) => !k.inContext && needsContext(k)) ? '<p class="hint">«Solo en lista» significa que la mencionas, pero no dentro de una frase que explique dónde la usaste.</p>' : ''}
+      <ul class="kws">${found.map((k) => item(k, 'has', listOnly(k))).join('')}</ul></div>` : ''}
+    ${skipped.length ? `<div class="kw-group"><h3>Descartadas</h3>
+      <ul class="kws">${skipped.map((k) => `<li class="kw off"><span class="kw-label">${esc(k.label)}</span>
+        <button class="kw-x" type="button" data-action="restore" data-id="${esc(k.id)}" aria-label="Volver a contar: ${esc(k.label)}" title="Volver a contar">↺</button></li>`).join('')}</ul></div>` : ''}`;
 }
 
-function promptsCard(offer, version) {
+function checksColumn(title, score, checks) {
+  const label = { warn: 'Mejorable', fail: 'Problema' };
+  const order = { fail: 0, warn: 1 };
+  const issues = checks.filter((c) => c.status !== 'ok').sort((a, b) => order[a.status] - order[b.status]);
+  const passed = checks.filter((c) => c.status === 'ok');
+  return `
+    <div class="review-col">
+      <h3>${title} <span class="review-score ink-${tone(score)}">${score}</span></h3>
+      ${issues.length ? `<ul class="checks">${issues.map((c) => `
+        <li class="check ${c.status}">
+          <p class="check-title"><span class="check-flag">${label[c.status]}</span> ${esc(c.title)}</p>
+          <p class="check-detail">${esc(c.detail)}</p>
+          ${c.max ? `<p class="check-points">${c.points} de ${c.max} puntos</p>` : `<p class="check-points">${c.points} puntos</p>`}
+        </li>`).join('')}</ul>` : '<p class="meta">Nada que corregir aquí.</p>'}
+      ${passed.length ? `<details class="passed"><summary>${passed.length} ${passed.length === 1 ? 'comprobación correcta' : 'comprobaciones correctas'}</summary>
+        <ul>${passed.map((c) => `<li>${esc(c.title)}</li>`).join('')}</ul></details>` : ''}
+    </div>`;
+}
+
+function reviewPanel(version, scores) {
+  return `<div class="review">
+    ${checksColumn('Legibilidad', scores.leg, version.leg.checks)}
+    ${version.readable ? checksColumn('Contenido', scores.qual, version.qual.checks) : ''}
+  </div>`;
+}
+
+function getPrompts(offer, version) {
   const hasText = session.versionId === version.id && Boolean(session.cvText);
   const report = hasText ? session.report : version;
-  const { prompts, manual } = buildPrompts(report, offer.ignored, {
+  const built = buildPrompts(report, offer.ignored, {
     title: offer.title,
     jdText: includeText ? offer.jdText : null,
     cvText: includeText && hasText ? session.cvText : null,
   });
+  return { ...built, hasText };
+}
+
+function promptsPanel({ prompts, manual, hasText }) {
   currentPrompts = prompts;
   return `
-  <section class="card" aria-labelledby="prompts-title">
-    <h2 id="prompts-title">Qué pedirle a tu IA</h2>
+    <p class="panel-intro">Copia un prompt y pégalo en ChatGPT, Claude, Gemini o la IA que uses. Están escritos con lo que se ha detectado en tu CV y le piden que te pregunte antes de inventar nada.</p>
     <label class="toggle"><input type="checkbox" id="include-text" ${includeText ? 'checked' : ''}>
-      <span>Incluir en los prompts el texto de la oferta y de mi CV, para pegarlos directamente en ChatGPT, Claude, Gemini o la IA que uses.</span></label>
-    ${includeText && !hasText ? '<p class="hint" style="margin:-6px 0 14px">El texto de tu CV no se guarda, así que en esta versión los prompts llevan un hueco para que lo pegues tú.</p>' : ''}
+      <span>Incluir el texto de la oferta y de mi CV dentro del prompt</span></label>
+    ${includeText && !hasText ? '<p class="hint">El texto de tu CV no se guarda, así que en esta versión los prompts llevan un hueco para que lo pegues tú.</p>' : ''}
     ${prompts.map((p, i) => `
       <details class="prompt"${i === 0 ? ' open' : ''}>
         <summary><span class="prompt-title">${esc(p.title)}</span><span class="prompt-why">${esc(p.why)}</span>
@@ -256,12 +280,11 @@ function promptsCard(offer, version) {
       </details>`).join('')}
     ${manual.length ? `<div class="manual"><h3>Lo que tienes que arreglar tú en el archivo</h3>
       <p class="hint">Son problemas de formato: una IA de chat no puede corregirlos por ti.</p>
-      <ul>${manual.map((m) => `<li><strong>${esc(m.title)}.</strong> <span>${esc(m.detail)}</span></li>`).join('')}</ul></div>` : ''}
-  </section>`;
+      <ul>${manual.map((m) => `<li><strong>${esc(m.title)}.</strong> ${esc(m.detail)}</li>`).join('')}</ul></div>` : ''}`;
 }
 
 function chart(totals) {
-  const w = 600, h = 120, padX = 28, padTop = 18, padBottom = 20;
+  const w = 600, h = 130, padX = 26, padTop = 22, padBottom = 22;
   const x = (i) => padX + (i * (w - 2 * padX)) / (totals.length - 1);
   const y = (v) => padTop + ((100 - v) * (h - padTop - padBottom)) / 100;
   const points = totals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
@@ -270,33 +293,31 @@ function chart(totals) {
     <svg viewBox="0 0 ${w} ${h}">
       ${[0, 50, 100].map((v) => `<line class="grid" x1="${padX}" x2="${w - padX}" y1="${y(v)}" y2="${y(v)}"/>`).join('')}
       <polyline class="line" points="${points}"/>
-      ${totals.map((v, i) => `<circle class="dot" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4"/><text x="${x(i).toFixed(1)}" y="${(y(v) - 9).toFixed(1)}" text-anchor="middle">${v}</text><text x="${x(i).toFixed(1)}" y="${h - 4}" text-anchor="middle">v${i + 1}</text>`).join('')}
+      ${totals.map((v, i) => `<circle class="dot" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="5"/><text class="val" x="${x(i).toFixed(1)}" y="${(y(v) - 11).toFixed(1)}" text-anchor="middle">${v}</text><text x="${x(i).toFixed(1)}" y="${h - 4}" text-anchor="middle">v${i + 1}</text>`).join('')}
     </svg>
   </div>`;
 }
 
-function historyCard(offer, version) {
+function historyPanel(offer, version) {
   const scores = offer.versions.map((v) => computeScores(v, offer.ignored));
   const rows = offer.versions.map((v, i) => {
     const s = scores[i];
     const d = i > 0 ? deltaChip(s.total - scores[i - 1].total) : '';
     const isCurrent = v.id === version.id;
     return `<tr class="${isCurrent ? 'current' : ''}">
-      <td>v${i + 1}</td><td>${esc(fmtDate(v.date))}</td><td class="file">${esc(v.fileName)}</td>
-      <td class="num"><strong>${s.total}</strong>${d}</td><td class="num">${s.leg}</td><td class="num">${s.match}</td><td class="num">${s.qual}</td>
-      <td>${isCurrent ? '<span class="meta">En pantalla</span>' : `<button class="btn small" type="button" data-action="view" data-id="${esc(v.id)}">Ver</button>`}
-        <button class="btn small danger" type="button" data-action="delete-version" data-id="${esc(v.id)}" aria-label="Eliminar versión ${i + 1}" title="Eliminar versión ${i + 1}">×</button></td></tr>`;
+      <td>v${i + 1}</td><td class="file">${esc(v.fileName)}<span class="when">${esc(fmtDate(v.date))}</span></td>
+      <td class="num"><strong>${s.total}</strong>${d}</td><td class="num opt">${s.leg}</td><td class="num opt">${s.match}</td><td class="num opt">${s.qual}</td>
+      <td class="actions">${isCurrent ? '<span class="meta">En pantalla</span>' : `<button class="btn small" type="button" data-action="view" data-id="${esc(v.id)}">Ver</button>`}
+        <button class="btn small quiet" type="button" data-action="delete-version" data-id="${esc(v.id)}" aria-label="Eliminar versión ${i + 1}" title="Eliminar versión ${i + 1}">×</button></td></tr>`;
   });
   return `
-  <section class="card" aria-labelledby="history-title">
-    <div class="card-head"><h2 id="history-title">Historial para esta oferta</h2><p class="meta">${esc(offer.title)}</p></div>
-    ${offer.versions.length > 1 ? chart(scores.map((s) => s.total)) : '<p class="hint" style="margin-bottom:12px">Cuando mejores tu CV, vuelve a subirlo con esta misma oferta seleccionada y verás aquí la evolución.</p>'}
+    <p class="panel-intro">Versiones de tu CV analizadas contra la oferta «${esc(offer.title)}».</p>
+    ${offer.versions.length > 1 ? chart(scores.map((s) => s.total)) : '<p class="hint">Cuando mejores tu CV, vuelve a subirlo con esta misma oferta seleccionada y verás aquí la evolución.</p>'}
     <div class="table-scroll"><table>
-      <thead><tr><th>Versión</th><th>Fecha</th><th>Archivo</th><th class="num">Total</th><th class="num">Legibilidad</th><th class="num">Encaje</th><th class="num">Contenido</th><th></th></tr></thead>
+      <thead><tr><th>Versión</th><th>Archivo</th><th class="num">Total</th><th class="num opt">Legibilidad</th><th class="num opt">Encaje</th><th class="num opt">Contenido</th><th></th></tr></thead>
       <tbody>${rows.reverse().join('')}</tbody>
     </table></div>
-    <div class="card-foot"><button class="btn link danger" type="button" data-action="delete-offer">Eliminar esta oferta y su historial</button></div>
-  </section>`;
+    <p class="panel-foot"><button class="btn link danger" type="button" data-action="delete-offer">Eliminar esta oferta y su historial</button></p>`;
 }
 
 function renderResults() {
@@ -311,14 +332,31 @@ function renderResults() {
   view.versionId = version.id;
   const scores = computeScores(version, offer.ignored);
   const cmp = index > 0 ? compareReports(offer.versions[index - 1], version, offer.ignored) : null;
+  const built = getPrompts(offer, version);
+  const issues = [...version.leg.checks, ...(version.readable ? version.qual.checks : [])].filter((c) => c.status !== 'ok').length;
+  const missing = splitKeywords(offer, version).missing.length;
+
+  const tabs = [
+    version.readable ? ['kw', 'Palabras clave', missing ? `faltan ${missing}` : 'completas'] : null,
+    ['review', 'Revisión', issues ? `${issues} ${issues === 1 ? 'aviso' : 'avisos'}` : 'sin avisos'],
+    ['prompts', 'Prompts para tu IA', `${built.prompts.length} para copiar`],
+    ['history', 'Historial', `${offer.versions.length} ${offer.versions.length === 1 ? 'versión' : 'versiones'}`],
+  ].filter(Boolean);
+  if (!tabs.some(([id]) => id === activeTab)) activeTab = tabs[0][0];
+  const body = {
+    kw: () => keywordsPanel(offer, version, scores),
+    review: () => reviewPanel(version, scores),
+    prompts: () => promptsPanel(built),
+    history: () => historyPanel(offer, version),
+  }[activeTab]();
 
   els.results.innerHTML =
-    scoreCard(offer, version, index, scores, cmp) +
-    (cmp ? changesCard(cmp, index) : '') +
-    (version.readable ? keywordsCard(offer, version, scores) : '') +
-    `<div class="cols">${checksCard('leg-title', 'Legibilidad', scores.leg, version.leg.checks)}${version.readable ? checksCard('qual-title', 'Contenido', scores.qual, version.qual.checks) : ''}</div>` +
-    promptsCard(offer, version) +
-    historyCard(offer, version);
+    scoreBlock(version, index, scores, cmp) +
+    `<div class="tabs" role="tablist" aria-label="Detalle del análisis">${tabs.map(([id, name, count]) => `
+      <button class="tab" type="button" role="tab" id="tab-${id}" aria-selected="${id === activeTab}" aria-controls="tabpanel" data-action="tab" data-tab="${id}">
+        <span class="tab-name">${name}</span><span class="tab-count">${count}</span></button>`).join('')}</div>
+    <section class="panel tabpanel" role="tabpanel" id="tabpanel" aria-labelledby="tab-${activeTab}">${body}</section>`;
+  fresh = false;
 }
 
 async function copyText(text) {
@@ -352,6 +390,12 @@ async function onResultsClick(event) {
     setTimeout(() => { target.textContent = 'Copiar'; }, 1800);
     return;
   }
+  if (action === 'tab') {
+    activeTab = target.dataset.tab;
+    renderResults();
+    document.getElementById('tab-' + activeTab).focus();
+    return;
+  }
   if (action === 'ignore' && !offer.ignored.includes(id)) offer.ignored.push(id);
   else if (action === 'restore') offer.ignored = offer.ignored.filter((x) => x !== id);
   else if (action === 'view') view.versionId = id;
@@ -373,7 +417,11 @@ async function onResultsClick(event) {
   persist();
   renderOfferSelect();
   renderResults();
-  if (action === 'view') els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (action === 'view') {
+    activeTab = 'kw';
+    renderResults();
+    els.results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 // ---------------------------------------------------------------------------
