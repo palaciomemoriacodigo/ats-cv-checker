@@ -91,6 +91,8 @@ const NICE_RE = /\b(valorable|se valorara|se valoraran|valoraremos|valorara|dese
 const SKIP_RE = /^(que ofrecemos|ofrecemos|te ofrecemos|que te ofrecemos|beneficios|what we offer|we offer|benefits|perks|sobre nosotros|about us|quienes somos|about the company|la empresa|sobre la empresa|condiciones|salario|compensation|proceso de seleccion|hiring process|how to apply|igualdad de oportunidades|equal opportunity)\b/;
 const DUTIES_RE = /^(funciones|responsabilidades|tareas|que haras|tu dia a dia|tu mision|mision|responsibilities|what you(?:'| wi)ll do|duties|the role|el puesto|descripcion)\b/;
 
+const ALTERNATIVES_RE = /\b(o similar(es)?|o afin(es)?|o equivalentes?|o relacionad[oa]s?|or similar|or related|or equivalent|or a related)\b/;
+
 const TYPE_WEIGHT = { tool: 3, hard: 3, cert: 3, lang: 2.5, edu: 2, soft: 1, name: 2, term: 1.5 };
 const MODE_FACTOR = { must: 1.4, normal: 1, nice: 0.6 };
 const MODE_RANK = { must: 2, normal: 1, nice: 0 };
@@ -292,7 +294,8 @@ export function extractJobKeywords(jdText, title, dict) {
     }
     const taken = hits.map((h) => h.span);
 
-    const propers = properTerms(prepared, taken);
+    // "Grado en Ingeniería, Matemáticas o similar" enumera alternativas, no requisitos.
+    const propers = ALTERNATIVES_RE.test(prepared.lower) ? [] : properTerms(prepared, taken);
     for (const term of propers) {
       note('n:' + normalize(term.label), { label: term.label, type: 'name', src: 'name', test: phraseTest(term.label) }, mode);
       taken.push(term.span);

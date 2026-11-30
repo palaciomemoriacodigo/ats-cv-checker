@@ -32,6 +32,7 @@ Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fó
 - El archivo se lee en el navegador con [pdf.js](https://mozilla.github.io/pdf.js/) y [mammoth](https://github.com/mwilliamson/mammoth.js), incluidos en `site/vendor/`.
 - El historial se guarda en `localStorage` y no incluye el texto del CV, solo el resultado del análisis.
 - El historial se puede exportar, importar y borrar desde el pie de la página.
+- Las tipografías ([Bricolage Grotesque](https://github.com/ateliertriay/bricolage) y [Source Serif 4](https://github.com/adobe-fonts/source-serif)) están en `site/fonts/`, así que la página no hace peticiones a terceros.
 
 ## Desarrollo
 
