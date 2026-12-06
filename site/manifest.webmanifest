@@ -1,0 +1,16 @@
+{
+  "name": "ATS CV Checker",
+  "short_name": "ATS CV",
+  "description": "Mide tu CV como lo leería un sistema de selección y llévate uno adaptado, sin subirlo a ningún servidor.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1230",
+  "theme_color": "#0b1230",
+  "icons": [
+    { "src": "img/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,1105 @@
+# Common job roles and what their job ads usually ask for (English version of roles.txt).
+#
+# It is a hand-made, indicative list, not a statistic: it is a starting point for preparing
+# a CV for a role in general, without a specific job ad at hand. The person can edit it
+# before running the analysis.
+#
+# Format (the line keywords stay in Spanish: they are what the parser reads):
+#   sector: Sector name                  (applies to the roles that follow)
+#   puesto: Role name = other names people search for | separated by bars
+#   pide: what nearly all job ads require; separated by semicolons
+#   valora: what many of them value
+#
+# Every item must be readable by the skills dictionary (site/data/skills). Roles are in the
+# same order as in roles.txt, and each item should resolve to the same skill as its Spanish
+# counterpart. Aliases are written in lowercase.
+
+sector: Data and IT
+
+puesto: Data analyst = data analytics specialist | reporting analyst
+pide: SQL; Excel; Power BI; Data analysis; Data visualization; Python; Reporting; KPIs
+valora: Tableau; ETL; Statistics; Data cleaning; Data modeling; Business intelligence; English
+
+puesto: Business intelligence analyst = bi analyst | bi developer | bi consultant | business intelligence developer
+pide: Business intelligence; Power BI; SQL; Data modeling; ETL; Data warehouse; Data visualization; Reporting
+valora: Tableau; Qlik; Dimensional modeling; Python; KPIs; Azure; English
+
+puesto: Data scientist = data science specialist
+pide: Python; Machine learning; Statistics; SQL; Data science; pandas; scikit-learn; Exploratory data analysis
+valora: Deep learning; NLP; MLOps; Apache Spark; Time series; Cloud; Git; English
+
+puesto: Data engineer = big data engineer | etl developer
+pide: Data engineering; SQL; Python; ETL; Apache Spark; Data warehouse; Data modeling; Cloud
+valora: Kafka; BigQuery; AWS; Azure Data Factory; Docker; CI/CD; Git; English
+
+puesto: Machine learning engineer = ml engineer | ai engineer | artificial intelligence engineer | mlops engineer
+pide: Machine learning; Python; MLOps; Deep learning; scikit-learn; Git
+valora: Generative AI; NLP; Docker; Cloud; RAG; Hugging Face; English
+
+puesto: Statistician = biostatistician | statistical analyst
+pide: Statistics; Biostatistics; Hypothesis testing; Regression models; Excel
+valora: SAS; Python; SPSS; Design of experiments; English
+
+puesto: Business analyst = functional analyst | business consultant | business systems analyst
+pide: Business analysis; Process management; Stakeholder management; Excel; SQL; Technical documentation
+valora: Power BI; Agile methodologies; Jira; Consulting; English
+
+puesto: Pricing analyst = pricing specialist | revenue analyst
+pide: Pricing; Excel; Data analysis; SQL; KPIs; Reporting
+valora: Power BI; Python; Sales forecasting; Market research; English
+
+puesto: Database administrator = dba | database engineer
+pide: Database administration; SQL; SQL Server; Query optimization; Backup and recovery; Stored procedures
+valora: PostgreSQL; MySQL; Linux; Cloud; System monitoring; English
+
+puesto: Backend developer = back end developer | backend engineer | java developer | python developer | .net developer | programmer
+pide: Backend; REST APIs; SQL; Git; Databases; Testing; Object-oriented programming
+valora: Java; Python; Node.js; Spring; Docker; Microservices; CI/CD; Cloud; Agile methodologies; English
+
+puesto: Frontend developer = front end developer | frontend engineer | web developer | react developer
+pide: Frontend; JavaScript; HTML; CSS; React; Git; Responsive design
+valora: TypeScript; Angular; Vue; REST APIs; Testing; Web accessibility; Figma; Agile methodologies; English
+
+puesto: Full stack developer = full stack engineer | software developer | software engineer | developer
+pide: Full stack; JavaScript; HTML; CSS; REST APIs; SQL; Git; Databases
+valora: React; Node.js; TypeScript; Docker; Testing; CI/CD; Cloud; Agile methodologies; English
+
+puesto: Mobile app developer = mobile developer | android developer | ios developer | mobile engineer
+pide: Mobile development; Kotlin; Swift; REST APIs; Git; Testing
+valora: Flutter; React Native; CI/CD; Agile methodologies; UX/UI; English
+
+puesto: WordPress developer = php developer
+pide: WordPress; PHP; HTML; CSS; JavaScript; MySQL
+valora: WooCommerce; SEO; Responsive design; Git; Web design
+
+puesto: Game developer = video game developer | game programmer | unity developer
+pide: Game development; Unity; C#; Object-oriented programming; Git
+valora: C++; 3D modeling; Agile methodologies; English
+
+puesto: Analyst programmer = systems analyst | applications analyst | application developer
+pide: SQL; Object-oriented programming; Technical documentation; Systems integration; Testing; Databases
+valora: Java; .NET; REST APIs; Agile methodologies; Git; English
+
+puesto: Software architect = solutions architect | solution architect
+pide: Software architecture; Microservices; REST APIs; Cloud; Distributed systems; Systems integration
+valora: Cloud architecture; Docker; Kubernetes; DevOps; Agile methodologies; English
+
+puesto: Cloud architect = aws architect | azure architect
+pide: Cloud architecture; Cloud; AWS; Azure; Cloud migration; Cloud security
+valora: Terraform; Kubernetes; FinOps; DevOps; AWS certification; English
+
+puesto: DevOps engineer = devops | sre | site reliability engineer | cloud engineer | platform engineer
+pide: DevOps; CI/CD; Docker; Kubernetes; Linux; Cloud; Git; Bash
+valora: Terraform; AWS; Azure; System monitoring; Python; Prometheus; English
+
+puesto: Systems administrator = sysadmin | system administrator | network administrator
+pide: System administration; Linux; Windows; Networking; Virtualization; Backup and recovery; Technical support
+valora: Cloud; PowerShell; Bash; Cybersecurity; System monitoring; Microsoft Exchange; English
+
+puesto: Network technician = network engineer | telecommunications technician | telecoms engineer | telecom installer
+pide: Networking; Telecommunications; Fiber optics; Technical support
+valora: VoIP; Fortinet; Cybersecurity; Driving licence; Vocational training
+
+puesto: IT support technician = helpdesk | help desk technician | desktop support | it helpdesk technician | service desk analyst | technical support
+pide: Technical support; Windows; Microsoft Office; Networking; Customer service; Application support
+valora: System administration; ServiceNow; Linux; VoIP; English
+
+puesto: Software implementation technician = implementation consultant | implementation specialist | application support technician | application support analyst
+pide: ERP; Application support; SQL; Customer service; Technical documentation
+valora: SAP; Sage; Dynamics 365; Systems integration; English
+
+puesto: Software tester = qa | qa tester | qa engineer | tester | test analyst | test engineer | quality assurance engineer
+pide: Testing; Test automation; Jira; Agile methodologies; SQL; REST APIs
+valora: Python; Java; CI/CD; Git; Technical documentation; English
+
+puesto: Cybersecurity analyst = security analyst | soc analyst | cybersecurity consultant | information security analyst | cyber security analyst
+pide: Cybersecurity; Incident response; Networking; Linux; Risk management; ISO 27001
+valora: Ethical hacking; Cloud security; ENS; Identity and access management; CISSP; Python; English
+
+puesto: Data protection specialist = data protection officer | dpo | gdpr consultant | privacy officer | privacy specialist
+pide: Data protection; Compliance; Legal advice; Risk management
+valora: ISO 27001; ENS; IT law; Cybersecurity; English
+
+puesto: Embedded systems engineer = firmware engineer | embedded engineer | electronics engineer | embedded software engineer
+pide: Embedded systems; C++; Industrial electronics; Git
+valora: IoT; Python; Linux; Instrumentation; English
+
+puesto: Project manager = project lead | it project manager | project director
+pide: Project management; Stakeholder management; Risk management; Agile methodologies; Project control; Budgeting
+valora: PMP; Jira; MS Project; Scrum Master; Change management; English
+
+puesto: PMO analyst = pmo | project management officer | project controller | project coordinator | pmo officer
+pide: PMO; Project control; Project management; MS Project; Reporting; Excel
+valora: Risk management; Jira; Power BI; PMP; English
+
+puesto: Scrum master = agile coach
+pide: Scrum Master; Agile methodologies; Jira; Stakeholder management; Continuous improvement
+valora: Project management; Change management; Mentoring; English
+
+puesto: Product manager = product owner | product lead
+pide: Product management; Agile methodologies; Stakeholder management; Product analytics; KPIs; Business analysis
+valora: Jira; A/B testing; UX/UI; SQL; Market research; English
+
+puesto: UX/UI designer = ux designer | ui designer | product designer | interaction designer
+pide: UX/UI; Figma; Prototyping; Usability testing; Interaction design; Design systems
+valora: Design thinking; Responsive design; Web accessibility; HTML; CSS; Qualitative research; English
+
+puesto: SAP consultant = erp consultant | sap functional consultant | functional consultant
+pide: SAP; ERP; Business analysis; Process management; Consulting; Systems integration
+valora: SAP FICO; SAP BW; Project management; Technical documentation; English
+
+puesto: Strategy consultant = consultant | management consultant | strategic consultant | digital transformation consultant
+pide: Consulting; Strategic planning; Business analysis; Project management; Excel; Stakeholder management
+valora: Digital transformation; Change management; Business plan; Power BI; English
+
+sector: Marketing, sales and customer service
+
+puesto: Digital marketing manager = digital marketing specialist | digital marketing executive | digital marketer | online marketing manager | digital marketing
+pide: Digital marketing; SEO; SEM; Google Ads; Google Analytics; Email marketing; Social media; Campaign management
+valora: Meta Ads; CRM; Content marketing; Marketing automation; E-commerce; KPIs; English
+
+puesto: SEO specialist = seo | seo consultant | seo manager | seo executive | seo analyst
+pide: SEO; Technical SEO; Google Search Console; Google Analytics; Content marketing; Semrush
+valora: HTML; WordPress; SEM; Google Tag Manager; Marketing analytics; English
+
+puesto: Paid media specialist = sem specialist | ppc specialist | ppc | paid media | performance marketing | performance marketing manager | paid search specialist | media buyer | sem
+pide: SEM; Google Ads; Meta Ads; Paid social; Google Analytics; Campaign management
+valora: Google Tag Manager; Programmatic advertising; CRO; Landing pages; A/B testing; Excel; English
+
+puesto: Marketing analyst = digital marketing analyst | web analyst | digital analyst
+pide: Marketing analytics; Google Analytics; Excel; SQL; KPIs; Reporting
+valora: Google Tag Manager; Power BI; A/B testing; CRO; Python; English
+
+puesto: CRM specialist = crm manager | crm executive | email marketing specialist | email marketing manager | lifecycle marketing manager
+pide: CRM; Email marketing; Marketing automation; Customer retention; Campaign management; KPIs
+valora: Salesforce Marketing Cloud; ActiveCampaign; SQL; A/B testing; English
+
+puesto: Community manager = social media manager | social media | social media executive | social media specialist
+pide: Social media; Content marketing; Writing skills; Instagram; Campaign management; Paid social
+valora: Graphic design; Video editing; Hootsuite; Influencer marketing; Marketing analytics; Meta Ads
+
+puesto: Content creator = influencer | digital content creator
+pide: Social media; Video editing; Instagram; Content marketing
+valora: Photography; Scriptwriting; Influencer marketing; Graphic design
+
+puesto: Content writer = copywriter | writer | content manager | seo copywriter | content editor
+pide: Writing skills; Content marketing; SEO; Proofreading; WordPress; Content management
+valora: Social media; Email marketing; Journalism; Google Analytics; English
+
+puesto: Marketing specialist = marketing | marketing manager | marketing executive | brand manager | product marketing manager | marketing coordinator | marketing officer
+pide: Marketing; Marketing plan; Campaign management; Market research; Digital marketing; Branding
+valora: Product marketing; Trade marketing; CRM; Event management; Budgeting; KPIs; English
+
+puesto: Trade marketing specialist = trade marketing | trade marketing manager | trade marketing executive
+pide: Trade marketing; Merchandising; Campaign management; Retail; Budgeting
+valora: Account management; Excel; Driving licence; KPIs
+
+puesto: Market researcher = market research analyst | market research executive | market analyst
+pide: Market research; Quantitative research; Qualitative research; Excel; Statistics
+valora: SPSS; Reporting; Power BI; English
+
+puesto: Communications officer = communications manager | corporate communications | communications specialist | public relations | pr officer | pr manager | marketing and communications officer
+pide: Public relations; Media relations; Writing skills; Internal communications; Social media
+valora: Event management; Crisis communication; Graphic design; Content marketing; English
+
+puesto: Event planner = event manager | event coordinator | event organiser | event organizer | wedding planner
+pide: Event management; Supplier management; Budgeting; Conferences and conventions
+valora: Negotiation; Sponsorship; Trade shows; Social media; English
+
+puesto: E-commerce manager = ecommerce manager | online store manager | ecommerce specialist
+pide: E-commerce; Digital marketing; Google Analytics; SEO; Campaign management; CRO
+valora: Shopify; Amazon Seller Central; WooCommerce; Email marketing; Google Merchant Center; Pricing; Excel; English
+
+puesto: Sales representative = sales executive | sales rep | salesperson | b2b sales representative | sales consultant | sales agent | field sales representative | technical sales representative
+pide: Sales; Prospecting; Negotiation; Closing deals; CRM; Sales targets; Driving licence
+valora: B2B; Account management; Cold calling; Customer retention; Own vehicle; English
+
+puesto: Sales manager = sales director | head of sales | commercial director | commercial manager
+pide: Sales; Sales targets; Sales forecasting; Negotiation; Account management; Business development
+valora: CRM; B2B; P&L management; Strategic planning; Leadership; English
+
+puesto: Business developer = business development manager | business development representative | business development executive | sales development representative | sdr | bdr | inside sales
+pide: Business development; Prospecting; B2B; CRM; Sales; Sales funnel
+valora: Cold calling; Negotiation; SaaS; English
+
+puesto: Key account manager = kam | account manager | account executive | national account manager
+pide: Account management; Negotiation; B2B; Sales; CRM; Customer retention; Sales forecasting
+valora: Business development; Cross-selling; Trade marketing; Excel; English
+
+puesto: Presales engineer = presales | pre-sales engineer | sales engineer | presales consultant | solutions engineer
+pide: Presales; B2B; Technical documentation; Public tenders; Sales
+valora: Cloud; SaaS; Public speaking; English
+
+puesto: Bid manager = tender manager | bid coordinator | tender specialist | bid writer | proposal manager
+pide: Public tenders; Public sector; Writing skills; Document management
+valora: Budgeting; Administrative law; Excel
+
+puesto: Medical sales representative = pharmaceutical sales representative | medical representative | pharma sales rep | medical rep
+pide: Medical sales; Sales; Sales targets; Driving licence
+valora: CRM; University degree; Own vehicle; Customer retention
+
+puesto: Real estate agent = estate agent | property consultant | real estate consultant | realtor | lettings negotiator
+pide: Real estate; Sales; Prospecting; Negotiation; Customer service
+valora: Driving licence; Own vehicle; CRM; Mortgages; Social media
+
+puesto: Telesales agent = telesales | telesales executive | telemarketer | outbound sales agent
+pide: Telesales; Call center; Sales; Sales targets
+valora: CRM; Cross-selling; Customer retention; Typing
+
+puesto: Promoter = brand ambassador | event hostess | sales promoter | event staff | promotional staff | hostess
+pide: Promotional staff; Dealing with the public; Sales
+valora: Trade shows; English; Driving licence; Event management
+
+puesto: Customer service agent = customer service | customer service representative | customer service advisor | call centre agent | call center agent | customer support agent | contact centre agent | telephone operator
+pide: Customer service; Call center; Complaints handling; CRM
+valora: Telesales; Omnichannel support; Zendesk; Typing; English
+
+puesto: Customer service manager = call centre supervisor | call center supervisor | customer service team leader | customer service supervisor | contact centre manager | head of customer service
+pide: Customer service; Call center; KPIs; Complaints handling; Customer satisfaction; Leadership
+valora: Customer experience; Omnichannel support; Genesys; CRM; Excel
+
+puesto: Customer success manager = customer success | customer success specialist
+pide: Customer success; Account management; Customer retention; CRM; Onboarding; SaaS
+valora: Cross-selling; Customer satisfaction; KPIs; English
+
+puesto: Aftersales technician = aftersales advisor | aftersales manager | aftersales service technician | service advisor
+pide: After-sales service; Customer service; Complaints handling; Field service
+valora: CRM; Automotive; Driving licence; Cross-selling
+
+sector: Finance, banking, insurance and law
+
+puesto: Accountant = accounting clerk | accounting technician | bookkeeper | accounts assistant | accounting assistant
+pide: Accounting; Invoicing; Bank reconciliation; Month-end close; Excel; ERP
+valora: SAP; Sage; A3ERP; Tax returns; Taxation; Treasury; Credit control
+
+puesto: Billing clerk = billing | billing specialist | invoicing clerk | accounts receivable clerk | billing administrator
+pide: Invoicing; Excel; ERP; Credit control; Order management
+valora: SAP; Accounting; Customer service; Sage
+
+puesto: Treasury analyst = treasurer | treasury manager | treasury specialist | cash manager
+pide: Treasury; Bank reconciliation; Credit control; Excel; Accounting
+valora: SAP; Payment methods; ERP; Banking
+
+puesto: Credit controller = collections specialist | collections agent | credit analyst | debt collector | credit control clerk
+pide: Credit control; Credit risk; Excel; Negotiation; Invoicing
+valora: SAP; Customer service; Accounting; English
+
+puesto: Financial controller = controller | business controller | management accountant | finance controller | management controller
+pide: Financial control; Budgeting; Financial reporting; Cost accounting; Month-end close; Excel; KPIs
+valora: SAP; Power BI; Financial modelling; Financial consolidation; IFRS; English
+
+puesto: Financial analyst = finance analyst | fp&a | fp&a analyst
+pide: Finance; Financial modelling; Excel; Financial statements; Financial reporting; Budgeting
+valora: Power BI; SQL; Investment analysis; Bloomberg; CFA; VBA; English
+
+puesto: Chief financial officer = cfo | finance director | finance manager | head of finance | finance and administration director
+pide: Finance; Financial control; Treasury; Budgeting; Financial reporting; Month-end close
+valora: Taxation; Financial consolidation; P&L management; SAP; Leadership; English
+
+puesto: Auditor = external auditor | internal auditor | statutory auditor | audit associate
+pide: Auditing; Accounting; Financial statements; Internal controls; Excel; IFRS
+valora: External audit; Risk management; SAP; Compliance; English
+
+puesto: Tax advisor = tax adviser | tax consultant | tax specialist | tax accountant | tax manager
+pide: Taxation; Tax returns; Accounting; Advisory services; Tax law
+valora: A3ERP; Sage; International tax; Transfer pricing; Excel
+
+puesto: Administrative agent = gestoria advisor | administrative services advisor | paperwork agent | accountancy practice assistant
+pide: Advisory services; Document management; Tax returns; Public administration; Customer service
+valora: Accounting; Payroll; Grants
+
+puesto: Risk analyst = credit risk analyst | risk officer | risk specialist
+pide: Credit risk; Risk management; Excel; Financial statements; Statistics
+valora: SQL; Python; SAS; Banking regulation; FRM; English
+
+puesto: Compliance officer = compliance | compliance analyst | compliance specialist | compliance manager | aml analyst | anti-money laundering analyst
+pide: Compliance; Anti-money laundering; Internal controls; Risk management; Banking regulation
+valora: Data protection; Auditing; Corporate governance; English
+
+puesto: Investment analyst = investment manager | financial markets analyst | portfolio manager | equity analyst | equity research analyst
+pide: Investment analysis; Financial markets; Financial modelling; Excel; Asset management
+valora: Bloomberg; CFA; Python; MiFID II; English
+
+puesto: M&A analyst = mergers and acquisitions analyst | corporate finance | corporate finance analyst | investment banking analyst
+pide: Mergers and acquisitions; Financial modelling; Financial statements; Excel; Investment analysis
+valora: Business plan; CFA; English
+
+puesto: Personal banker = bank relationship manager | relationship manager | financial advisor | financial adviser | banking advisor | retail banker
+pide: Banking; Sales; Customer service; MiFID II; Insurance sector; Mortgages
+valora: LCCI; Account management; Anti-money laundering; Customer retention
+
+puesto: Insurance agent = insurance sales agent | insurance advisor | insurance broker | insurance consultant
+pide: Insurance sector; Sales; Prospecting; Customer service; Customer retention
+valora: Cross-selling; CRM; Driving licence
+
+puesto: Claims handler = claims adjuster | claims processor | insurance claims handler | claims specialist
+pide: Claims handling; Insurance sector; Customer service; Document management
+valora: Negotiation; Civil law; Excel
+
+puesto: Actuary = actuarial analyst | actuarial technician | actuarial consultant
+pide: Actuarial science; Statistics; Excel; Insurance sector; Solvency II
+valora: Python; SQL; SAS; VBA; English
+
+puesto: Lawyer = attorney | solicitor | corporate lawyer | commercial lawyer | associate lawyer | barrister
+pide: Legal advice; Contract drafting; Commercial law; Litigation; Professional registration
+valora: Civil law; Data protection; Compliance; IT law; English
+
+puesto: Employment lawyer = labour lawyer | labor lawyer | employment solicitor | employment law advisor
+pide: Employment law; Legal advice; Litigation; Professional registration; Collective bargaining
+valora: Payroll; Contract drafting; Mediation
+
+puesto: In-house counsel = in-house lawyer | legal counsel | legal advisor | legal adviser | company lawyer | corporate counsel
+pide: Legal advice; Contract drafting; Commercial law; Compliance; Corporate governance
+valora: Data protection; Intellectual property; IT law; English
+
+puesto: Paralegal = legal assistant | legal secretary | legal clerk
+pide: Paralegal; Document management; Contract drafting; Commercial law; Microsoft Office
+valora: Litigation; Diary management; English
+
+puesto: Property manager = building manager | residential property manager | block manager | homeowners association manager
+pide: Property management; Accounting; Customer service; Supplier management
+valora: Real estate law; Complaints handling; Professional registration
+
+puesto: Grants officer = grants manager | grants specialist | grant writer | funding officer | eu projects officer | european projects manager
+pide: Grants; Public administration; Project management; Writing skills; Budgeting
+valora: Project control; International development; English
+
+puesto: Sustainability officer = esg consultant | esg analyst | sustainability manager | sustainability consultant | sustainability specialist | csr officer
+pide: ESG; Environmental protection; Carbon footprint; Reporting; ISO 14001
+valora: Energy efficiency; Project management; Excel; English
+
+sector: Human resources and administration
+
+puesto: Human resources officer = hr officer | hr generalist | hr specialist | hr advisor | hr executive | human resources generalist | human resources specialist
+pide: Human resources; Recruitment; HR administration; Learning and development; Employee relations; Excel
+valora: Payroll; Onboarding; Performance management; Employee engagement; Subsidised training (FUNDAE); People analytics
+
+puesto: Human resources director = hr manager | hr business partner | hrbp | hr director | head of hr | head of people | people director | human resources manager
+pide: Human resources; HR Business Partner; Employee relations; Talent management; Compensation and benefits; Collective bargaining
+valora: People analytics; Change management; Employee engagement; Leadership; English
+
+puesto: HR assistant = hr administrator | hr coordinator | human resources assistant | human resources administrator | personnel administrator
+pide: HR administration; Payroll; Document management; Excel; Human resources
+valora: Recruitment; Sesame HR; Factorial; Onboarding
+
+puesto: Recruiter = talent acquisition specialist | talent acquisition | talent acquisition partner | it recruiter | technical recruiter | recruitment consultant | recruitment specialist
+pide: Recruitment; Competency-based interviews; LinkedIn Recruiter; ATS; Employer branding; Job descriptions
+valora: Onboarding; Indeed; Talent management; People analytics; English
+
+puesto: Payroll specialist = payroll | payroll administrator | payroll officer | payroll clerk | payroll technician | employee relations specialist
+pide: Payroll; HR administration; Employee relations; Excel
+valora: ADP; Workday; SAP; Collective bargaining; Compensation and benefits
+
+puesto: Learning and development specialist = learning and development | learning and development manager | l&d specialist | training manager | training officer | training coordinator
+pide: Learning and development; Subsidised training (FUNDAE); E-learning; Supplier management; Excel
+valora: Performance management; Talent management; Onboarding
+
+puesto: Employment counsellor = career counsellor | career counselor | careers adviser | employment advisor | employment adviser | job coach | job placement officer
+pide: Career counseling; Training for employment; Non-profit sector; Competency-based interviews
+valora: Grants; Prospecting; Driving licence; University degree
+
+puesto: Administrative assistant = office administrator | office assistant | admin assistant | office clerk | administrative officer | back office
+pide: Administrative support; Microsoft Office; Excel; Document management; Invoicing; Customer service
+valora: Accounting; ERP; SAP; Data entry; Order management; Correspondence management; English
+
+puesto: Receptionist = office receptionist | front desk receptionist | reception assistant | switchboard operator
+pide: Reception; Dealing with the public; Correspondence management; Microsoft Office; Customer service
+valora: Travel management; Document management; Typing; English
+
+puesto: Executive assistant = personal assistant | pa | secretary | executive secretary | management assistant
+pide: Diary management; Travel management; Microsoft Office; Document management; Event management; Minute taking
+valora: Excel; Office management; Correspondence management; English
+
+puesto: Office manager = office coordinator | facilities coordinator
+pide: Office management; Supplier management; Travel management; Microsoft Office; Invoicing
+valora: Event management; Reception; Onboarding; English
+
+puesto: Data entry clerk = data entry | data entry operator | data entry specialist
+pide: Data entry; Typing; Microsoft Office; Excel
+valora: Document management; Administrative support
+
+puesto: Archivist = librarian | records manager | library assistant | archive assistant | document controller | documentation specialist
+pide: Document management; Data entry; Microsoft Office; Dealing with the public
+valora: University degree; Content management; English
+
+puesto: Medical administrator = medical secretary | medical receptionist | dental receptionist | clinic receptionist | healthcare administrator | medical administrative assistant
+pide: Patient care; Reception; Medical records; Microsoft Office; Dealing with the public
+valora: Invoicing; Healthcare management; Typing
+
+puesto: Caretaker = concierge | porter | doorman | janitor | building attendant | residential concierge | school caretaker
+pide: Caretaker duties; Dealing with the public; Correspondence management
+valora: Building maintenance; Cleaning duties; First aid
+
+sector: Logistics, transport and purchasing
+
+puesto: Warehouse operative = warehouse operator | warehouse worker | warehouse assistant | warehouse associate | order picker | picker packer | logistics operative
+pide: Order picking; Loading and unloading; Warehouse operations; RF scanner; Goods receipt
+valora: Forklift licence; Palletizing; WMS; Shipping; Packaging; Driving licence
+
+puesto: Forklift driver = forklift operator | forklift truck driver | reach truck driver | reach truck operator
+pide: Forklift licence; Loading and unloading; Warehouse operations; RF scanner
+valora: Reach truck; Order picking; WMS; Palletizing; Occupational health and safety
+
+puesto: Warehouse manager = warehouse supervisor | warehouse team leader | head of warehouse
+pide: Warehouse management; Inventory management; WMS; Logistics; Shipping; Goods receipt
+valora: Forklift licence; Excel; ERP; KPIs; Occupational health and safety; Continuous improvement
+
+puesto: Logistics coordinator = logistics technician | logistics administrator | logistics officer | logistics manager | logistics specialist | logistics assistant
+pide: Logistics; Inventory management; Transport; Supplier management; Excel; ERP
+valora: SAP; WMS; Supply chain; Route planning; International trade; KPIs; English
+
+puesto: Supply chain manager = head of supply chain | supply chain director | head of logistics | logistics director | operations director | director of operations
+pide: Supply chain; Logistics; Operations management; Procurement; Inventory management; KPIs
+valora: S&OP; Lean; SAP; Budgeting; Leadership; English
+
+puesto: Demand planner = planner | supply planner | production planner | supply chain planner | demand planning analyst
+pide: Demand planning; Supply chain; Excel; S&OP; Sales forecasting; Inventory management
+valora: SAP; Power BI; SQL; English
+
+puesto: Buyer = purchaser | purchasing | purchasing officer | purchasing manager | purchasing agent | procurement specialist | procurement officer | procurement manager
+pide: Purchasing; Supplier management; Negotiation; Excel; ERP; Order management
+valora: SAP; Demand planning; Supply chain; International trade; English
+
+puesto: Import export specialist = foreign trade specialist | international trade specialist | export manager | export administrator | export coordinator | import export coordinator | customs agent | customs broker
+pide: International trade; Customs; Export documentation; International freight; English
+valora: Authorised economic operator; SAP; Negotiation; French
+
+puesto: Transport planner = traffic manager | transport coordinator | transport manager | transport dispatcher | dispatcher | fleet coordinator
+pide: Transport planning; Transport; Route planning; Fleet management; Excel
+valora: International freight; Negotiation; ERP; English
+
+puesto: Delivery driver = driver | courier | van driver | multi-drop driver | parcel delivery driver | rider | delivery rider
+pide: Driving licence; Delivery driver experience; Loading and unloading; Transport
+valora: Last-mile delivery; Own vehicle; Route planning; Customer service
+
+puesto: Truck driver = lorry driver | hgv driver | trucker | long-haul truck driver | international truck driver | articulated lorry driver
+pide: Truck driving; Category C licence; Driver CPC; Loading and unloading; Transport
+valora: International freight; Forklift licence; Crane operation
+
+puesto: Bus driver = coach driver | pcv driver | bus operator
+pide: Category D licence; Driver CPC; Customer service; Transport
+valora: First aid; English
+
+puesto: Private hire driver = taxi driver | cab driver | chauffeur | private driver | ride-hailing driver | vtc driver
+pide: Private hire driver; Driving licence; Customer service
+valora: English; Own vehicle
+
+puesto: Crane operator = tower crane operator | overhead crane operator | mobile crane operator
+pide: Crane operation; Loading and unloading; Occupational health and safety
+valora: Aerial work platforms; Forklift licence; Working at heights
+
+puesto: Removals operative = mover | furniture mover | removals porter | moving helper
+pide: Removals; Loading and unloading; Assembly
+valora: Driving licence; Packaging; Category C licence
+
+sector: Industry, engineering and maintenance
+
+puesto: Production operative = production operator | production worker | factory worker | factory operative | production line operator | line operator | manufacturing operative | machine operator
+pide: Production operator; Manufacturing; Quality control; Assembly; Occupational health and safety
+valora: Forklift licence; Packaging line operation; Continuous improvement; Food industry; Food handler certificate; Vocational training
+
+puesto: Packaging operative = packer | packing operative | packaging operator | packaging line operator
+pide: Packaging line operation; Packaging; Production operator; Palletizing
+valora: Food handler certificate; Food industry; Forklift licence
+
+puesto: Food production operative = food production operator | food factory worker | food processing worker | meat processing operative | cannery worker
+pide: Food industry; Food handler certificate; Production operator; Packaging line operation
+valora: HACCP; Forklift licence; Quality control
+
+puesto: Assembler = assembly operative | assembly operator | assembly worker | assembly technician | fitter | mechanical fitter | electrical fitter | industrial fitter
+pide: Assembly; Blueprint reading; Production operator; Occupational health and safety
+valora: Welding; Electrical installations; Working at heights; Forklift licence; Vocational training
+
+puesto: Welder = tig welder | mig welder | pipe welder | welder fabricator | boilermaker
+pide: Welding; Blueprint reading; Boilermaking; Occupational health and safety
+valora: Assembly; Vocational training; Working at heights
+
+puesto: CNC machinist = machinist | cnc operator | cnc programmer | cnc turner | cnc miller | turner | miller | lathe operator | milling machine operator
+pide: CNC machining; Blueprint reading; Metrology; Vocational training
+valora: Quality control; Mechanical design; Industrial maintenance
+
+puesto: Injection moulding operator = injection molding operator | plastic injection operator | injection moulding technician | moulding machine operator | extrusion operator
+pide: Plastic injection moulding; Production operator; Quality control
+valora: Industrial maintenance; Forklift licence; Vocational training
+
+puesto: Print operator = printer | offset printer | digital printer | print finisher | press operator | printing press operator | print production operative
+pide: Print production; Quality control; Production operator
+valora: Graphic design; Industrial maintenance; Vocational training
+
+puesto: Sewing machinist = sewing machine operator | dressmaker | seamstress | tailor | pattern maker | pattern cutter | garment worker
+pide: Sewing and pattern making
+valora: Fashion design; Quality control; Customer service
+
+puesto: Maintenance technician = industrial maintenance technician | electromechanical technician | maintenance engineer | maintenance fitter | maintenance mechanic | industrial mechanic | multi-skilled maintenance engineer
+pide: Industrial maintenance; Electromechanical systems; Electrical installations; Mechanics; Hydraulics and pneumatics; Vocational training
+valora: PLC; Industrial automation; Welding; Blueprint reading; HVAC; Occupational health and safety
+
+puesto: Maintenance manager = maintenance supervisor | maintenance team leader | head of maintenance | engineering manager
+pide: Industrial maintenance; Leadership; Supplier management; Budgeting; Occupational health and safety; Continuous improvement
+valora: IBM Maximo; PLC; Electromechanical systems; Contractor management; KPIs
+
+puesto: Field service technician = field service engineer | field service | field technician | field engineer | service technician | service engineer | appliance repair technician
+pide: Field service; Electromechanical systems; Customer service; Driving licence
+valora: Electrical installations; Industrial electronics; After-sales service; Vocational training; Willingness to travel
+
+puesto: Electronics technician = electronic technician | electronics repair technician | electronics repairer | repair technician
+pide: Industrial electronics; Field service; Welding; Vocational training
+valora: Instrumentation; Customer service; Driving licence
+
+puesto: Automation engineer = plc programmer | plc engineer | automation technician | control engineer | controls engineer | control systems engineer
+pide: Industrial automation; PLC; TIA Portal; Robotics; Electrical installations
+valora: EPLAN; Instrumentation; Industrial maintenance; Willingness to travel; English
+
+puesto: Production manager = plant manager | factory manager | manufacturing manager | shift manager | shift supervisor | shift leader | production supervisor | production team leader
+pide: Manufacturing; Operations management; Continuous improvement; Lean; KPIs; Leadership
+valora: OEE; Quality control; Occupational health and safety; SAP; Budgeting; English
+
+puesto: Process engineer = production engineer | industrial engineer | manufacturing engineer
+pide: Process engineering; Continuous improvement; Lean; Manufacturing; Quality control; Excel
+valora: Six Sigma; AutoCAD; FMEA; OEE; Time and motion studies; SAP; Project management; English
+
+puesto: Continuous improvement manager = lean manager | lean engineer | lean specialist | continuous improvement engineer | continuous improvement specialist | continuous improvement lead | ci manager
+pide: Continuous improvement; Lean; Six Sigma; Value stream mapping; Project management; KPIs
+valora: Change management; OEE; Time and motion studies; Power BI; English
+
+puesto: Mechanical engineer = mechanical design engineer | design engineer | product engineer | product design engineer
+pide: Mechanical design; Blueprint reading; SolidWorks; Finite element analysis; University degree
+valora: AutoCAD; CATIA; Siemens NX; ANSYS; Project management; FMEA; English
+
+puesto: Electrical engineer = electrical design engineer | electrical installations engineer | electrical project engineer | building services engineer | mep engineer
+pide: Building services engineering; Electrical installations; AutoCAD; Energy efficiency; University degree
+valora: EPLAN; Renewable energy; Quantity surveying; Project management; English
+
+puesto: Chemical engineer = chemical process engineer | chemical plant engineer
+pide: Chemical engineering; Process engineering; Process safety; Continuous improvement; University degree
+valora: Aspen Plus; Pilot plant; Water treatment; Quality control; English
+
+puesto: Renewable energy engineer = energy engineer | energy consultant | energy auditor | solar engineer
+pide: Renewable energy; Energy efficiency; Project management; AutoCAD; University degree
+valora: Building services engineering; Quantity surveying; Carbon footprint; English
+
+puesto: Renewable energy technician = solar panel installer | solar pv installer | solar installer | solar technician | pv installer | photovoltaic technician | wind turbine technician
+pide: Renewable energy; Electrical installations; Working at heights; Occupational health and safety
+valora: Installer licence; Driving licence; Industrial maintenance; Vocational training
+
+puesto: Quality technician = quality engineer | quality manager | quality inspector | quality officer | quality control inspector
+pide: Quality control; Quality management; ISO 9001; Quality audits; Root cause analysis; Continuous improvement
+valora: FMEA; Metrology; CAPA; Supplier quality; ISO 14001; IATF 16949; English
+
+puesto: Metrology technician = metrologist | quality checker | cmm operator | cmm inspector | dimensional inspector
+pide: Metrology; Quality control; Blueprint reading
+valora: Statistical process control; ISO 9001; Vocational training
+
+puesto: Food quality technician = food quality manager | food quality controller | food safety technician | food safety officer | food technologist
+pide: Food safety; HACCP; Food industry; Quality audits; Quality control
+valora: Food analysis; Microbiological analysis; ISO 9001; Allergens; University degree
+
+puesto: Health and safety officer = health and safety technician | health and safety advisor | health and safety coordinator | health and safety manager | hse officer | hse advisor | ehs specialist | safety officer | occupational risk prevention technician
+pide: Health and safety officer qualification; Occupational health and safety; ISO 45001; Process safety
+valora: Environmental protection; ISO 14001; Contractor management; Driving licence
+
+puesto: Environmental technician = environmental consultant | environmental officer | environmental advisor | environmental specialist | environmental scientist
+pide: Environmental protection; ISO 14001; Compliance; Water treatment; University degree
+valora: Carbon footprint; Quality audits; Occupational health and safety; Driving licence
+
+puesto: Water treatment plant operator = water treatment operator | wastewater treatment operator | wastewater operator | sewage treatment operator | water technician
+pide: Water treatment; Industrial maintenance; Laboratory techniques; Occupational health and safety
+valora: Electromechanical systems; Environmental protection; Driving licence
+
+puesto: CAD technician = draftsman | draughtsman | drafter | draftsperson | cad designer | cad operator | cad drafter | design draughtsman
+pide: Technical drawings; AutoCAD; Blueprint reading; Mechanical design
+valora: Revit; SolidWorks; Quantity surveying; 3D modeling; Vocational training
+
+puesto: Vehicle mechanic = mechanic | car mechanic | auto mechanic | motor mechanic | automotive mechanic | automotive technician | vehicle technician
+pide: Vehicle repair; Mechanics; Automotive; Vocational training
+valora: Electromechanical systems; Electrical installations; Driving licence; Customer service
+
+puesto: Panel beater = vehicle painter | car painter | spray painter | body shop technician | auto body technician | bodywork technician | vehicle body repairer | car body repairer
+pide: Vehicle repair; Spray painting; Automotive
+valora: Welding; Vocational training; Driving licence
+
+puesto: Aircraft maintenance technician = aircraft mechanic | aircraft fitter | aircraft technician | aircraft engineer | aircraft maintenance engineer | aviation mechanic
+pide: Aerospace; Mechanics; Blueprint reading; Assembly; English
+valora: Quality control; Electrical installations; Vocational training
+
+puesto: Railway maintenance technician = railway technician | rail technician | rail maintenance technician | rolling stock technician | train driver
+pide: Railway sector; Industrial maintenance; Electromechanical systems
+valora: Electrical installations; Occupational health and safety; Vocational training
+
+puesto: Innovation manager = innovation officer | innovation specialist | innovation consultant | innovation project manager | head of innovation | r&d manager
+pide: Innovation management; R&D; Project management; Grants; Design thinking
+valora: Technology transfer; Entrepreneurship; Intellectual property; English
+
+sector: Construction, trades and agriculture
+
+puesto: Bricklayer = mason | builder | construction worker | construction labourer | construction laborer | building labourer | site labourer | general labourer
+pide: Bricklaying; Renovations; Building construction; Construction professional card (TPC); Occupational health and safety
+valora: Blueprint reading; Working at heights; Driving licence; Plumbing
+
+puesto: Site manager = construction manager | construction site manager | construction supervisor | site supervisor | site foreman | foreman | works manager
+pide: Construction management; Building construction; Quantity surveying; Contractor management; Occupational health and safety; Blueprint reading
+valora: AutoCAD; MS Project; Civil engineering; Project control; Driving licence
+
+puesto: Architect = architectural technologist | architectural technician | architectural designer | building surveyor | quantity surveyor
+pide: Architectural design; AutoCAD; Building construction; Quantity surveying; Urban planning; University degree
+valora: Revit; 3D modeling; Renovations; Energy efficiency; Interior design; Professional registration
+
+puesto: Civil engineer = structural engineer | civil site engineer | highways engineer | construction engineer | building engineer | infrastructure engineer
+pide: Civil engineering; Structural analysis; AutoCAD; Quantity surveying; Project management; University degree
+valora: Land surveying; Navisworks; Contractor management; Public tenders; English
+
+puesto: Land surveyor = surveyor | topographer | topographic surveyor | engineering surveyor | site surveyor
+pide: Land surveying; AutoCAD; Civil engineering; Driving licence
+valora: Quantity surveying; Building construction; Vocational training
+
+puesto: Electrician = electrical installer | industrial electrician | installation electrician | maintenance electrician | domestic electrician
+pide: Electrical installations; Blueprint reading; Occupational health and safety; Vocational training
+valora: Installer licence; Industrial automation; HVAC; Working at heights; Driving licence
+
+puesto: Plumber = plumbing installer | heating engineer | plumbing and heating engineer | plumber and heating installer
+pide: Plumbing; HVAC; Renovations; Driving licence
+valora: Installer licence; Electrical installations; Building maintenance
+
+puesto: HVAC technician = hvac installer | hvac engineer | refrigeration technician | refrigeration engineer | air conditioning technician | air conditioning engineer | heating and cooling technician
+pide: HVAC; Installer licence; Electrical installations; Building maintenance
+valora: Plumbing; Driving licence; Vocational training; Occupational health and safety
+
+puesto: Building maintenance technician = building maintenance operative | maintenance operative | maintenance worker | multi-skilled maintenance operative | handyman | hotel maintenance technician | facilities technician
+pide: Building maintenance; Electrical installations; Plumbing; HVAC
+valora: Bricklaying; Carpentry; Installer licence; Driving licence
+
+puesto: Painter = painter and decorator | decorator | industrial painter | house painter
+pide: Painting and decorating; Renovations; Working at heights
+valora: Construction professional card (TPC); Driving licence; Occupational health and safety
+
+puesto: Carpenter = joiner | cabinet maker | woodworker | furniture assembler | shopfitter | metalworker | aluminium fabricator
+pide: Carpentry; Assembly; Blueprint reading
+valora: Renovations; Driving licence; Vocational training; Interior design
+
+puesto: Gardener = landscape gardener | landscaper | groundskeeper | groundsman | gardening labourer | horticulturist | grounds maintenance operative
+pide: Gardening; Driving licence
+valora: Pesticide applicator licence; Working at heights; Building maintenance
+
+puesto: Farm worker = agricultural worker | farm labourer | farm laborer | farm hand | fruit picker | crop picker | harvest worker | tractor driver | farmer | seasonal agricultural worker
+pide: Agriculture; Driving licence
+valora: Pesticide applicator licence; Forklift licence; Packaging line operation
+
+puesto: Agricultural engineer = agronomist | agronomy engineer | agricultural technician | agricultural advisor | agricultural consultant | crop advisor
+pide: Agriculture; Pesticide applicator licence; Project management; Driving licence; University degree
+valora: Food industry; Environmental protection; Grants; Land surveying
+
+puesto: Livestock farm worker = livestock worker | livestock farmer | stockperson | stockman | herdsman | dairy farm worker | pig farm worker
+pide: Livestock farming; Driving licence
+valora: Agriculture; Veterinary care; Industrial maintenance
+
+sector: Science and laboratory
+
+puesto: Laboratory technician = lab technician | laboratory analyst | lab analyst | laboratory assistant | chemistry laboratory technician | quality control technician | qc technician | qc analyst
+pide: Laboratory techniques; Sample preparation; Instrumental analysis; Quality control; Vocational training
+valora: HPLC; Gas chromatography; GLP; GMP; ISO 17025; LIMS; Method validation
+
+puesto: Chemist = analytical chemist | research chemist | r&d chemist | r&d technician | researcher | research technician | research scientist | scientist
+pide: R&D; Analytical chemistry; Laboratory techniques; Instrumental analysis; University degree
+valora: HPLC; Spectroscopy; Method validation; Formulation; Design of experiments; Scientific publications; English
+
+puesto: Formulation technician = formulator | formulation chemist | formulation scientist | cosmetic chemist | cosmetic formulator
+pide: Formulation; Cosmetics; Laboratory techniques; Stability studies
+valora: Physicochemical analysis; Rheology; GMP; REACH; Safety data sheets
+
+puesto: Biologist = biotechnologist | biochemist | molecular biologist | molecular biology technician | biomedical researcher | research biologist | life sciences researcher
+pide: Molecular biology; Laboratory techniques; PCR; Cell culture; University degree
+valora: Western blot; Flow cytometry; Bioinformatics; Scientific publications; Master's degree; English
+
+puesto: Microbiologist = microbiology technician | microbiology analyst | microbiological analyst | microbiology laboratory technician
+pide: Microbiology; Microbiological analysis; Laboratory techniques; Quality control
+valora: GMP; ISO 17025; PCR; HACCP
+
+puesto: Pharmaceutical QA specialist = pharmaceutical quality assurance specialist | pharmaceutical qa technician | quality assurance specialist | quality assurance officer | qa specialist | gmp specialist
+pide: GMP; Quality assurance; Deviation management; CAPA; Process validation
+valora: Batch release; Data integrity; Quality audits; English
+
+puesto: Pharmaceutical production operator = pharmaceutical operator | pharmaceutical production technician | pharmaceutical manufacturing operator | pharmaceutical manufacturing technician | cleanroom operator | cleanroom operative
+pide: Pharmaceutical manufacturing; GMP; Cleanroom; Production operator
+valora: Packaging line operation; Quality control; Vocational training
+
+puesto: Regulatory affairs specialist = regulatory affairs | regulatory affairs officer | regulatory affairs associate | regulatory affairs manager | registration officer
+pide: Regulatory affairs; Compliance; Technical documentation; English; University degree
+valora: Medical devices; Pharmacovigilance; REACH; Cosmetics
+
+puesto: Clinical research associate = cra | clinical monitor | clinical trial monitor | clinical trial associate | clinical trials coordinator | clinical research coordinator | study coordinator
+pide: Clinical trials; Clinical monitoring; English; University degree
+valora: Clinical data management; Pharmacovigilance; Willingness to travel; Driving licence
+
+puesto: University lecturer = lecturer | professor | university professor | associate professor | assistant professor | adjunct professor | university teacher | phd researcher | predoctoral researcher
+pide: University teaching; PhD; Scientific publications; R&D
+valora: Grants; Student guidance; English
+
+sector: Health and care
+
+puesto: Nurse = registered nurse | rn | staff nurse | nursing
+pide: Nursing; Patient care; University degree; Professional registration
+valora: Emergency care; Operating room; Elderly care; Paediatrics; Primary care; Medical records
+
+puesto: Nursing assistant = healthcare assistant | hca | nursing auxiliary | auxiliary nurse | nursing aide | nurse aide | certified nursing assistant | cna | care assistant | geriatric care assistant
+pide: Nursing assistant; Patient care; Vocational training
+valora: Elderly care; Care of dependent adults; Home care; First aid
+
+puesto: Doctor = general practitioner | gp | physician | family doctor | family physician | medical doctor
+pide: General medicine; Patient care; Professional registration; University degree
+valora: MIR specialist training; Emergency care; Primary care; Medical records; English
+
+puesto: Carer = caregiver | elderly carer | home carer | home care assistant | home help | home health aide | domiciliary carer | personal care assistant | support worker
+pide: Home care; Care of dependent adults; Elderly care
+valora: Nursing assistant; First aid; Driving licence; Cleaning duties
+
+puesto: Hospital porter = orderly | hospital orderly | healthcare porter | patient transporter
+pide: Hospital porter; Patient care
+valora: First aid; Elderly care; Patient transport
+
+puesto: Emergency medical technician = emt | paramedic | ambulance technician | ambulance driver | ambulance care assistant | emergency care assistant
+pide: Patient transport; First aid; Driving licence; Patient care
+valora: Category C licence; Emergency care; Vocational training
+
+puesto: Physiotherapist = physio | physical therapist | sports physiotherapist
+pide: Physiotherapy; Patient care; University degree; Professional registration
+valora: Elderly care; Paediatrics; Personal training
+
+puesto: Occupational therapist = occupational therapy | ot
+pide: Occupational therapy; Patient care; University degree; Professional registration
+valora: Elderly care; Care of dependent adults; Mental health
+
+puesto: Speech therapist = speech and language therapist | speech-language pathologist | speech pathologist | speech therapy
+pide: Speech therapy; Patient care; University degree; Professional registration
+valora: Early intervention; Paediatrics; Special education
+
+puesto: Psychologist = clinical psychologist | health psychologist | counselling psychologist | psychotherapist
+pide: Psychology; University degree; Professional registration
+valora: Mental health; Patient care; Master's degree
+
+puesto: Nutritionist = dietitian | dietician | nutritionist dietitian | clinical dietitian | dietetic technician
+pide: Nutrition; Patient care; University degree
+valora: Professional registration; Food safety; Personal training; Catering
+
+puesto: Pharmacist = community pharmacist | pharmacy assistant | pharmacy technician | pharmacy dispenser | dispensing assistant
+pide: Pharmacy; Customer service; Assisted sales
+valora: Formulation; Cosmetics; Inventory management; Nutrition
+
+puesto: Dentist = dental surgeon | general dentist | odontologist
+pide: Dentistry; Patient care; Professional registration; University degree
+valora: Master's degree; Radiology
+
+puesto: Dental hygienist = dental nurse | dental assistant | oral hygienist
+pide: Dental hygiene; Patient care; Vocational training
+valora: Radiology; Reception; Customer service
+
+puesto: Radiographer = diagnostic radiographer | radiology technician | radiology technologist | radiologic technologist | x-ray technician | imaging technician
+pide: Radiology; Patient care; Vocational training
+valora: Emergency care; Oncology; Medical records
+
+puesto: Medical laboratory technician = medical lab technician | medical laboratory assistant | medical laboratory scientist | clinical laboratory technician | clinical lab technician | biomedical scientist
+pide: Clinical laboratory; Laboratory techniques; Sample preparation; Vocational training
+valora: Microbiology; PCR; LIMS; Quality control
+
+puesto: Optometrist = optician | dispensing optician | ophthalmic optician | optical assistant
+pide: Optometry; Customer service; Assisted sales; University degree
+valora: Professional registration; Customer retention
+
+puesto: Veterinarian = vet | veterinary surgeon | veterinary nurse | veterinary assistant | veterinary technician | vet nurse | vet assistant
+pide: Veterinary care; Customer service
+valora: Operating room; Laboratory techniques; University degree; Professional registration
+
+puesto: Personal trainer = gym instructor | fitness instructor | fitness coach | fitness trainer | sports coach | sports instructor | strength and conditioning coach
+pide: Personal training; Customer service; First aid
+valora: Nutrition; Lifeguard certificate; Sales
+
+puesto: Lifeguard = pool lifeguard | beach lifeguard | aquatic lifeguard | swimming instructor | swimming teacher
+pide: Lifeguard certificate; First aid
+valora: Personal training; Dealing with the public; English
+
+sector: Retail and shops
+
+puesto: Sales assistant = shop assistant | retail assistant | store assistant | sales associate | sales advisor | retail associate | retail sales assistant | retail sales associate | shop worker
+pide: Assisted sales; Customer service; Cash handling; Shelf replenishment; Retail
+valora: Merchandising; Window dressing; Inventory management; Customer retention; English
+
+puesto: Cashier = checkout operator | checkout assistant | shelf stacker | shelf filler | stocker | stock replenisher | replenishment assistant | supermarket assistant | supermarket worker | grocery clerk
+pide: Cash handling; Shelf replenishment; Customer service; Retail
+valora: Inventory management; Food handler certificate; Goods receipt
+
+puesto: Store manager = shop manager | retail manager | retail store manager | store supervisor
+pide: Store management; Retail; Sales; Sales targets; Inventory management; Customer service
+valora: Merchandising; Loss prevention; KPIs; Recruitment; Window dressing
+
+puesto: Department manager = section manager | section leader | section supervisor | department supervisor | department lead | retail department manager
+pide: Retail; Assortment management; Inventory management; Sales targets; Shelf replenishment; Leadership
+valora: Merchandising; Loss prevention; KPIs
+
+puesto: Category manager = retail buyer | category buyer | category specialist | assortment manager
+pide: Assortment management; Negotiation; Supplier management; Pricing; Retail; Excel
+valora: Trade marketing; Sales forecasting; KPIs; English
+
+puesto: Visual merchandiser = window dresser | visual | merchandiser | visual merchandising specialist | window display designer
+pide: Window dressing; Merchandising; Retail
+valora: Graphic design; Assortment management; Driving licence
+
+puesto: Butcher = butchery assistant | butcher counter assistant | meat cutter | deli assistant | deli counter assistant | charcutier
+pide: Butchery; Customer service; Food handler certificate
+valora: Assisted sales; Cash handling; Shelf replenishment
+
+puesto: Fishmonger = fish counter assistant | seafood counter assistant
+pide: Fishmongering; Customer service; Food handler certificate
+valora: Assisted sales; Cash handling
+
+puesto: Baker = bread baker | bakery assistant | pastry chef | pastry cook | confectioner | patissier
+pide: Bakery and pastry; Food handler certificate
+valora: Allergens; Customer service; HACCP
+
+puesto: Greengrocer = fruit and vegetable shop assistant | fruit shop assistant | produce assistant | produce clerk
+pide: Fresh produce; Customer service; Shelf replenishment
+valora: Cash handling; Food handler certificate
+
+puesto: Petrol station attendant = gas station attendant | service station attendant | forecourt attendant | forecourt assistant | fuel attendant | petrol station cashier
+pide: Petrol station; Customer service; Cash handling
+valora: Shelf replenishment; Cleaning duties; Cross-selling
+
+puesto: Hairdresser = hair stylist | hairstylist | stylist | salon stylist | hair colourist | barber
+pide: Hairdressing; Customer service
+valora: Beauty therapy; Assisted sales; Customer retention; Vocational training
+
+puesto: Beautician = beauty therapist | beauty technician | aesthetician | esthetician | nail technician | manicurist | makeup artist | skincare specialist
+pide: Beauty therapy; Customer service; Assisted sales
+valora: Cosmetics; Customer retention; Vocational training
+
+sector: Hospitality and tourism
+
+puesto: Waiter = waitress | waiting staff | food server | restaurant server | floor staff | food runner | commis waiter | barista
+pide: Waiting tables; Table service; Customer service; Hospitality
+valora: Cocktail making; Cash handling; Food handler certificate; Allergens; English
+
+puesto: Bartender = barman | barmaid | bar staff | bar person | mixologist | cocktail bartender
+pide: Cocktail making; Waiting tables; Customer service; Cash handling
+valora: Hospitality; Food handler certificate; English
+
+puesto: Restaurant manager = restaurant supervisor | restaurant general manager | front of house manager | floor manager | head waiter | maitre d | maitre | bar manager
+pide: Front of house; Hospitality; Customer service; Leadership; Inventory management
+valora: Food costing; Cash handling; Recruitment; Allergens; English
+
+puesto: Cook = chef | chef de partie | line cook | commis chef | station chef
+pide: Cooking; Food handler certificate; HACCP; Allergens; Hospitality
+valora: Food costing; Catering; Head chef; Inventory management
+
+puesto: Head chef = executive chef | sous chef | chef de cuisine | head cook | kitchen manager
+pide: Head chef; Cooking; Food costing; HACCP; Supplier management; Allergens
+valora: Inventory management; Leadership; Catering
+
+puesto: Kitchen assistant = kitchen porter | kitchen hand | kitchen helper | dishwasher | pot washer | catering assistant
+pide: Kitchen porter duties; Cooking; Food handler certificate
+valora: Allergens; Catering; Cleaning duties
+
+puesto: Fast food worker = fast food crew member | fast food team member | fast food employee | crew member | restaurant crew member | restaurant team member | restaurant worker
+pide: Fast food; Customer service; Cash handling; Food handler certificate
+valora: Cooking; Cleaning duties
+
+puesto: Hotel receptionist = front desk | front desk agent | front office agent | hotel front desk agent | guest service agent | guest relations agent | night auditor
+pide: Hotel reception; Customer service; Tourism; English
+valora: Opera PMS; Hotel distribution channels; Cash handling; French; German
+
+puesto: Hotel manager = hotel general manager | hotel director | assistant hotel manager | deputy hotel manager | front office manager | rooms division manager | revenue manager
+pide: Hotel reception; Tourism; Hotel distribution channels; Customer service; Leadership; English
+valora: Opera PMS; Pricing; Budgeting; KPIs; French
+
+puesto: Room attendant = housekeeper | hotel housekeeper | housekeeping attendant | head housekeeper | executive housekeeper | chambermaid | room cleaner | valet
+pide: Room attendant; Cleaning duties; Hospitality
+valora: Laundry; Customer service; English
+
+puesto: Travel agent = travel consultant | travel advisor | travel adviser | holiday consultant | reservations agent | reservations consultant | booking agent | tourism officer
+pide: Tourism; Sales; Customer service; English
+valora: Travel management; Hotel distribution channels; Customer retention; French
+
+puesto: Tour guide = guide | tourist guide | local guide | city guide | tour leader | tour escort | tourist information officer
+pide: Tour guiding; Tourism; Dealing with the public; English
+valora: French; German; Public speaking; First aid
+
+puesto: Hotel entertainer = entertainer | holiday entertainer | resort entertainer | kids club entertainer | entertainment team member | activities coordinator
+pide: Guest entertainment; Dealing with the public; English
+valora: Activity leader; German; First aid
+
+puesto: Cabin crew member = cabin crew | cabin attendant | flight attendant | flight steward | air steward | air hostess
+pide: Cabin crew; Customer service; First aid; English
+valora: French; German; Sales
+
+puesto: Ground handling agent = ramp agent | passenger service agent | check-in agent | airport agent | airport operative | airport services agent | ground staff | ground crew | baggage handler
+pide: Ground handling; Customer service; Driving licence; English
+valora: Loading and unloading; Flexible availability; Forklift licence
+
+sector: Cleaning, security and services
+
+puesto: Cleaner = cleaning operative | cleaning staff | cleaning assistant | office cleaner | commercial cleaner | industrial cleaner | window cleaner
+pide: Cleaning duties
+valora: Room attendant; Laundry; Driving licence
+
+puesto: Domestic worker = domestic helper | domestic cleaner | domestic housekeeper | live-in housekeeper | live-in domestic worker | private housekeeper | household employee | home cleaner | maid
+pide: Domestic work; Cleaning duties
+valora: Childcare; Cooking; Elderly care; Driving licence
+
+puesto: Nanny = live-in nanny | babysitter | childminder | child carer | childcare provider | au pair
+pide: Childcare
+valora: First aid; Early childhood education; Driving licence; English
+
+puesto: Laundry operative = laundry worker | laundry assistant | laundry attendant | ironer | presser | dry cleaner | dry cleaning operative
+pide: Laundry
+valora: Cleaning duties; Customer service
+
+puesto: Security guard = security officer | security operative | guard | watchman
+pide: Private security; Security guard licence
+valora: First aid; Dealing with the public; Driving licence
+
+puesto: Door supervisor = door staff | bouncer | access controller | access control officer | access control | security assistant | gatehouse security officer
+pide: Private security; Dealing with the public
+valora: Caretaker duties; First aid; English
+
+puesto: Pest control technician = pest controller | pest control operative | pest technician | exterminator | biocide applicator
+pide: Pest control; Driving licence
+valora: Pesticide applicator licence; Customer service; Occupational health and safety
+
+sector: Education and social work
+
+puesto: Teacher = school teacher | classroom teacher | secondary school teacher | secondary teacher | high school teacher | educator
+pide: Teaching; Lesson planning; Pastoral care; University degree
+valora: Master's in teacher training; Secondary education; Primary education; Active learning methods; E-learning; English
+
+puesto: Early years teacher = early years practitioner | early years educator | early childhood educator | preschool teacher | kindergarten teacher | nursery teacher | nursery practitioner | nursery assistant | nursery nurse | childcare practitioner
+pide: Early childhood education; Lesson planning; Pastoral care
+valora: Early intervention; First aid; Certificate of no sexual offences; Active learning methods; English
+
+puesto: Primary school teacher = primary teacher | primary education teacher | elementary school teacher | elementary teacher
+pide: Primary education; Lesson planning; Pastoral care; University degree
+valora: Active learning methods; Special education; Certificate of no sexual offences; English
+
+puesto: Special education teacher = special needs teacher | special educational needs teacher | sen teacher | sen teaching assistant | special needs assistant | special education assistant | learning support assistant
+pide: Special education; Early intervention; Lesson planning
+valora: Sign language; Speech therapy; Certificate of no sexual offences
+
+puesto: Language teacher = english teacher | english language teacher | spanish teacher | esl teacher | efl teacher | tefl teacher | foreign language teacher | language instructor
+pide: Language teaching; Teaching; Lesson planning; English
+valora: Private tutoring; E-learning; Certificate of no sexual offences
+
+puesto: Private tutor = tutor | home tutor | academic tutor | after-school tutor | learning support tutor | academy teacher | tuition teacher
+pide: Private tutoring; Teaching; Student guidance
+valora: Secondary education; Primary education; E-learning; Certificate of no sexual offences
+
+puesto: Trainer = train the trainer | vocational trainer | vocational training instructor | corporate trainer | training instructor | training facilitator | adult education trainer
+pide: Teaching; Training for employment; Train the trainer certificate; Lesson planning
+valora: E-learning; Public speaking; Subsidised training (FUNDAE)
+
+puesto: School counsellor = school counselor | guidance counsellor | guidance counselor | educational counsellor | educational psychologist | pedagogue | education specialist | learning specialist
+pide: Pedagogy; Student guidance; Special education; University degree
+valora: Early intervention; Mediation; Training for employment
+
+puesto: Instructional designer = e-learning designer | elearning designer | e-learning developer | elearning specialist | learning designer | learning experience designer | digital learning designer
+pide: E-learning; Pedagogy; Content management; Lesson planning
+valora: Video editing; Graphic design; Learning and development; English
+
+puesto: Activity leader = activity instructor | leisure activities instructor | youth leader | youth worker | camp counselor | camp counsellor | holiday camp leader | playworker | lunchtime supervisor | after-school club leader
+pide: Activity leader; After-school activities
+valora: First aid; Certificate of no sexual offences; Food handler certificate; Lifeguard certificate
+
+puesto: Social educator = social integration worker | social integration technician | social care worker | community support worker | residential child care worker
+pide: Social education; Social integration; Mediation; Non-profit sector
+valora: Career counseling; Gender equality; Volunteer management; Driving licence
+
+puesto: Social worker = social services officer | social services worker | case worker | caseworker
+pide: Social work; Care of dependent adults; Non-profit sector; University degree; Professional registration
+valora: Mediation; Grants; Career counseling; Driving licence
+
+puesto: Mediator = family mediator | intercultural mediator | community mediator | social mediator | conflict mediator
+pide: Mediation; Non-profit sector
+valora: Social work; Gender equality; Social integration
+
+puesto: Equality officer = gender equality officer | gender equality specialist | equality and diversity officer | equality advisor | equality agent | equality promoter
+pide: Gender equality; Non-profit sector; Training for employment
+valora: Mediation; Grants; Social work
+
+puesto: International development officer = international cooperation officer | ngo project officer | ngo project manager | ngo officer | social project officer | programme officer | aid worker | humanitarian worker | development worker
+pide: International development; Non-profit sector; Project management; Grants
+valora: Fundraising; Gender equality; English; French
+
+puesto: Fundraiser = fundraising officer | fundraising manager | fundraising specialist | street fundraiser | face-to-face fundraiser | door-to-door fundraiser | charity fundraiser
+pide: Fundraising; Non-profit sector; Sales
+valora: Volunteer management; CRM; Social media
+
+puesto: Sign language interpreter = sign language translator | bsl interpreter | asl interpreter | communication support worker | communication mediator
+pide: Sign language; Simultaneous interpreting
+valora: Mediation; Special education
+
+sector: Design, content and audiovisual
+
+puesto: Graphic designer = designer | visual designer | creative designer | brand designer | artworker
+pide: Graphic design; Photoshop; Illustrator; Corporate identity; Editorial design
+valora: InDesign; Illustration; Motion graphics; Web design; Figma; Video editing; Packaging design
+
+puesto: Web designer = website designer | web layout designer | digital designer
+pide: Web design; Responsive design; Figma; HTML; CSS
+valora: WordPress; UX/UI; Graphic design; SEO; JavaScript
+
+puesto: Illustrator = digital illustrator | concept artist | storyboard artist | cartoonist
+pide: Illustration; Graphic design
+valora: Motion graphics; Editorial design; 3D modeling
+
+puesto: Motion graphics designer = motion designer | motion graphics artist | animator | 3d animator | 3d artist | 3d modeller | 3d modeler
+pide: Motion graphics; 3D modeling; Video editing
+valora: Autodesk Maya; Illustration; Graphic design; Sound design
+
+puesto: Video editor = film editor | video content editor | videographer | camera operator | cameraman | filmmaker
+pide: Video editing; Video production; Motion graphics
+valora: Sound design; Photography; Scriptwriting; Social media
+
+puesto: Photographer = product photographer | commercial photographer | wedding photographer | photo retoucher | retoucher | photo editor
+pide: Photography; Graphic design
+valora: Video production; Social media; Driving licence
+
+puesto: Sound technician = sound engineer | sound operator | sound designer | audio technician | audio engineer | audiovisual technician | av technician
+pide: Sound engineering; Video production
+valora: Video editing; Electrical installations; Driving licence
+
+puesto: Audiovisual producer = producer | video producer | film producer | tv producer | line producer | production assistant | production coordinator
+pide: Video production; Budgeting; Supplier management
+valora: Video editing; Scriptwriting; Driving licence; English
+
+puesto: Screenwriter = scriptwriter | script writer | television writer | tv writer | tv scriptwriter
+pide: Scriptwriting; Writing skills
+valora: Video production; Proofreading
+
+puesto: Voice-over artist = voiceover artist | voice actor | dubbing actor | announcer | presenter | tv presenter | radio presenter | radio host | broadcaster
+pide: Voice over; Public speaking
+valora: Scriptwriting; Journalism; Sound design; Social media
+
+puesto: Journalist = reporter | news reporter | news editor | correspondent | staff writer | editor in chief
+pide: Journalism; Writing skills; Proofreading; Content management
+valora: SEO; Social media; Media relations; Video editing; Photography; English
+
+puesto: Proofreader = copy editor | copyeditor | sub-editor | text editor | editorial proofreader | editorial reader | manuscript reader
+pide: Proofreading; Writing skills; Editorial design
+valora: Translation; Content management; English
+
+puesto: Translator = interpreter | translator and interpreter | freelance translator | linguist | localisation specialist | localization specialist
+pide: Translation; Proofreading; English
+valora: Simultaneous interpreting; Writing skills; French; German
+
+puesto: Interior designer = interior decorator | interior architect | interior stylist | home stager
+pide: Interior design; AutoCAD; 3D modeling; Renovations
+valora: SketchUp; Quantity surveying; Customer service; Graphic design
+
+puesto: Fashion designer = fashion pattern maker | textile designer | apparel designer | clothing designer
+pide: Fashion design; Sewing and pattern making; Illustration
+valora: Graphic design; English
+
+puesto: Industrial designer = industrial product designer | consumer product designer
+pide: Industrial design; 3D modeling; Mechanical design; Prototyping
+valora: SolidWorks; Graphic design; English
+
+sector: Management
+
+puesto: Managing director = general manager | general director | ceo | chief executive officer | chief executive | country manager | company director
+pide: General management; Strategic planning; P&L management; Leadership; Business plan; Business development
+valora: Negotiation; Budgeting; Change management; English

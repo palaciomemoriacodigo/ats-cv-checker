@@ -1,0 +1,97 @@
+soft: Toma de decisiones = decision making
+hard: Gestión de proyectos = project management, direccion de proyectos, gestion de proyecto, jefe de proyecto, project manager, planificacion de proyectos
+hard: Metodologías ágiles = agile, agil, metodologia agil, metodologias agiles, sprints, sprint | + Scrum, Kanban
+tool: Jira | + Confluence, Trello, Asana, ClickUp
+tool: MS Project = microsoft project | + Primavera P6, Gantt
+hard: Gestión de producto = product management, product manager, product owner, gestion del producto | + Roadmap, Backlog
+hard: Gestión de stakeholders = stakeholder management, stakeholders, grupos de interes
+hard: Gestión de riesgos = risk management, analisis de riesgos, risk analysis, risk assessment, evaluacion de riesgos
+hard: Mejora continua = continuous improvement, mejora de procesos, process improvement, optimizacion de procesos | + Kaizen, 5S
+hard: Lean = lean manufacturing, lean management | cs Lean | noself
+hard: Six Sigma = lean six sigma, 6 sigma, seis sigma, green belt, black belt
+hard: Gestión de procesos = process management, bpm, procesos de negocio, business processes, mapeo de procesos, process mapping
+hard: Gestión del cambio = change management
+hard: Transformación digital = digital transformation, digitalizacion, digitalization
+hard: Análisis de negocio = business analysis, business analyst, toma de requisitos, requirements gathering, analisis funcional, functional analysis
+hard: Estrategia = strategy, planificacion estrategica, strategic planning, estrategia de negocio, business strategy | noself
+hard: Consultoría = consulting, consultor, consultora, consultant
+cert: PMP = pmi | + PRINCE2, PMBOK, ITIL
+cert: Scrum Master = psm
+cert: Certificación AWS = aws certified, certificado aws, aws certification
+lang: Inglés = english, nivel de ingles, first certificate, fce, cae, toefl, ielts, toeic
+lang: Francés = french, delf, dalf
+lang: Alemán = german, deutsch
+lang: Italiano = italian
+lang: Portugués = portuguese
+lang: Español = spanish, castellano
+lang: Catalán = catalan, catala, valenciano
+lang: Euskera = basque, vasco
+lang: Gallego = galician, galego
+lang: Chino = chinese, mandarin, chino mandarin
+lang: Árabe = arabic
+edu: Grado universitario = grado, licenciatura, licenciado, licenciada, graduado, graduada, diplomatura, titulacion universitaria, titulo universitario, estudios universitarios, bachelor, bachelor's degree, bachelors degree, bachelor of arts, bachelor of science, bachelor of engineering, undergraduate degree, university degree, degree, bsc, beng
+edu: Máster = master's degree, masters degree, msc, mba, posgrado, postgrado, postgraduate
+edu: Doctorado = phd, ph.d, doctorate, tesis doctoral
+edu: Formación profesional = fp, ciclo formativo, grado superior, grado medio, cfgs, cfgm, tecnico superior, vocational training, certificado de profesionalidad
+soft: Comunicación = communication, communication skills, habilidades de comunicacion, habilidades comunicativas, comunicacion efectiva
+soft: Trabajo en equipo = teamwork, team player, colaboracion, collaboration, trabajar en equipo, equipos multidisciplinares, cross functional
+soft: Liderazgo = leadership, gestion de equipos, team management, people management, team leadership, direccion de equipos, liderar equipos, team lead
+soft: Resolución de problemas = problem solving, capacidad resolutiva, resolutivo, resolutiva
+soft: Pensamiento analítico = capacidad analitica, analytical skills, analytical thinking, capacidad de analisis, pensamiento critico, critical thinking
+soft: Organización = organizational skills, capacidad de organizacion, planificacion, planning, gestion del tiempo, time management, priorizacion, prioritization, organizado, organizada, persona organizada
+soft: Adaptabilidad = adaptability, flexibilidad, flexibility, capacidad de adaptacion, adaptacion al cambio
+soft: Proactividad = proactive, proactivo, proactiva, iniciativa, initiative, autonomia, autonomy, self starter
+soft: Orientación al cliente = customer focus, customer oriented, customer centric, orientacion al servicio, vocacion de servicio
+soft: Orientación a resultados = results oriented, results driven, orientacion a objetivos, goal oriented, consecucion de objetivos
+soft: Atención al detalle = attention to detail, detail oriented, meticuloso, minucioso, rigor
+soft: Creatividad = creativity, creativo, creativa
+soft: Trabajo bajo presión = work under pressure, working under pressure, tolerancia al estres, gestion del estres, plazos ajustados, tight deadlines
+soft: Hablar en público = public speaking, presentaciones, presentations, presentation skills, oratoria
+soft: Empatía = empathy, inteligencia emocional, emotional intelligence, habilidades interpersonales, interpersonal skills, don de gentes
+soft: Aprendizaje continuo = continuous learning, ganas de aprender, capacidad de aprendizaje, willingness to learn, curiosidad, curiosity
+
+# Gestión
+hard: PMO = oficina de proyectos, project management office, gestion del portfolio de proyectos, project portfolio | cs PMO | noself
+hard: Gestión de programas = program management, programme management, program manager
+hard: Control de proyectos = project control, project controls, seguimiento de proyectos, earned value, valor ganado
+hard: Gestión de subcontratas = subcontratas, contractor management, subcontratacion, gestion de contratistas
+hard: Cuadro de mando integral = balanced scorecard
+hard: Plan de negocio = business plan, business case, casos de negocio, estudios de viabilidad, feasibility study
+hard: Gestión de la innovación = innovation management, innovacion abierta, open innovation, vigilancia tecnologica
+hard: Emprendimiento = entrepreneurship, startup, startups, emprendedor, emprendedora
+hard: Gestión de P&L = p&l responsibility, responsabilidad de p&l, p&l management, cuenta de explotacion
+hard: Dirección general = general management, direccion de unidad de negocio, country manager, managing director, gerencia
+hard: Externalización = outsourcing, bpo, nearshoring, offshoring
+
+# Competencias y disponibilidad
+soft: Resolución de conflictos = conflict resolution, gestion de conflictos, conflict management
+soft: Pensamiento estratégico = strategic thinking, vision estrategica, vision de negocio, business acumen
+soft: Orientación comercial = commercial awareness, vision comercial, mentalidad comercial
+soft: Capacidad de influencia = influencing, influencing skills, persuasion
+soft: Responsabilidad = sentido de la responsabilidad, accountability, ownership, compromiso | noself
+soft: Polivalencia = polivalente, versatilidad, versatility, multitarea, multitasking
+soft: Puntualidad = punctuality, seriedad, formalidad
+soft: Confidencialidad = confidentiality, discrecion
+soft: Escucha activa = active listening, asertividad, assertiveness
+soft: Mentoring = mentoria, coaching, desarrollo de personas, people development
+soft: Trabajo en remoto = remote work, trabajo remoto, teletrabajo
+soft: Disponibilidad para viajar = disponibilidad de viajar, willingness to travel, travel availability, viajes frecuentes, movilidad geografica, disponibilidad geografica
+soft: Disponibilidad horaria = disponibilidad de horarios, turnos rotativos, rotating shifts, trabajo a turnos, turno de noche, fines de semana, flexibilidad horaria, disponibilidad inmediata, incorporacion inmediata, flexible availability, shift work
+cert: Certificado de discapacidad = discapacidad igual o superior al 33, grado de discapacidad, certificado de minusvalia
+cert: Permiso de trabajo = work permit, permiso de residencia, right to work, autorizacion de trabajo
+cert: Certificado de delitos sexuales = certificado de delitos de naturaleza sexual, certificado negativo de delitos sexuales, certificado negativo de delitos de naturaleza sexual, delitos de naturaleza sexual, certificate of no sexual offences, sexual offences certificate
+
+# Más idiomas y titulaciones
+lang: Ruso = russian
+lang: Japonés = japanese
+lang: Neerlandés = dutch, holandes
+lang: Polaco | cs Polish
+lang: Rumano = romanian
+lang: Sueco = swedish | + Noruego, Hindi, Hebreo
+lang: Danés = danish
+lang: Coreano = korean
+lang: Turco = turkish
+lang: Ucraniano = ukrainian
+lang: Griego = greek
+edu: Bachillerato = bachiller, high school diploma, a levels
+edu: ESO = graduado escolar, graduado en eso, educacion secundaria obligatoria, estudios basicos, estudios primarios | cs ESO | noself

@@ -1,0 +1,39 @@
+hard: Docencia = teaching, ensenanza, formador, formadora, trainer, imparticion de formacion, profesor, profesora, teacher, experiencia docente, docente
+
+# Educación
+hard: Educación infantil = early childhood education, maestro de infantil, maestra de infantil, tecnico en educacion infantil, escuela infantil, guarderia
+hard: Educación primaria = primary education, maestro de primaria, maestra de primaria, magisterio, primary teacher
+hard: Educación secundaria = secondary education, profesor de secundaria, profesora de secundaria, high school teacher
+cert: Máster de profesorado = master en formacion del profesorado, master de secundaria, mufps, master's in teacher training
+hard: Educación especial = special education, pedagogia terapeutica, audicion y lenguaje, necesidades educativas especiales
+cert: Formador de formadores = certificado de docencia, docencia de la formacion profesional para el empleo, sspb0108, train the trainer
+hard: Formación para el empleo = formacion ocupacional, certificados de profesionalidad, formacion profesional para el empleo, training for employment
+hard: E-learning = elearning, formacion online, teleformacion, online learning, diseno instruccional, instructional design | cs LMS | + Moodle, Articulate, Blackboard, Google Classroom
+hard: Programación didáctica = unidades didacticas, programaciones didacticas, lesson planning, diseno curricular, curriculum design, situaciones de aprendizaje
+hard: Tutoría = tutorias, accion tutorial, orientacion educativa, orientador educativo, orientadora educativa, pastoral care, student guidance
+hard: Clases particulares = profesor particular, profesora particular, refuerzo escolar, apoyo escolar, clases de apoyo, tutoring
+hard: Enseñanza de idiomas = espanol como lengua extranjera, language teaching, english teacher, profesor de ingles, profesora de ingles, tefl, tesol, celta | cs ELE, ESL
+hard: Metodologías activas = aprendizaje basado en proyectos, aprendizaje cooperativo, gamificacion, gamification, flipped classroom, montessori, active learning, project based learning
+hard: Pedagogía = pedagogo, pedagoga, pedagogy, psicopedagogia, psicopedagogo, psicopedagoga
+hard: Docencia universitaria = profesor universitario, profesora universitaria, university lecturer, lecturer, acreditacion aneca, aneca, university teaching | cs PDI
+hard: Actividades extraescolares = monitor de comedor, monitora de comedor, monitor escolar, extraescolares, after school activities, after school club
+cert: Monitor de tiempo libre = monitora de tiempo libre, monitor de ocio y tiempo libre, titulo de monitor, director de tiempo libre, activity leader, youth leader, camp counselor
+
+# Ámbito social
+hard: Trabajo social = trabajador social, trabajadora social, social work, social worker, intervencion social, servicios sociales, informes sociales
+hard: Educación social = educador social, educadora social, social educator, intervencion socioeducativa, proteccion de menores, centro de menores, social education
+hard: Integración social = integrador social, integradora social, insercion social, exclusion social, colectivos vulnerables, riesgo de exclusion, social integration, social inclusion
+hard: Orientación laboral = insercion laboral, orientador laboral, orientadora laboral, career counseling, empleabilidad, intermediacion laboral
+hard: Cooperación internacional = cooperacion al desarrollo, international development, ayuda humanitaria, humanitarian aid
+hard: Tercer sector = ong, ngo, nonprofit, non profit, entidades sociales, entidades sin animo de lucro
+hard: Gestión de voluntariado = voluntariado, volunteering, volunteer management
+hard: Captación de fondos = fundraising, captacion de socios
+hard: Igualdad de género = gender equality, agente de igualdad, violencia de genero, perspectiva de genero
+hard: Mediación = mediacion familiar, mediacion intercultural, mediator, mediation
+hard: Atención temprana = early intervention, estimulacion temprana
+hard: Lengua de signos = sign language, interprete de lengua de signos | cs LSE
+
+# Centros educativos (ampliación)
+hard: Atención a la diversidad = attention to diversity, adaptaciones curriculares, adaptacion curricular
+hard: Normativa educativa = lomloe, lomce, curriculo oficial
+tool: Pizarra digital = pdi, pizarra interactiva, smartboard, smart board

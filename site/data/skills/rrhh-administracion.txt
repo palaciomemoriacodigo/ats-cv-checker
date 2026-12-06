@@ -1,0 +1,51 @@
+tool: Excel = microsoft excel, ms excel, hojas de calculo, spreadsheets | + Google Sheets
+tool: Tablas dinámicas = pivot tables, pivot table, tabla dinamica
+tool: Microsoft Office = ms office, office 365, microsoft 365, paquete office, ofimatica | + Google Workspace, PowerPoint, SharePoint, Outlook
+tool: Word = microsoft word, ms word | cs Word | noself
+tool: Access = microsoft access, ms access | cs Access | noself
+tool: Power Automate | + Power Apps, Power Platform
+hard: Nóminas = payroll, nomina | + Seguros sociales
+hard: Recursos humanos = rrhh, human resources, hr, gestion de personas, people operations
+hard: Selección de personal = recruiting, recruitment, reclutamiento, talent acquisition, adquisicion de talento, headhunting
+hard: Formación y desarrollo = learning and development, l&d, desarrollo del talento, talent development, plan de formacion, planes de formacion
+hard: Relaciones laborales = labor relations, employee relations, derecho laboral, employment law, convenios colectivos, labour relations
+hard: Evaluación del desempeño = performance management, performance review, gestion del desempeno
+hard: Compensación y beneficios = compensation and benefits, politica retributiva
+hard: Administración = administrativo, administrativa, administrative, gestion administrativa, tareas administrativas, back office, backoffice
+hard: Gestión documental = document management, archivo de documentacion
+hard: Secretariado = asistente de direccion, executive assistant, gestion de agenda, gestion de agendas, agenda management, diary management, calendar management
+hard: Recepción = reception, recepcionista, receptionist, centralita
+
+# Recursos humanos
+tool: Workday | + SuccessFactors, Meta4, PeopleSoft, Personio, BambooHR, Bizneo
+tool: Sesame HR | cs Sesame
+tool: Factorial = factorial hr | cs Factorial | noself
+tool: ADP | cs ADP | noself
+tool: Indeed | cs Indeed | noself
+tool: LinkedIn Recruiter | + InfoJobs, Greenhouse, Teamtailor, SmartRecruiters, Taleo
+hard: ATS = applicant tracking system | cs ATS | noself
+hard: Employer branding = marca empleadora
+hard: Onboarding = plan de acogida, acogida de nuevas incorporaciones, offboarding
+hard: Clima laboral = employee engagement, encuestas de clima, compromiso de los empleados, experiencia de empleado, employee experience
+hard: Gestión del talento = talent management, planes de carrera, career development, planes de sucesion, succession planning
+hard: Entrevistas por competencias = competency based interviews, entrevista por competencias, assessment center, pruebas psicotecnicas
+hard: Administración de personal = personnel administration, hr administration, altas y bajas, contratos laborales, contratacion laboral, sistema red, siltra, contrat@, delt@, incapacidades temporales, finiquitos
+hard: Negociación colectiva = collective bargaining, comites de empresa, comite de empresa, works council, relaciones sindicales
+hard: HR Business Partner = hrbp, hr bp, business partner de rrhh
+hard: People analytics = hr analytics, analitica de rrhh
+hard: Diversidad e inclusión = diversity and inclusion, d&i, plan de igualdad, planes de igualdad | cs DEI
+hard: Formación bonificada = fundae, gestion de la formacion, bonificaciones de formacion
+hard: Descripción de puestos = job descriptions, valoracion de puestos, job evaluation
+
+# Administración y oficina
+hard: Atención al público = atencion presencial, front desk, atencion al ciudadano, dealing with the public
+hard: Gestión de correspondencia = correspondencia, valija, paqueteria, correspondence management, mail handling
+hard: Gestión de viajes = travel management, organizacion de viajes, reservas de viajes, viajes corporativos
+hard: Mecanografía = pulsaciones por minuto, typing, audiomecanografia, transcripcion
+hard: Grabación de datos = data entry, introduccion de datos, grabador de datos, grabadora de datos, entrada de datos
+hard: Redacción de actas = toma de actas, actas de reunion, minute taking
+hard: Gestión de pedidos = order management, tramitacion de pedidos, order processing, order to cash, procure to pay | cs O2C, P2P
+hard: Administración pública = public administration, sector publico, public sector, procedimiento administrativo, tramitacion de expedientes, expedientes administrativos, sede electronica
+hard: Subvenciones = grants, ayudas publicas, gestion de subvenciones, justificacion de subvenciones, fondos europeos, proyectos europeos, horizon europe, h2020
+hard: Gestión de oficina = office management, office manager, servicios generales, facility management, facilities
+hard: Administración de fincas = administrador de fincas, comunidades de propietarios, property management

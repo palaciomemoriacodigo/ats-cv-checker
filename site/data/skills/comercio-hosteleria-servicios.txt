@@ -1,0 +1,66 @@
+hard: Caja y cobro = cajero, cajera, cashier, tpv, arqueo de caja, cobro en caja, cash handling, till operation
+hard: Reposición = reponedor, reponedora, shelf replenishment, shelf stacking
+hard: Merchandising = visual merchandising
+hard: Retail = atencion en tienda, venta en tienda, dependiente, dependienta
+hard: Hostelería = hospitality, restauracion, food and beverage, f&b | + Barista
+hard: Camarero = camarera, waiter, waitress, waiting tables
+hard: Cocina = cocinero, cocinera, cook, chef, ayudante de cocina, cooking, kitchen assistant
+hard: Limpieza = limpieza industrial, housekeeping, limpieza de oficinas, limpieza de instalaciones, limpieza de habitaciones, tareas de limpieza, servicio de limpieza, servicios de limpieza, personal de limpieza, limpiador, limpiadora, cleaner, cleaning services, cleaning duties | noself
+
+# Comercio
+hard: Gestión de tienda = store management, store manager, encargado de tienda, encargada de tienda, responsable de tienda, jefe de tienda, gerente de tienda, jefe de seccion, responsable de seccion
+hard: Venta asistida = venta al detalle, asesoramiento al cliente, atencion personalizada, personal shopper, asesor de ventas, asesora de ventas, sales assistant, sales associate, vendedor, vendedora, assisted sales
+hard: Prevención de pérdidas = loss prevention, perdida desconocida, control de mermas
+hard: Escaparatismo = escaparates, escaparatista, window dressing
+hard: Carnicería = carnicero, carnicera, charcuteria, charcutero, charcutera, butcher, despiece, butchery
+hard: Pescadería = pescadero, pescadera, fishmonger, fishmongering, fish counter
+hard: Panadería y pastelería = panaderia, panadero, panadera, pasteleria, pastelero, pastelera, reposteria, baker, bakery, pastry, obrador
+hard: Frutería = frutero, frutera, greengrocer, fresh produce
+hard: Franquicias = franchise, franquicia, franquiciado
+hard: Gestión de surtido = assortment, surtido, category manager, planogramas, planogram
+
+# Hostelería y turismo
+hard: Recepción de hotel = recepcionista de hotel, front office, hotel reception, check in y check out, night auditor, auditor nocturno, conserjeria de hotel, concierge, guest relations, guest experience
+tool: Opera PMS = oracle opera, micros opera | cs Opera | + Sihot, Protel, Cloudbeds, Mews, Amadeus
+hard: Canales de distribución hotelera = channel manager, extranet de booking, booking.com, expedia, otas, hotel distribution
+hard: Camarera de pisos = camarero de pisos, room attendant, gobernanta, subgobernanta, departamento de pisos
+hard: Servicio de sala = jefe de sala, jefa de sala, maitre, sumiller, sommelier, servicio de mesas, servicio en sala, comandas, table service, front of house
+hard: Coctelería = barman, bartender, cocktails, cocteleria de autor, cocktail making, mixology, bartending
+hard: Jefe de cocina = jefa de cocina, head chef, chef ejecutivo, executive chef, sous chef, segundo de cocina, jefe de partida, chef de partie
+hard: Cocina de colectividades = catering, colectividades, comedores colectivos, comedor escolar, banquetes
+hard: Escandallos = food cost, costes de cocina, fichas tecnicas de platos, food costing
+hard: Alérgenos = allergens, gestion de alergenos
+hard: Office de cocina = friegaplatos, lavaplatos, kitchen porter, dishwasher, auxiliar de cocina | noself
+hard: Comida rápida = fast food, restauracion organizada, restaurante de servicio rapido, take away
+hard: Turismo = tourism, sector turistico, agente de viajes, agencia de viajes, travel agent, travel agency, touroperador, tour operator
+hard: Guía turístico = guia turistica, guia de turismo, tour guide, informador turistico, informadora turistica, tour guiding
+hard: Animación turística = animador turistico, animadora turistica, entertainment team, animacion sociocultural, guest entertainment
+hard: Azafatas y promotores = azafata, azafato, azafata de eventos, azafata de congresos, hostess, promotor de ventas, promotora de ventas, brand ambassador, promotional staff
+hard: Congresos y convenciones = meetings and events, conferences and conventions | cs MICE
+hard: Tripulante de cabina = cabin crew, flight attendant, auxiliar de vuelo, azafata de vuelo | cs TCP
+hard: Handling aeroportuario = agente de handling, ground handling, agente de rampa, agente de pasaje, ground staff, operaciones aeroportuarias | noself
+
+# Servicios
+hard: Vigilancia de seguridad = vigilante de seguridad, security guard, seguridad privada, control de accesos, access control, videovigilancia, cctv, private security | noself
+cert: TIP de vigilante = tarjeta de identidad profesional, habilitacion de vigilante, security guard licence | cs TIP | noself
+hard: Conserjería = conserje, auxiliar de servicios, controlador de accesos, portero, porteria, bedel, ordenanza, caretaker, doorman
+hard: Jardinería = jardinero, jardinera, gardening, gardener, mantenimiento de jardines, poda, paisajismo, landscaping
+hard: Lavandería = laundry, planchado, tintoreria
+hard: Servicio doméstico = empleada de hogar, empleado de hogar, tareas domesticas, limpieza del hogar, domestic worker, domestic work, household chores
+hard: Cuidado de niños = childcare, canguro, ninera, nanny, au pair, cuidador infantil, cuidadora infantil
+hard: Control de plagas = pest control, desinsectacion, desratizacion
+hard: Conductor VTC = taxista, conductor de vtc, chofer privado, chofer, private hire driver, chauffeur | cs VTC
+hard: Mudanzas = mozo de mudanzas, montaje de muebles, montador de muebles, removals
+hard: Servicio técnico = servicio de asistencia tecnica, tecnico de campo, field service, field technician, tecnico reparador, reparacion de electrodomesticos, reparacion de moviles | cs SAT
+hard: Taller de automoción = mecanico de automoviles, mecanica de vehiculos, chapista, electromecanico de vehiculos, taller mecanico, recambista, automotive mechanic, vehicle repair, auto repair
+hard: Estación de servicio = gasolinera, expendedor, expendedora, petrol station, gas station, service station
+hard: Peluquería = peluquero, peluquera, hairdresser, hair stylist, barbero, barberia, barber, colorimetria, estilista, hairdressing
+hard: Estética = esteticista, tratamientos faciales, depilacion, depilacion laser, manicura, pedicura, micropigmentacion, maquillaje, makeup artist, beauty therapist, beauty therapy, beauty treatments
+
+# Peluquería, imagen y sala (ampliación)
+hard: Coloración = mechas, balayage, tinte, tintes, hair coloring
+hard: Tratamientos capilares = keratina, alisado, alisados, hair treatments
+hard: Corte y peinado = corte de pelo, corte de cabello, peinado, peinados, recogidos, haircut
+hard: Asesoría de imagen = asesoramiento de imagen, asesor de imagen, asesora de imagen, image consulting
+hard: Servicio de vinos = maridaje, carta de vinos, wine service
+hard: Gestión de citas = agenda de citas, citas previas, appointment scheduling

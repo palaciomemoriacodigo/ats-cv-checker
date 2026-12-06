@@ -1,0 +1,86 @@
+tool: BigQuery = big query | + Snowflake, Databricks, Redshift, Athena
+tool: Apache Spark = pyspark | cs Spark
+tool: Hadoop
+tool: Kafka | + Airflow, dbt
+hard: ETL = elt, pipelines de datos, data pipelines, data pipeline
+hard: Data warehouse = datawarehouse, almacen de datos, dwh | + Data lake
+hard: Modelado de datos = data modeling, data modelling, modelo de datos, modelos de datos
+hard: Bases de datos = base de datos, database, databases, bbdd
+tool: PostgreSQL = postgres
+tool: MySQL | + MariaDB, MongoDB, NoSQL, Redis, Elasticsearch, Oracle
+tool: SQL Server = mssql
+tool: Power BI = powerbi | + DAX, Power Query
+tool: Tableau | + Looker, Looker Studio
+tool: Qlik = qlikview, qlik sense, qliksense
+hard: Análisis de datos = data analysis, analitica de datos, data analytics, analisis de la informacion, analitica, analista de datos, data analyst, analizar datos, analizar los datos, analisis de los datos, analizar informacion, analisis de informacion
+hard: Ciencia de datos = data science, data scientist, cientifico de datos, cientifica de datos
+hard: Ingeniería de datos = data engineering, data engineer, ingeniero de datos, ingeniera de datos
+hard: Limpieza de datos = data cleaning, data cleansing, depuracion de datos, data wrangling, preparacion de datos, data preparation, tratamiento de datos, limpieza y transformacion de datos
+hard: Calidad de datos = data quality, calidad del dato, calidad de los datos, validacion de datos, data validation
+hard: Gobierno del dato = data governance, gobierno de datos, gobernanza de datos
+hard: Visualización de datos = data visualization, data visualisation, dashboards, dashboard, cuadros de mando, cuadro de mando, visualizaciones de datos, visualizacion, visualizaciones, data viz, visualizacion de la informacion
+hard: Reporting = informes, elaboracion de informes, reportes, elaborar informes, generar informes, generacion de informes
+hard: Estadística = statistics, analisis estadistico, statistical analysis, estadistico
+hard: Machine learning = aprendizaje automatico, modelos predictivos, predictive modeling, predictive models
+hard: Deep learning = redes neuronales, neural networks | + TensorFlow, PyTorch, Keras
+hard: Inteligencia artificial = artificial intelligence, ia, ai
+hard: IA generativa = generative ai, genai, gen ai, llm, llms, prompt engineering
+hard: NLP = procesamiento de lenguaje natural, natural language processing, pln
+tool: pandas | + NumPy, SciPy
+tool: scikit-learn = sklearn
+tool: Jupyter = notebooks, jupyter notebook
+tool: SAS | cs SAS | noself
+tool: SPSS | + Stata, MATLAB
+hard: Big data
+hard: Business intelligence = inteligencia de negocio, inteligencia de negocios
+hard: KPIs = kpi, indicadores, indicadores de rendimiento, metricas, metrics | + OKR
+hard: A/B testing = ab testing, a/b tests, a/b test, ab tests, test a/b, tests a/b, experimentacion, experimentation
+
+# Ingeniería y plataformas de datos
+tool: Alteryx | + KNIME, Talend, Pentaho, Fivetran, Matillion, SSIS, SSRS, SSAS
+tool: Informatica PowerCenter = powercenter
+tool: AWS Glue = glue jobs
+tool: Azure Data Factory = data factory | cs ADF
+tool: Azure Synapse = synapse analytics, synapse
+tool: Microsoft Fabric
+tool: Google Cloud Storage = cloud storage | + Dataflow, Dataproc, Cloud Composer
+tool: Amazon EMR = aws emr | + Kinesis
+hard: Arquitectura de datos = data architecture, data mesh, lakehouse, data platform, plataforma de datos
+hard: Procesamiento en streaming = streaming de datos, data streaming, real time processing, procesamiento en tiempo real
+hard: Modelado dimensional = dimensional modeling, modelo en estrella, star schema, kimball
+hard: Datos maestros = master data, master data management | cs MDM
+hard: Catálogo de datos = data catalog, linaje de datos, data lineage | + Collibra, Purview
+hard: Procedimientos almacenados = stored procedures, store procedures, funciones sql
+hard: Optimización de consultas = query optimization, performance tuning, tuning de consultas
+hard: Administración de bases de datos = dba, database administration, administrador de bases de datos, database administrator
+hard: Web scraping = scraping, extraccion de datos web | + BeautifulSoup, Scrapy
+
+# Analítica, estadística e inteligencia artificial
+tool: Matplotlib | + Seaborn, Plotly, ggplot2, D3.js, Streamlit
+tool: Power Pivot | + Power BI Service
+tool: Power BI Report Builder = informes paginados, paginated reports
+tool: MicroStrategy | + Cognos, Domo, Metabase, Superset, Sisense, Spotfire
+tool: SAP BusinessObjects = business objects
+tool: Fórmulas de Excel = buscarv, vlookup, buscarx, xlookup, funciones de excel, excel avanzado, advanced excel
+tool: Hugging Face | + LangChain, spaCy, NLTK, XGBoost, LightGBM, MLflow, Kubeflow, SageMaker, Vertex AI, OpenCV
+hard: MLOps = ml ops, puesta en produccion de modelos, model deployment
+hard: Visión por computador = computer vision, vision artificial, procesamiento de imagenes, image processing
+hard: Series temporales = time series, analisis de series temporales
+hard: Modelos de regresión = regresion lineal, regresion logistica, linear regression, logistic regression, modelos de clasificacion, regression models, regression analysis
+hard: Clustering = segmentacion de clientes, customer segmentation, analisis cluster
+hard: Minería de datos = data mining, mineria de textos, text mining
+hard: Análisis exploratorio = exploratory data analysis, analisis exploratorio de datos | cs EDA
+hard: Feature engineering = ingenieria de caracteristicas
+hard: Sistemas de recomendación = recommender systems, recommendation systems
+hard: Investigación operativa = operations research, programacion lineal, linear programming, optimizacion matematica
+hard: Análisis predictivo = predictive analytics, analitica predictiva, analitica avanzada, advanced analytics
+hard: Data storytelling = storytelling con datos
+hard: Analítica de producto = product analytics | + Amplitude, Mixpanel, Hotjar
+hard: Contraste de hipótesis = hypothesis testing, test de hipotesis, anova, inferencia estadistica, statistical inference
+hard: Bioestadística = biostatistics
+hard: Econometría = econometrics
+hard: Diseño de experimentos = design of experiments | cs DOE
+hard: Quimiometría = chemometrics
+hard: RAG = retrieval augmented generation | cs RAG | noself
+hard: Agentes de IA = ai agents, agentes inteligentes, agentic
+hard: Fine-tuning = ajuste fino, fine tuning

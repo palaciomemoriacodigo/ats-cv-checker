@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ATS CV Checker · Mide tu CV frente a una oferta</title>
+  <meta name="description" content="Comprueba cómo leería un ATS tu CV para una oferta concreta, mejóralo con tu propia IA y mide si has avanzado. Gratis y sin subir tu CV a ningún servidor.">
+  <meta name="theme-color" content="#0b1230">
+  <link rel="canonical" href="https://palaciomemoriacodigo.github.io/ats-cv-checker/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:site_name" content="ATS CV Checker">
+  <meta property="og:url" content="https://palaciomemoriacodigo.github.io/ats-cv-checker/">
+  <meta property="og:title" content="¿Pasaría tu CV el filtro de esta oferta?">
+  <meta property="og:description" content="Mide tu CV como lo leería un sistema de selección y llévate uno adaptado, sin añadir nada que no sea verdad. Gratis, sin registro y sin subir tu CV a ningún servidor.">
+  <meta property="og:image" content="https://palaciomemoriacodigo.github.io/ats-cv-checker/img/vista-previa.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Un CV con las palabras clave de la oferta marcadas y su nota: 82 de 100.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffe45c'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h9' stroke='%230b1230' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/icono-180.png">
+  <link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/lang.js"></script>
+  <script src="js/theme.js"></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Qué es un ATS?", "acceptedAnswer": {"@type": "Answer", "text": "Es el programa que usan muchas empresas para recibir y ordenar las candidaturas. Lee el texto de tu CV, busca en él lo que pide la oferta y ayuda al equipo de selección a decidir a quién mirar primero. Si no puede leer bien tu CV o no encuentra las palabras de la oferta, es fácil que quedes abajo en la lista."}}, {"@type": "Question", "name": "¿La nota es la que me dará la empresa?", "acceptedAnswer": {"@type": "Answer", "text": "No. Cada ATS funciona a su manera y ninguno publica su fórmula. La nota es una estimación de lo que todos tienen en común: que el texto se pueda leer, que tu CV diga lo que la oferta pide y que esté bien redactado. Sirve para comparar una versión de tu CV con la siguiente, no para predecir un resultado."}}, {"@type": "Question", "name": "¿Mi CV se sube a algún sitio?", "acceptedAnswer": {"@type": "Answer", "text": "No. El análisis se hace dentro de tu navegador y tu CV no sale de tu dispositivo. No hay cuenta ni registro. El historial se guarda solo en este navegador y no incluye el texto de tu CV. Puedes comprobarlo: después de la primera visita, la página funciona también sin conexión a internet."}}, {"@type": "Question", "name": "¿Necesito una IA de pago?", "acceptedAnswer": {"@type": "Answer", "text": "No. Las versiones gratuitas de ChatGPT, Claude o Gemini sirven. La página te da el mensaje ya escrito: solo hay que copiarlo, pegarlo en la IA y traer de vuelta su respuesta."}}, {"@type": "Question", "name": "¿Por qué no añade a mi CV todo lo que pide la oferta?", "acceptedAnswer": {"@type": "Answer", "text": "Porque lo que diga tu CV te lo pueden preguntar en la entrevista. Solo cuenta como mejora lo que marcas que tienes de verdad. Lo que no tienes no se añade, y si la IA lo cuela, la página te avisa."}}, {"@type": "Question", "name": "¿Puedo usarlo sin una oferta concreta?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Elige «Para un puesto en general», escribe el puesto que buscas y la página rellena lo que suelen pedir sus ofertas. Esas listas son orientativas y las puedes editar. Si no sabes qué puesto escribir, puede proponerte los que más se parecen a tu CV."}}, {"@type": "Question", "name": "¿Qué archivo de CV tengo que subir?", "acceptedAnswer": {"@type": "Answer", "text": "Un PDF o un Word, tal como lo enviarías. Funciona mejor con una sola columna y sin tablas. Si tu CV es una imagen o un escaneado, no tiene texto que se pueda leer: en ese caso pega su texto en «No tengo mi CV en PDF ni en Word»."}}, {"@type": "Question", "name": "¿En qué formato me llevo el CV nuevo?", "acceptedAnswer": {"@type": "Answer", "text": "En Word o en PDF, los dos con una sola columna y sin tablas ni imágenes. Usa el Word si quieres retocarlo después y el PDF si lo vas a enviar tal cual."}}, {"@type": "Question", "name": "¿Está en otros idiomas?", "acceptedAnswer": {"@type": "Answer", "text": "Sí: en español y en inglés. Se cambia con el botón «EN» o «ES» de la parte de arriba. Lee ofertas y CV en los dos idiomas, pero conviene que el CV esté en el mismo idioma que la oferta."}}]}</script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="topbar">
+        <p class="brand">ATS CV Checker</p>
+        <nav aria-label="Secciones de la página">
+          <ul class="topnav">
+            <li><a href="#flow-title">Así funciona</a></li>
+            <li><a href="#how-title">Cómo se calcula la nota</a></li>
+            <li><a href="#faq-title">Preguntas</a></li>
+            <li><a href="#datos">Tu historial</a></li>
+            <li><a href="https://github.com/palaciomemoriacodigo/ats-cv-checker">Código abierto</a></li>
+          </ul>
+        </nav>
+        <button type="button" class="lang-toggle" id="lang-toggle" lang="en" aria-label="EN: switch to English" title="EN: switch to English">EN</button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+          <svg class="sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+          <svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.3 8.3 0 0 1 9.8 4a8.3 8.3 0 1 0 10.2 10.2z"/></svg>
+        </button>
+      </div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1>¿Pasaría tu CV el filtro de esta oferta?</h1>
+          <p class="lead">Pega la oferta y sube tu CV. Verás qué encuentra un sistema de selección, qué echa en falta y, con ayuda de tu propia IA, te llevarás un CV adaptado a esa oferta sin añadir nada que no sea verdad.</p>
+          <div class="hero-actions">
+            <a class="btn hero-cta" href="#form-title">Analizar mi CV</a>
+            <button class="btn hero-alt" id="try-example-hero" type="button">Ver un ejemplo</button>
+          </div>
+          <ul class="trust">
+            <li>Gratis y sin registro</li>
+            <li>Tu CV no sale de tu navegador</li>
+          </ul>
+        </div>
+        <div class="sheet-demo" aria-hidden="true">
+          <div class="sheet">
+            <span class="scan"></span>
+            <p class="sheet-name">Ludwing Driz</p>
+            <p class="sheet-role">Responsable de marketing digital</p>
+            <p class="sheet-h">Experiencia profesional</p>
+            <ul>
+              <li>Lancé 14 campañas en <mark>Google Ads</mark> y <mark>Meta Ads</mark> con 60.000 € de presupuesto.</li>
+              <li>Aumenté un 35 % las altas con <mark>SEO</mark> y <mark>email marketing</mark>.</li>
+              <li>Coordiné la base de 8.000 clientes en <mark>HubSpot</mark>.</li>
+            </ul>
+            <p class="sheet-h">Formación</p>
+            <p class="sheet-lines"><i></i><i></i><i></i></p>
+          </div>
+          <div class="float-gap">
+            <p>Falta en tu CV</p>
+            <span class="gap">Google Analytics</span>
+            <span class="gap">Inglés B2</span>
+          </div>
+          <div class="float-score">
+            <div class="float-ring"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" style="--v:82"/></svg><strong>82</strong></div>
+            <div class="float-bars">
+              <div><span>Legibilidad</span><b>100</b><i style="--v:100%;--c:var(--ok-mid)"></i></div>
+              <div><span>Encaje con la oferta</span><b>72</b><i style="--v:72%;--c:var(--warn-mid)"></i></div>
+              <div><span>Contenido</span><b>80</b><i style="--v:80%;--c:var(--ok-mid)"></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>puestos con su lista de requisitos</dt><dd>265</dd></div>
+        <div><dt>habilidades que reconoce, en español e inglés</dt><dd>1.297</dd></div>
+        <div><dt>datos de tu CV enviados a un servidor</dt><dd><span>0</span></dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel" aria-labelledby="form-title">
+      <h2 id="form-title">Analiza tu CV</h2>
+      <p class="form-intro">Solo hacen falta dos cosas: saber a qué quieres optar y tu CV. ¿Prefieres mirar antes cómo funciona? <button class="btn link" id="try-example" type="button">Ver un ejemplo</button></p>
+      <form id="form" novalidate>
+        <div class="mode" role="radiogroup" aria-label="Para qué quieres preparar tu CV">
+          <label class="mode-opt"><input type="radio" name="mode" value="offer" checked>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7z M14 3.5v4h4 M10 12h5 M10 16h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span><b>Para una oferta concreta</b><small>Pegas la oferta y adaptas tu CV a ella.</small></span></label>
+          <label class="mode-opt"><input type="radio" name="mode" value="role">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16v10.5H4z M9 8.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v2.5 M4 13h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span><b>Para un puesto en general</b><small>Un CV que funcione en la mayoría de ofertas de ese puesto.</small></span></label>
+        </div>
+        <div class="steps">
+          <fieldset class="step">
+            <legend><span class="step-n">1</span> <span id="step1-name">La oferta</span></legend>
+            <div class="field" id="offer-field" hidden>
+              <label for="offer-select">Guardado en este navegador</label>
+              <select id="offer-select"></select>
+              <p class="hint" id="offer-hint"></p>
+            </div>
+            <div id="role-fields" hidden>
+              <div class="field">
+                <label for="role">¿Qué puesto buscas?</label>
+                <input id="role" type="text" list="role-list" autocomplete="off" placeholder="Ej.: Analista de datos, Administrativo, Mozo de almacén" maxlength="120">
+                <datalist id="role-list"></datalist>
+                <p class="hint" id="role-hint">Escríbelo como lo buscarías en un portal de empleo.</p>
+                <div class="role-chips" id="role-suggest" hidden></div>
+                <div class="role-guess" id="role-guess-box">
+                  <span>¿No lo tienes claro?</span>
+                  <button class="btn small" id="role-guess" type="button">Ver a qué puestos se parece mi CV</button>
+                  <div id="role-fit" hidden></div>
+                </div>
+                <details class="help" id="role-browse">
+                  <summary>Ver todos los puestos por sector</summary>
+                  <div id="role-sectors"><p>Cargando la lista…</p></div>
+                </details>
+              </div>
+              <div class="field">
+                <label for="profile">Lo que suelen pedir las ofertas de ese puesto</label>
+                <textarea id="profile" rows="9" placeholder="Se rellena al escribir el puesto. También puedes escribirlo tú, una cosa por línea."></textarea>
+                <p class="hint">Es una lista orientativa hecha a mano, no una estadística. Quita lo que en tu sector no se pida y añade lo que falte, una cosa por línea.</p>
+              </div>
+            </div>
+            <div id="offer-fields">
+            <div class="field">
+              <div class="label-row">
+                <label for="jd">Texto de la oferta</label>
+                <button class="btn small" id="paste-jd" type="button">Pegar lo copiado</button>
+              </div>
+              <textarea id="jd" rows="7" placeholder="Copia la oferta de la web donde la viste y pégala aquí entera."></textarea>
+              <details class="help">
+                <summary>¿Cómo copio la oferta?</summary>
+                <ol>
+                  <li>Abre la oferta donde la viste: LinkedIn, InfoJobs, Indeed, la web de la empresa…</li>
+                  <li>Selecciona todo el texto de la descripción. En el ordenador, arrastra con el ratón de principio a fin. En el móvil, deja el dedo sobre una palabra y arrastra los tiradores.</li>
+                  <li>Elige «Copiar», vuelve aquí y pulsa «Pegar lo copiado».</li>
+                </ol>
+                <p>No hace falta limpiar nada: lo que sobre, como los beneficios o la presentación de la empresa, se ignora solo.</p>
+              </details>
+            </div>
+            <div class="field">
+              <label for="title">Nombre del puesto</label>
+              <input id="title" type="text" autocomplete="off" placeholder="Se rellena solo al pegar la oferta" maxlength="120">
+            </div>
+            </div>
+          </fieldset>
+          <fieldset class="step">
+            <legend><span class="step-n">2</span> Tu CV</legend>
+            <div class="drop" id="drop">
+              <input id="file" type="file" accept=".pdf,.docx,.txt,application/pdf" aria-label="Archivo de tu CV">
+              <svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><path d="M3 3h22l12 12v30H3z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M25 3v12h12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 24h20M10 31h20M10 38h12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <p class="drop-text" id="drop-text"><strong>Elige tu CV</strong> o arrástralo aquí</p>
+              <p class="hint">PDF o Word, tal como lo enviarías</p>
+            </div>
+            <details class="help" id="cv-paste-box">
+              <summary>No tengo mi CV en PDF ni en Word</summary>
+              <p>Pega aquí el texto de tu CV y se analizará igual, salvo el formato del archivo.</p>
+              <label class="sr-only" for="cv-paste">Texto de tu CV</label>
+              <textarea id="cv-paste" rows="5" placeholder="Pega aquí el texto de tu CV"></textarea>
+              <p class="hint">Para conseguir el archivo: en Word o Google Docs, «Archivo → Descargar → PDF». En Canva, «Compartir → Descargar → PDF estándar».</p>
+            </details>
+            <p class="error" id="form-error" role="alert" hidden></p>
+            <button class="btn primary" id="analyze" type="submit">Analizar CV</button>
+          </fieldset>
+        </div>
+      </form>
+    </section>
+
+    <div id="results" aria-live="polite"></div>
+
+  </main>
+
+  <section class="flow" aria-labelledby="flow-title">
+    <div class="wrap">
+      <h2 id="flow-title">Así funciona</h2>
+      <p class="flow-lead">De la oferta a un CV adaptado en tres pasos. Tú decides qué es verdad; la página y tu IA hacen el resto. ¿No tienes una oferta concreta? También puedes prepararlo para un puesto en general.</p>
+      <ol class="flow-grid">
+        <li class="flow-card">
+          <div class="flow-art art-measure" aria-hidden="true">
+            <div class="art-box">
+              <div class="art-score"><div class="float-ring ink-warn"><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-fill" cx="60" cy="60" r="52" pathLength="100" style="--v:68"/></svg><strong>68</strong></div><p><b>Tu CV frente a la oferta</b><span>cubres 5 de 7 requisitos</span></p></div>
+              <ul class="art-reqs">
+                <li class="yes"><span>Google Ads</span></li>
+                <li class="yes"><span>Email marketing</span></li>
+                <li class="no"><span>Google Analytics</span></li>
+              </ul>
+            </div>
+          </div>
+          <h3>Mide tu CV contra la oferta</h3>
+          <p>Pegas la oferta, subes tu CV y ves qué requisitos encuentra una máquina, cuáles echa en falta y qué nota te pondría.</p>
+        </li>
+        <li class="flow-card">
+          <div class="flow-art art-ask" aria-hidden="true">
+            <div class="art-box">
+              <p class="art-msg">Adapta mi CV a esta oferta sin inventar nada y sin hacerme preguntas…</p>
+              <div class="art-row"><span class="art-btn">Copiar el mensaje</span></div>
+              <div class="art-row art-chips"><span class="art-chip">ChatGPT</span><span class="art-chip">Claude</span><span class="art-chip">Gemini</span></div>
+            </div>
+          </div>
+          <h3>Pídeselo a tu propia IA</h3>
+          <p>Marcas lo que tienes de verdad y copias un mensaje ya escrito. Tu IA te devuelve el CV adaptado, sin preguntas y sin añadir nada falso.</p>
+        </li>
+        <li class="flow-card">
+          <div class="flow-art art-get" aria-hidden="true">
+            <div class="art-box">
+              <div class="art-file"><span class="art-doc"></span><p><b>CV Ludwing Driz.docx</b><span>Una columna, sin tablas</span></p></div>
+              <div class="art-row"><span class="art-jump"><i>68</i><svg viewBox="0 0 24 12" width="24" height="12"><path d="M1 6h20M16 1.5 21 6l-5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>84</b></span><span class="art-btn">Descargar en Word</span></div>
+            </div>
+          </div>
+          <h3>Descarga el CV listo</h3>
+          <p>Pegas su respuesta, compruebas cuánto sube la nota y te llevas el CV en Word, con el formato que mejor leen los sistemas de selección.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">Cómo se calcula la nota</h2>
+      <p class="how-lead">Tres partes, cada una con su peso. La que más cuenta es si tu CV dice lo que la oferta pide.</p>
+      <div class="how-grid">
+        <div class="how-part" style="--w:30;--c:#93a3f5"><p class="how-num">30<span>%</span></p><h3>Legibilidad</h3><p>Si una máquina puede extraer el texto, tus datos de contacto, las secciones y las fechas.</p></div>
+        <div class="how-part" style="--w:50;--c:var(--pen)"><p class="how-num">50<span>%</span></p><h3>Encaje con la oferta</h3><p>Cuántas palabras clave de la oferta aparecen en tu CV, según su importancia.</p></div>
+        <div class="how-part" style="--w:20;--c:#c5cffb"><p class="how-num">20<span>%</span></p><h3>Contenido</h3><p>Logros con cifras, frases que empiezan por la acción y nada de relleno.</p></div>
+      </div>
+      <p class="note">Es una estimación. Cada ATS funciona de forma distinta y ninguno publica su fórmula, así que esta nota no es la que te daría un sistema concreto: mide lo que todos tienen en común. Repetir una palabra clave no suma puntos.</p>
+    </div>
+  </section>
+
+  <section class="wrap faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Preguntas frecuentes</h2>
+    <div class="faq-list">
+        <details class="faq-item">
+          <summary>¿Qué es un ATS?</summary>
+          <p>Es el programa que usan muchas empresas para recibir y ordenar las candidaturas. Lee el texto de tu CV, busca en él lo que pide la oferta y ayuda al equipo de selección a decidir a quién mirar primero. Si no puede leer bien tu CV o no encuentra las palabras de la oferta, es fácil que quedes abajo en la lista.</p>
+        </details>
+        <details class="faq-item">
+          <summary>¿La nota es la que me dará la empresa?</summary>
+          <p>No. Cada ATS funciona a su manera y ninguno publica su fórmula. La nota es una estimación de lo que todos tienen en común: que el texto se pueda leer, que tu CV diga lo que la oferta pide y que esté bien redactado. Sirve para comparar una versión de tu CV con la siguiente, no para predecir un resultado.</p>
+        </details>
+        <details class="faq-item">
+          <summary>¿Mi CV se sube a algún sitio?</summary>
+          <p>No. El análisis se hace dentro de tu navegador y tu CV no sale de tu dispositivo. No hay cuenta ni registro. El historial se guarda solo en este navegador y no incluye el texto de tu CV. Puedes comprobarlo: después de la primera visita, la página funciona también sin conexión a internet.</p>
+        </details>
+        <details class="faq-item">
+          <summary>¿Necesito una IA de pago?</summary>
+          <p>No. Las versiones gratuitas de ChatGPT, Claude o Gemini sirven. La página te da el mensaje ya escrito: solo hay que copiarlo, pegarlo en la IA y traer de vuelta su respuesta.</p>
+        </details>
+        <details class="faq-item">
+          <summary>¿Por qué no añade a mi CV todo lo que pide la oferta?</summary>
+          <p>Porque lo que diga tu CV te lo pueden preguntar en la entrevista. Solo cuenta como mejora lo que marcas que tienes de verdad. Lo que no tienes no se añade, y si la IA lo cuela, la página te avisa.</p>
+        </details>
+        <details class="faq-item">
+          <summary>¿Puedo usarlo sin una oferta concreta?</summary>
+          <p>Sí. Elige «Para un puesto en general», escribe el puesto que buscas y la página rellena lo que suelen pedir sus ofertas. Esas listas son orientativas y las puedes editar. Si no sabes qué puesto escribir, puede proponerte los que más se parecen a tu CV.</p>
+        </details>
+        <details class="faq-item">
+          <summary>¿Qué archivo de CV tengo que subir?</summary>
+          <p>Un PDF o un Word, tal como lo enviarías. Funciona mejor con una sola columna y sin tablas. Si tu CV es una imagen o un escaneado, no tiene texto que se pueda leer: en ese caso pega su texto en «No tengo mi CV en PDF ni en Word».</p>
+        </details>
+        <details class="faq-item">
+          <summary>¿En qué formato me llevo el CV nuevo?</summary>
+          <p>En Word o en PDF, los dos con una sola columna y sin tablas ni imágenes. Usa el Word si quieres retocarlo después y el PDF si lo vas a enviar tal cual.</p>
+        </details>
+        <details class="faq-item">
+          <summary>¿Está en otros idiomas?</summary>
+          <p>Sí: en español y en inglés. Se cambia con el botón «EN» o «ES» de la parte de arriba. Lee ofertas y CV en los dos idiomas, pero conviene que el CV esté en el mismo idioma que la oferta.</p>
+        </details>
+    </div>
+  </section>
+
+  <section class="wrap data" id="datos" aria-labelledby="data-title">
+   <div class="panel data-sheet">
+    <h2 id="data-title">Tu historial</h2>
+    <p class="data-lead">Las ofertas y los resultados que ves aquí se guardan solo en este navegador y en este dispositivo. No hay cuenta ni contraseña, y nada se sube a internet. Por eso, si usas otro navegador, cambias de ordenador o de móvil, o borras los datos del navegador, tu historial no aparecerá.</p>
+    <p class="data-status" id="data-status"></p>
+    <div class="offers-board" id="offers-board" hidden></div>
+
+    <h3>Cómo guardar una copia o llevarlo a otro dispositivo</h3>
+    <ol class="data-steps">
+      <li>
+        <p><strong>Descarga la copia.</strong> Se guardará un archivo en tu carpeta de Descargas. Su nombre empieza por «ats-cv-checker-copia».</p>
+        <button class="btn" id="export" type="button">Descargar copia</button>
+      </li>
+      <li>
+        <p><strong>Guarda ese archivo o llévalo al otro dispositivo.</strong> Puedes enviártelo por correo, copiarlo en un USB o subirlo a tu nube. No hace falta abrirlo.</p>
+      </li>
+      <li>
+        <p><strong>Cuando quieras recuperarlo, abre esta misma página y elige el archivo.</strong> Tu historial volverá a aparecer en «Guardado en este navegador», al principio de la página.</p>
+        <button class="btn" id="import" type="button">Recuperar copia</button>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+      </li>
+    </ol>
+    <p class="data-message" id="data-message" role="status" hidden></p>
+    <p class="hint">La copia contiene las ofertas que pegaste y los resultados de cada análisis, pero no el texto de tu CV.</p>
+    <p class="data-wipe"><button class="btn link danger" id="wipe" type="button">Borrar todo mi historial de este navegador</button></p>
+   </div>
+  </section>
+
+  <section class="promise" aria-labelledby="promise-title">
+    <div class="wrap">
+      <h2 id="promise-title">Hecho para que te fíes</h2>
+      <ul class="promise-grid">
+        <li>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>
+          <h3>Tu CV no sale de tu navegador</h3>
+          <p>El análisis se hace en tu dispositivo. No hay servidor que reciba tu CV, ni cuenta, ni registro.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3.2 5 6v5.4c0 4.3 2.8 7.7 7 9.4 4.2-1.7 7-5.1 7-9.4V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m8.8 12.2 2.3 2.3 4.2-4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Nada que no sea verdad</h3>
+          <p>Solo cuenta como mejora lo que tienes de verdad. Si el CV nuevo trae un dato que no estaba en el tuyo, te avisa.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5M13.4 5l-2.8 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Gratis y de código abierto</h3>
+          <p>Sin planes de pago ni publicidad. Cualquiera puede revisar cómo se calcula la nota.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p class="brand">ATS CV Checker</p>
+      <p>Gratuito y de código abierto, con <a href="https://github.com/palaciomemoriacodigo/ats-cv-checker/blob/main/LICENSE">licencia MIT</a>. <a href="https://github.com/palaciomemoriacodigo/ats-cv-checker">Ver el código en GitHub</a></p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/motion.js"></script>
+</body>
+</html>
